@@ -7,6 +7,7 @@ import de.Z7534.ztone.deathchest.listener.DeathChestListener;
 import de.Z7534.ztone.deathchest.manager.DeathChestBypassManager;
 import de.Z7534.ztone.deathchest.manager.DeathChestManager;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 
@@ -66,6 +67,13 @@ public class Deathchest {
         if (config != null) {
             config.load();
         }
+    }
+
+    public boolean isEnabledInWorld(World world) {
+        if (!plugin.getConfigManager().isDeathchestEnabled()) {
+            return false;
+        }
+        return config == null || !config.isWorldDisabled(world);
     }
 
     public Ztone getPlugin() {

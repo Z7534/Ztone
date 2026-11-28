@@ -87,6 +87,9 @@ public class DeathChestListener implements Listener {
         }
 
         Player victim = event.getEntity();
+        if (config.isWorldDisabled(victim.getWorld())) {
+            return; // In dieser Welt/Dimension gilt Vanilla-Verhalten
+        }
 
         // 1. Collect all drops / inventory items
         List<ItemStack> items = new ArrayList<>();

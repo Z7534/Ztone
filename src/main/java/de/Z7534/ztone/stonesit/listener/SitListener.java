@@ -79,6 +79,7 @@ public final class SitListener implements Listener {
     private final SitManager sitManager;
     private final EnvironmentUtil environmentUtil;
     private final Attribute blockInteractionRangeAttribute;
+    private final Map<UUID, Long> onSitBlockedMsgCooldown = new HashMap<>();
 
     public SitListener(Ztone plugin, StoneSitConfig config, SitManager sitManager, EnvironmentUtil environmentUtil) {
         this.plugin = plugin;
@@ -343,6 +344,20 @@ public final class SitListener implements Listener {
             return;
         }
 
+        Player blockingPlayer = sitManager.getOnSitBlockingPlayer(player, target, highestPlayer);
+        if (blockingPlayer != null) {
+            if (!de.Z7534.ztone.util.VanishUtil.isVanished(blockingPlayer)) {
+                long now = System.currentTimeMillis();
+                long last = onSitBlockedMsgCooldown.getOrDefault(player.getUniqueId(), 0L);
+                if (now - last >= 500L) {
+                    onSitBlockedMsgCooldown.put(player.getUniqueId(), now);
+                    config.sendMessage(player, "action-playersit-onsit-blocked", Map.of("player", blockingPlayer.getName()));
+                }
+            }
+            event.setCancelled(true);
+            return;
+        }
+
         var claimsModule = plugin.getClaims();
         if (claimsModule != null && claimsModule.getClaimManager() != null) {
             Claim claim = claimsModule.getClaimManager().getClaimAt(target.getLocation());
@@ -361,7 +376,7 @@ public final class SitListener implements Listener {
             return;
         }
 
-        if (!PassengerUtil.canMount(player, highestPlayer)) { return; } if (sitManager.sitOnPlayer(player, highestPlayer)) {
+        if (sitManager.sitOnPlayer(player, highestPlayer)) {
             event.setCancelled(true);
         }
     }
@@ -548,6 +563,10 @@ public final class SitListener implements Listener {
         if (seat != null) {
             if (!config.isGetUpSneak() || !sitManager.removeSeat(seat, StopReason.GET_UP, true)) {
                 event.setCancelled(true);
+            } else {
+                sitManager.getPreventDismountStackPlayers().add(player.getUniqueId());
+                Bukkit.getScheduler().runTaskLater(plugin, () ->
+                        sitManager.getPreventDismountStackPlayers().remove(player.getUniqueId()), 2L);
             }
             return;
         }
@@ -556,6 +575,10 @@ public final class SitListener implements Listener {
         if (pose != null) {
             if (!config.isGetUpSneak() || !sitManager.removePose(pose, StopReason.GET_UP, true)) {
                 event.setCancelled(true);
+            } else {
+                sitManager.getPreventDismountStackPlayers().add(player.getUniqueId());
+                Bukkit.getScheduler().runTaskLater(plugin, () ->
+                        sitManager.getPreventDismountStackPlayers().remove(player.getUniqueId()), 2L);
             }
             return;
         }
@@ -606,6 +629,7 @@ public final class SitListener implements Listener {
         }
         sitManager.stopPlayerSit(player, StopReason.DISCONNECT);
         sitManager.getPreventDismountStackPlayers().remove(player.getUniqueId());
+        onSitBlockedMsgCooldown.remove(player.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

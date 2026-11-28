@@ -70,7 +70,9 @@ public class CombatLogPunishmentManager {
             }
         }
 
-        boolean deathchestActive = plugin.getPlugin().getConfigManager().isDeathchestEnabled();
+        boolean deathchestActive = plugin.getPlugin().getConfigManager().isDeathchestEnabled()
+                && (plugin.getPlugin().getDeathchest() == null
+                || plugin.getPlugin().getDeathchest().isEnabledInWorld(player.getWorld()));
         if (killEnabled) {
             if (!deathchestActive) {
                 // Drop items based on config

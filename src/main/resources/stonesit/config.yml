@@ -95,6 +95,9 @@ options:
     # HINWEIS: Mit 'stonesit.bypass.sneakeject' (global) oder 'stonesit.bypass.sneakeject.<spielername>'
     # (nur für den Kopf dieses Spielers, Groß-/Kleinschreibung egal) kann man durch Sneaken
     # NICHT vom Kopf geworfen werden!
+    # HINWEIS: Mit 'stonesit.bypass.onsit' kann sich niemand auf deinen Kopf setzen.
+    # Mit 'stonesit.bypass.onsit.<spielername>' (mehrfach stapelbar, Groß-/Kleinschreibung egal)
+    # dürfen die genannten Spieler trotzdem weiterhin auf deinem Kopf sitzen.
     sneak-ejects: true
 
     # Setzt den Spieler beim Absteigen an die Position des untersten Spielers im Stapel
@@ -155,6 +158,7 @@ messages:
 
   action-playersit-info: "<gold><lang:key.sneak></gold> <green>zum Aufstehen</green>"
   action-playersit-admin-protected: "<prefix> <red>Du kannst <yellow>{player}</yellow> nicht von deinem Kopf werfen!</red>"
+  action-playersit-onsit-blocked: "<prefix> <red>Du kannst dich nicht auf den Kopf von <yellow>{player}</yellow> setzen!</red>"
   action-playersit-banned-claim: "<prefix> <red>Du wurdest vom Kopf geworfen, da du auf diesem Claim gebannt bist!</red>"
   action-playersit-carrier-banned-claim: "<prefix> <yellow>{player}</yellow> <red>wurde von deinem Kopf geworfen (auf dem Claim gebannt).</red>"
   action-playersit-target-banned-claim: "<prefix> <red>Du kannst dich hier nicht auf andere Spieler setzen, da du auf diesem Claim gebannt bist!</red>"

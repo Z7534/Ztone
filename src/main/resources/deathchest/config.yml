@@ -11,6 +11,11 @@ total-despawn-seconds: 300
 # Speichern aktiver Todesdoppelkisten gegen Datenverlust bei Server-Reloads und -Restarts.
 persistence: true
 
+# Welten / Dimensionen, in denen Todeskisten deaktiviert sind (dort gilt Vanilla-Verhalten).
+# Unterstuetzt Standard-Dimensionen (world, world_nether, world_the_end bzw. minecraft:overworld,
+# minecraft:the_nether, minecraft:the_end) sowie alle Multiverse-Core Welten nach Weltnamen.
+disabled-worlds: []
+
 # Einstellungen fuer das schwebende native Paper TextDisplay Hologramm
 hologram:
   # Zeile 1: Kopfzeile mit Opfer-Name und edlem Farbverlauf
@@ -37,7 +42,7 @@ messages:
   item-looted: "<prefix> <yellow>{player}</yellow> hat <gold>{amount}x {item}</gold> aus deiner Todeskiste genommen!"
   no-permission: "<prefix> <red>Dazu hast du keine Berechtigung!</red>"
   player-not-found: "<prefix> <red>Spieler <yellow>{player}</yellow> ist nicht online.</red>"
-  usage: "<prefix> <gray>Verwendung: <yellow>/deathchest <bypass|clear|reload></yellow></gray>"
+  usage: "<prefix> <gray>Verwendung: <yellow>/deathchest <bypass|world|clear|reload></yellow></gray>"
   # Bypass fuer die Killer-Sperre (/deathchest bypass [on|off] [spieler])
   bypass-usage: "<prefix> <gray>Verwendung: <yellow>/deathchest bypass [on|off] [spieler]</yellow></gray>"
   bypass-enabled: "<prefix> <green>DeathChest-Bypass aktiviert. Du kannst gesperrte Todeskisten öffnen und plündern.</green>"
@@ -46,3 +51,13 @@ messages:
   bypass-disabled-other: "<prefix> <red>DeathChest-Bypass für <yellow>{player}</yellow> deaktiviert.</red>"
   bypass-auto-join: "<prefix> <gray>Dein DeathChest-Bypass wurde beim Beitritt automatisch <green>aktiviert</green>.</gray>"
   bypass-opened-locked: "<prefix> <gold>Bypass:</gold> <gray>Du öffnest die gesperrte Todeskiste von <yellow>{victim}</yellow> (Killer: <yellow>{killer}</yellow>).</gray>"
+  # Welt- / Dimensionsverwaltung (/deathchest world <welt|dimension|here|*|list> [on|off])
+  world-usage: "<prefix> <gray>Verwendung: <yellow>/deathchest world <welt|dimension|here|*|list> [on|off]</yellow></gray>"
+  world-enabled: "<prefix> <green>Todeskisten wurden in der Welt <yellow>{world}</yellow> <bold>aktiviert</bold>.</green>"
+  world-disabled: "<prefix> <red>Todeskisten wurden in der Welt <yellow>{world}</yellow> <bold>deaktiviert</bold></red> <gray>(Vanilla-Verhalten aktiv).</gray>"
+  world-all-enabled: "<prefix> <green>Todeskisten wurden in <yellow>allen Welten</yellow> <bold>aktiviert</bold>.</green>"
+  world-all-disabled: "<prefix> <red>Todeskisten wurden in <yellow>allen Welten</yellow> <bold>deaktiviert</bold></red> <gray>(Vanilla-Verhalten aktiv).</gray>"
+  world-not-found: "<prefix> <red>Welt/Dimension <yellow>{world}</yellow> wurde nicht gefunden.</red>"
+  world-list-header: "<prefix> <gray>DeathChest-Status pro Welt:</gray>"
+  world-list-entry-enabled: "<dark_gray> •</dark_gray> <yellow>{world}</yellow> <dark_gray>»</dark_gray> <green><bold>AN</bold></green>"
+  world-list-entry-disabled: "<dark_gray> •</dark_gray> <yellow>{world}</yellow> <dark_gray>»</dark_gray> <red><bold>AUS</bold></red> <gray>(Vanilla)</gray>"

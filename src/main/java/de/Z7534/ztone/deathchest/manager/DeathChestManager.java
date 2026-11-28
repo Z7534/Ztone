@@ -180,7 +180,7 @@ public class DeathChestManager {
     }
 
     public DeathChestData createDeathChest(UUID victimUuid, String victimName, Location deathLoc, UUID killerUuid, String killerName, List<ItemStack> items) {
-        if (items == null || items.isEmpty() || deathLoc == null) {
+        if (items == null || items.isEmpty() || deathLoc == null || config.isWorldDisabled(deathLoc.getWorld())) {
             return null;
         }
 

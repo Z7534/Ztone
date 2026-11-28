@@ -59,7 +59,8 @@ public final class SitCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (sitManager.isPlayerInPlayerSitStack(player)) {
+        sitManager.cleanStalePassengerEntities(player);
+        if (sitManager.isPlayerSittingOnEntity(player)) {
             sitManager.stopPlayerSit(player, StopReason.GET_UP, false, true);
             return true;
         }

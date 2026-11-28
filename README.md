@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.15).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.16).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -35,6 +35,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 27. [Changelog v1.1.13](#26-changelog-v1113)
 28. [Changelog v1.1.14](#27-changelog-v1114)
 29. [Changelog v1.1.15](#28-changelog-v1115)
+30. [Changelog v1.1.16](#29-changelog-v1116)
 
 ---
 
@@ -45,7 +46,7 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 * **Claims:** Chunk-basiertes Claiming mit interaktiver Karten-GUI, automatischem Claim-Merging für aneinandergrenzende Grundstücke, WorldGuard-Flag-Integration (/rg flag <region> claim allow/deny), granularen Schutzflags, Subclaims, Trusted- und Ban-System sowie Anti-Combat-Fluchtsperre.
 * **PvPManager:** Umfassender Combat-Tag, Spawn-/Respawn-Schutz, Anti-CombatLog, Anti-Kill-Abuse und strenge PvP-Hierarchie (Wildnis: Dimensions- & Spielerstatus; Claims: standardmäßig deaktiviert, außer bei Clankrieg oder Admin-Override).
 * **StoneAttack:** Modulare Dual-Mode-Leaderboards (Custom-Resourcepack-UI + automatischer Fallback) mit pixelgenauem 4-Spalten-Layout, dynamischer Höhenskalierung (3–12 Blöcke), automatischer Namens-Skalierung und Instant-Raycast-Buttons sowie dynamisches PlayerLimit und TPS/MSPT-Serverüberwachung.
-* **DeathChest:** Sichere Todeskisten mit Restart-Persistenz, Anti-Rollback, automatischer Hologramm-Bereinigung, Killer-Lock-Bypass und Echtzeit-Chatbenachrichtigung beim Plündern.
+* **DeathChest:** Sichere Todeskisten mit Restart-Persistenz, Anti-Rollback, automatischer Hologramm-Bereinigung, Killer-Lock-Bypass, Echtzeit-Chatbenachrichtigung beim Plündern sowie welt-/dimensionsbasierter Deaktivierung (inkl. Multiverse-Core-Welten für Vanilla-Verhalten).
 * **ClearLag:** Intelligente Boden-Item-Bereinigung mit Countdown-Warnungen und Actionbar.
 * **PlayRewards:** Tägliche Belohnungen, Playtime-Tracking und Streak-System mit Schutzpunkten.
 * **StoneVoice:** SimpleVoiceChat-Gruppenüberwachung für Admins inkl. Beitritts-Alerts (*Hinweis: Stonemute wurde als eigenständiges Plugin nach C:\Stonemute ausgelagert*).
@@ -302,7 +303,8 @@ Verwaltet interaktive, wandgebundene Ranglisten-Hologramme für Bestenlisten (`p
 Schützt das Inventar verstorbener Spieler in einer gesicherten Kiste:
 * **Hologramm-Timer:** Zeigt verbleibende Restzeit und Spielernamen über der Kiste an.
 * **Sicherheit:** Kisten können nicht von fremden Spielern geöffnet werden, solange der Schutz aktiv ist.
-* **Befehl:** `/deathchest reload` (Berechtigung: `deathchest.admin`).
+* **Welt-/Dimensions-Steuerung (inkl. Multiverse-Core):** Todeskisten können pro Welt oder Dimension dauerhaft deaktiviert werden (`disabled-worlds` in `deathchest/config.yml`), sodass in diesen Welten das normale Vanilla-Verhalten gilt.
+* **Befehle:** `/deathchest bypass [on|off] [spieler]` (`deathchest.bypass` / `deathchest.bypass.other`), `/deathchest world <welt|dimension|here|*|list> [on|off]` (Aliase: `worlds`, `dimension`, `dim`), `/deathchest clear` und `/deathchest reload` (Berechtigung: `deathchest.admin`).
 
 ---
 
@@ -397,7 +399,8 @@ Hochperformantes Sit-, Pose- (`/lay` & `/legsup`), Spin- (`/spin`) und PlayerSit
   * Beendigung per Schleichen (Shift/Sneak), Schaden, Teleportation oder erneute Ausführung von `/spin`.
 * **Spieler-Stapeln (PlayerSit) & Admin-Kopfsitz-Schutz:**
   * Spieler können sich per Rechtsklick mit leerer Hand auf den Kopf anderer Spieler setzen.
-  * **Admin-Schutz (`stonesit.bypass.sneakeject`):** Sitzt ein Admin mit dieser Permission auf dem Kopf eines Spielers (oder weiter oben im Stapel), kann der untere Spieler ihn **nicht** durch Sneaken (Schleichen) vom Kopf werfen! Befindet sich der Admin im Vanish, wird die Warnmeldung an den Träger lautlos unterdrückt.
+  * **Admin-Schutz (`stonesit.bypass.sneakeject`):** Sitzt ein Admin mit dieser Permission auf dem Kopf eines Spielers (oder weiter oben im Stapel), kann der untere Spieler ihn **nicht** durch Sneaken (Schleichen) vom Kopf werfen! Befindet sich der Admin im Vanish, wird die Warnmeldung an den Träger lautlos unterdrückt. Der Träger kann sich dennoch jederzeit selbst per `/sit` hinsetzen.
+  * **Kopf-Sitzschutz (`stonesit.bypass.onsit`):** Verhindert, dass sich andere Spieler auf deinen Kopf setzen können. Über beliebig stapelbare Ausnahme-Permissions (`stonesit.bypass.onsit.<spielername>`, Groß-/Kleinschreibung egal) können einzelne Spieler gezielt zugelassen werden.
 
 ### 🔹 Alle StoneSit-Permissions im Überblick
 | Permission | Standard | Beschreibung |
@@ -414,6 +417,8 @@ Hochperformantes Sit-, Pose- (`/lay` & `/legsup`), Spin- (`/spin`) und PlayerSit
 | `stonesit.playersit.*` | `true` | Beinhaltet `stonesit.playersit` |
 | `stonesit.playersit` | `true` | Erlaubt das Draufsetzen auf andere Spieler per Rechtsklick (PlayerSit) |
 | `stonesit.bypass.sneakeject` | `op` | **Admin-Kopfsitz-Schutz:** Verhindert, dass man durch Sneaken (Schleichen) vom Kopf eines anderen Spielers geworfen werden kann |
+| `stonesit.bypass.onsit` | `false` | **Kopf-Sitzschutz:** Verhindert, dass sich andere Spieler auf deinen Kopf setzen können (bewusst nicht automatisch per OP/`*` aktiv) |
+| `stonesit.bypass.onsit.<spielername>` | `false` | **Stapelbare Ausnahme für Kopf-Sitzschutz:** Erlaubt dem genannten Spieler trotz `stonesit.bypass.onsit` das Sitzen auf deinem Kopf (mehrfach kombinierbar, Groß-/Kleinschreibung egal) |
 | `stonesit.bypass.*` | `op` | Beinhaltet alle Bypass-Permissions (`sneakeject`, `command`, `world`, `region`) |
 | `stonesit.bypass.command` | `op` | Umgeht die Command-Blacklist während des Sitzens/Liegens |
 | `stonesit.bypass.world` | `op` | Umgeht die World-Blacklist und World-Whitelist |
@@ -500,7 +505,7 @@ Alle Platzhalter erfordern das installierte Plugin **PlaceholderAPI**.
 # Kompilieren mit Gradle Shadow-Jar
 ./gradlew shadowJar
 ```
-Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.15.jar`.
+Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.16.jar`.
 
 ---
 
@@ -853,3 +858,24 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.15.jar
     * **Linksklick:** Zum Clan-Home teleportieren
     * **Rechtsklick** (`SET_HOME`): Position aktualisieren
     * **Shift + Rechtsklick** (`DEL_HOME`): Clan-Home löschen (mit Bestätigungs-GUI)
+
+---
+
+## 29. Changelog v1.1.16
+
+### 🪑 StoneSit (`/sit` mit Kopf-Passagier & Kopf-Sitzschutz)
+* **`/sit` auch mit Spieler auf dem Kopf nutzbar:**
+  * **Behoben:** Saß ein anderer Spieler (z. B. ein Admin mit `stonesit.bypass.sneakeject`) auf dem Kopf eines Spielers, wurde `/sit` bisher abgebrochen, während `/lay` funktionierte.
+  * `SitCommand` und `SitManager` unterscheiden nun sauber zwischen eigenem Sitzen auf einem Spieler (`topToBottomStacks`) und dem Tragen eines Spielers (`bottomToTopStacks`).
+  * Beim Aufstehen bleiben Passagiere auf dem Kopf erhalten (`RETAIN_PASSENGERS` inkl. Fallback für geschützte Admins) und es wird kein versehentlicher Sneak-Abwurf ausgelöst.
+* **Neuer Kopf-Sitzschutz (`stonesit.bypass.onsit`) mit stapelbarem Exclude-Bypass:**
+  * Mit `stonesit.bypass.onsit` (`default: false`, bewusst nicht automatisch über OP oder `*` aktiv) kann sich kein anderer Spieler mehr auf deinen Kopf (oder deinen Stapel) setzen.
+  * Mit `stonesit.bypass.onsit.<spielername>` (Groß-/Kleinschreibung egal, beliebig oft mit mehreren Spielernamen stapelbar) dürfen die genannten Spieler trotzdem auf deinem Kopf sitzen, während alle anderen weiterhin blockiert werden.
+  * Neue konfigurierbare Nachricht `action-playersit-onsit-blocked` in `stonesit/config.yml` (inkl. Vanish-Schutz und Anti-Spam-Cooldown).
+
+### ⚰️ DeathChest (Welt-/Dimensionsbasierte Deaktivierung inkl. Multiverse-Core)
+* **Todeskisten pro Welt/Dimension ein- und ausschaltbar (Vanilla-Modus):**
+  * Neuer Admin-Befehl `/deathchest world <welt|dimension|here|*|list> [on|off]` (Aliase: `worlds`, `dimension`, `dim`, Berechtigung: `deathchest.admin`).
+  * Persistente Speicherung in `deathchest/config.yml` unter `disabled-worlds` – bleibt über Server-Restarts und Reloads hinweg erhalten.
+  * Unterstützt sowohl Standard-Dimensionen (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`) als auch sämtliche **Multiverse-Core**-Welten (v4 & v5, inkl. entladener Welten & Tab-Completion; `Multiverse-Core` als `softdepend` in `plugin.yml`).
+  * In deaktivierten Welten gilt vollständiges Vanilla-Verhalten; auch `PvPManager` (`EntityDeathListener` & `CombatLogPunishmentManager`) fällt dort automatisch auf normale Drops zurück.

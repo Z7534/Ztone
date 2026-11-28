@@ -15,9 +15,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class DeathChestCommand implements CommandExecutor, TabCompleter {
 
@@ -47,6 +49,10 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
                 handleBypass(sender, args);
                 return true;
             }
+            case "world", "worlds", "dimension", "dim" -> {
+                handleWorld(sender, args);
+                return true;
+            }
             case "clear" -> {
                 if (!sender.hasPermission("deathchest.admin")) {
                     sender.sendMessage(config.getMessage("no-permission"));
@@ -70,6 +76,67 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
         }
+    }
+
+    private void handleWorld(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("deathchest.admin")) {
+            sender.sendMessage(config.getMessage("no-permission"));
+            return;
+        }
+
+        // /deathchest world | /deathchest world list
+        if (args.length == 1 || args[1].equalsIgnoreCase("list")) {
+            sender.sendMessage(config.getMessage("world-list-header"));
+            Set<String> allWorlds = config.discoverAllWorldNames();
+            for (String worldName : allWorlds) {
+                boolean disabled = config.isWorldNameDisabled(worldName);
+                sender.sendMessage(config.getMessage(
+                        disabled ? "world-list-entry-disabled" : "world-list-entry-enabled",
+                        Map.of("world", worldName)
+                ));
+            }
+            return;
+        }
+
+        // /deathchest world * <on|off>
+        if (args[1].equals("*")) {
+            if (args.length < 3) {
+                sender.sendMessage(config.getMessage("world-usage"));
+                return;
+            }
+            Boolean enable = parseToggleState(args[2].toLowerCase(Locale.ROOT));
+            if (enable == null) {
+                sender.sendMessage(config.getMessage("world-usage"));
+                return;
+            }
+            config.setAllWorldsDisabled(!enable);
+            sender.sendMessage(config.getMessage(enable ? "world-all-enabled" : "world-all-disabled"));
+            return;
+        }
+
+        // /deathchest world <welt|dimension|here> [on|off]
+        Player senderPlayer = sender instanceof Player p ? p : null;
+        String resolvedWorld = config.resolveWorldInput(args[1], senderPlayer);
+        if (resolvedWorld == null) {
+            sender.sendMessage(config.getMessage("world-not-found", Map.of("world", args[1])));
+            return;
+        }
+
+        boolean enable;
+        if (args.length >= 3) {
+            Boolean parsed = parseToggleState(args[2].toLowerCase(Locale.ROOT));
+            if (parsed == null) {
+                sender.sendMessage(config.getMessage("world-usage"));
+                return;
+            }
+            enable = parsed;
+        } else {
+            // Ohne on/off -> umschalten
+            enable = config.isWorldNameDisabled(resolvedWorld);
+        }
+
+        config.setWorldDisabled(resolvedWorld, !enable);
+        sender.sendMessage(config.getMessage(enable ? "world-enabled" : "world-disabled", Map.of("world", resolvedWorld)));
     }
 
     private void handleBypass(CommandSender sender, String[] args) {
@@ -145,7 +212,7 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         if (sender.hasPermission("deathchest.admin")) {
-            sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/deathchest <bypass|clear|reload></yellow></gray>"));
+            sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/deathchest <bypass|world|clear|reload></yellow></gray>"));
         } else if (sender.hasPermission(DeathChestBypassManager.PERMISSION)) {
             sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/deathchest bypass [on|off] [spieler]</yellow></gray>"));
         } else {
@@ -162,6 +229,8 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
                 sub.add("bypass");
             }
             if (sender.hasPermission("deathchest.admin")) {
+                sub.add("world");
+                sub.add("dimension");
                 sub.add("clear");
                 sub.add("reload");
             }
@@ -171,6 +240,42 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
                 }
             }
             return result;
+        }
+
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("world") || sub.equals("worlds") || sub.equals("dimension") || sub.equals("dim")) {
+            if (!sender.hasPermission("deathchest.admin")) {
+                return List.of();
+            }
+            if (args.length == 2) {
+                Set<String> suggestions = new LinkedHashSet<>();
+                suggestions.add("list");
+                if (sender instanceof Player) {
+                    suggestions.add("here");
+                }
+                suggestions.add("*");
+                suggestions.addAll(config.discoverAllWorldNames());
+                suggestions.add("minecraft:overworld");
+                suggestions.add("minecraft:the_nether");
+                suggestions.add("minecraft:the_end");
+                String prefix = args[1].toLowerCase(Locale.ROOT);
+                for (String s : suggestions) {
+                    if (s.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        result.add(s);
+                    }
+                }
+                return result;
+            }
+            if (args.length == 3 && !args[1].equalsIgnoreCase("list")) {
+                String prefix = args[2].toLowerCase(Locale.ROOT);
+                for (String s : List.of("on", "off")) {
+                    if (s.startsWith(prefix)) {
+                        result.add(s);
+                    }
+                }
+                return result;
+            }
+            return List.of();
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("bypass")) {

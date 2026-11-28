@@ -49,6 +49,8 @@ public final class SitManager {
     public static final String PLAYERSIT_ENTITY_TAG = "StoneSit_PlayerSitEntity";
     public static final String PERM_BYPASS_SNEAKEJECT_PREFIX = "stonesit.bypass.sneakeject.";
     private static final String LEGACY_PERM_BYPASS_SNEAKEJECT_PREFIX = "gsit.bypass.sneakeject.";
+    public static final String PERM_BYPASS_ONSIT = "stonesit.bypass.onsit";
+    public static final String PERM_BYPASS_ONSIT_PREFIX = "stonesit.bypass.onsit.";
 
     private final Ztone plugin;
     private final StoneSitConfig config;
@@ -173,7 +175,7 @@ public final class SitManager {
             if (pose != null) {
                 removePose(pose, StopReason.SWITCH);
             }
-            if (isPlayerInPlayerSitStack(player)) {
+            if (isPlayerSittingOnEntity(player)) {
                 stopPlayerSit(player, StopReason.SWITCH, false, true);
             }
         }
@@ -319,18 +321,32 @@ public final class SitManager {
         }
     }
 
+    @SuppressWarnings("removal")
     public void setEntityLocation(Entity entity, Location location) {
         if (entity == null || location == null || !entity.isValid()) {
             return;
         }
         UUID uuid = entity.getUniqueId();
+        boolean hadPassengers = !entity.getPassengers().isEmpty();
+        List<Player> protectedBefore = hadPassengers ? getProtectedPassengerChain(entity) : Collections.emptyList();
         internalTeleporting.add(uuid);
         try {
-            entity.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
+            if (hadPassengers) {
+                boolean teleported = entity.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN,
+                        io.papermc.paper.entity.TeleportFlag.EntityState.RETAIN_PASSENGERS);
+                if (!teleported) {
+                    entity.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
+                }
+            } else {
+                entity.teleport(location, PlayerTeleportEvent.TeleportCause.PLUGIN);
+            }
         } finally {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 internalTeleporting.remove(uuid);
             });
+        }
+        if (!protectedBefore.isEmpty() && entity.getPassengers().isEmpty()) {
+            handleCarrierTeleport(entity, location);
         }
     }
 
@@ -487,7 +503,7 @@ public final class SitManager {
         if (existingSeat != null) {
             removeSeat(existingSeat, StopReason.SWITCH);
         }
-        if (isPlayerInPlayerSitStack(player)) {
+        if (isPlayerSittingOnEntity(player)) {
             stopPlayerSit(player, StopReason.SWITCH, false, true);
         }
 
@@ -717,6 +733,11 @@ public final class SitManager {
         if (entity == null) return false;
         UUID uuid = entity.getUniqueId();
         return bottomToTopStacks.containsKey(uuid) || topToBottomStacks.containsKey(uuid);
+    }
+
+    public boolean isPlayerSittingOnEntity(Entity entity) {
+        if (entity == null) return false;
+        return topToBottomStacks.containsKey(entity.getUniqueId());
     }
 
     public Set<UUID> getPreventDismountStackPlayers() {
@@ -1045,6 +1066,129 @@ public final class SitManager {
         return false;
     }
 
+    /**
+     * Prüft, ob {@code target} durch {@code stonesit.bypass.onsit} verhindert, dass andere Spieler
+     * sich auf seinen Kopf setzen dürfen.
+     * <p>
+     * Bewusst nicht automatisch durch OP oder Wildcard ({@code *}, {@code stonesit.*}, {@code stonesit.bypass.*})
+     * aktiv, sondern nur wenn {@code stonesit.bypass.onsit} explizit vergeben ist.
+     */
+    public static boolean hasOnSitProtection(Player target) {
+        if (target == null) {
+            return false;
+        }
+        Boolean exactBase = null;
+        boolean hasWildcard = false;
+        for (PermissionAttachmentInfo info : target.getEffectivePermissions()) {
+            String perm = info.getPermission();
+            if (perm.equalsIgnoreCase(PERM_BYPASS_ONSIT)) {
+                if (!info.getValue()) {
+                    return false;
+                }
+                exactBase = true;
+            } else if (info.getValue() && (perm.equals("*")
+                    || perm.equalsIgnoreCase("stonesit.*")
+                    || perm.equalsIgnoreCase("stonesit.bypass.*"))) {
+                hasWildcard = true;
+            }
+        }
+        if (exactBase != null) {
+            return exactBase;
+        }
+        if (target.isOp() || hasWildcard) {
+            return false;
+        }
+        return target.hasPermission(PERM_BYPASS_ONSIT);
+    }
+
+    /**
+     * Prüft, ob {@code target} eine Ausnahme-Permission {@code stonesit.bypass.onsit.<spielername>}
+     * (Groß-/Kleinschreibung egal, mehrfach stapelbar) für {@code riderName} besitzt.
+     */
+    public static boolean hasOnSitExcludeFor(Player target, String riderName) {
+        if (target == null || riderName == null || riderName.isBlank()) {
+            return false;
+        }
+        String targetLower = riderName.toLowerCase(Locale.ROOT);
+        String permLower = PERM_BYPASS_ONSIT_PREFIX + targetLower;
+        String permExact = PERM_BYPASS_ONSIT_PREFIX + riderName;
+
+        Boolean exactExclude = null;
+        boolean hasWildcard = false;
+        for (PermissionAttachmentInfo info : target.getEffectivePermissions()) {
+            String perm = info.getPermission();
+            if (perm.equalsIgnoreCase(permLower)) {
+                if (!info.getValue()) {
+                    return false;
+                }
+                exactExclude = true;
+            } else if (info.getValue() && (perm.equals("*")
+                    || perm.equalsIgnoreCase("stonesit.*")
+                    || perm.equalsIgnoreCase("stonesit.bypass.*")
+                    || perm.equalsIgnoreCase("stonesit.bypass.onsit.*"))) {
+                hasWildcard = true;
+            }
+        }
+        if (exactExclude != null) {
+            return exactExclude;
+        }
+        if (target.isOp() || hasWildcard) {
+            return false;
+        }
+        if (target.isPermissionSet(permLower)) {
+            return target.hasPermission(permLower);
+        }
+        if (!permExact.equals(permLower) && target.isPermissionSet(permExact)) {
+            return target.hasPermission(permExact);
+        }
+        return false;
+    }
+
+    /**
+     * Prüft, ob {@code rider} durch {@code stonesit.bypass.onsit} daran gehindert wird,
+     * sich auf den Kopf von {@code target} zu setzen.
+     */
+    public static boolean isOnSitBlockedBy(Player rider, Player target) {
+        if (rider == null || target == null || rider.equals(target)) {
+            return false;
+        }
+        if (!hasOnSitProtection(target)) {
+            return false;
+        }
+        return !hasOnSitExcludeFor(target, rider.getName());
+    }
+
+    /**
+     * Prüft den angeklickten Spieler, den obersten Spieler im Stapel sowie alle Träger darunter
+     * auf {@code stonesit.bypass.onsit} und liefert den ersten blockierenden Spieler zurück.
+     */
+    public Player getOnSitBlockingPlayer(Player rider, Player clickedTarget, Player highestPlayer) {
+        if (rider == null) {
+            return null;
+        }
+        if (clickedTarget != null && isOnSitBlockedBy(rider, clickedTarget)) {
+            return clickedTarget;
+        }
+        if (highestPlayer != null && !highestPlayer.equals(clickedTarget) && isOnSitBlockedBy(rider, highestPlayer)) {
+            return highestPlayer;
+        }
+        if (highestPlayer != null) {
+            UUID currentUuid = highestPlayer.getUniqueId();
+            int safety = 0;
+            while (currentUuid != null && safety++ < 64) {
+                Map.Entry<UUID, List<UUID>> entry = topToBottomStacks.get(currentUuid);
+                if (entry == null) break;
+                UUID vehicleUuid = entry.getKey();
+                Entity vehicle = Bukkit.getEntity(vehicleUuid);
+                if (vehicle instanceof Player carrier && isOnSitBlockedBy(rider, carrier)) {
+                    return carrier;
+                }
+                currentUuid = vehicleUuid;
+            }
+        }
+        return null;
+    }
+
     public boolean isPlayerProtectedOnStack(Player rider, Entity dismountedEntity) {
         if (rider == null) {
             return false;
@@ -1173,6 +1317,9 @@ public final class SitManager {
     }
 
     public boolean sitOnPlayer(Player player, Player target) {
+        if (getOnSitBlockingPlayer(player, target, target) != null) {
+            return false;
+        }
         return sitOnEntity(player, target);
     }
 
@@ -1192,7 +1339,7 @@ public final class SitManager {
             removePose(pose, StopReason.SWITCH);
         }
 
-        if (isPlayerInPlayerSitStack(player)) {
+        if (isPlayerSittingOnEntity(player)) {
             stopPlayerSit(player, StopReason.SWITCH, false, true);
         }
 

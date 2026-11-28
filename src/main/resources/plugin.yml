@@ -1,11 +1,11 @@
 name: Ztone
-version: '1.1.15'
+version: '1.1.16'
 main: de.Z7534.ztone.Ztone
 api-version: '26.2'
 authors: [Z7534]
 load: STARTUP
 description: All-in-One Ztone System (Clansystem, Clankasse, PvPManager, Claims, StoneAttack, Stonelog, MapControl, StoneVoice, PlayRewards, Deathchest, ClearLag, StoneSit, DragonEgg)
-softdepend: [Vault, PlaceholderAPI, LuckPerms, ProtocolLib, WorldGuard, GriefPrevention, Towny, Lands, Kingdoms, SimpleClans, HuskTowns, BountyHunters, NotBounties, CMI, Essentials, TAB, LibsDisguises, voicechat, floodgate, StoneSMPCore]
+softdepend: [Vault, PlaceholderAPI, LuckPerms, ProtocolLib, WorldGuard, GriefPrevention, Towny, Lands, Kingdoms, SimpleClans, HuskTowns, BountyHunters, NotBounties, CMI, Essentials, TAB, LibsDisguises, voicechat, floodgate, StoneSMPCore, Multiverse-Core]
 
 commands:
   ztone:
@@ -127,7 +127,7 @@ commands:
   # DeathChest Commands
   deathchest:
     description: Verwaltet die Todeskisten und den Lock-Bypass
-    usage: /deathchest <bypass|clear|reload> [on|off] [spieler]
+    usage: /deathchest <bypass|world|dimension|clear|reload> ...
 
   # ClearLag Commands
   clearlag:
@@ -662,6 +662,9 @@ permissions:
   stonesit.bypass.sneakeject:
     description: Verhindert global (ohne Spielernamen) oder für einen bestimmten Kopf (stonesit.bypass.sneakeject.<spielername>, Groß-/Kleinschreibung egal) das Abwerfen vom Kopf
     default: op
+  stonesit.bypass.onsit:
+    description: Verhindert, dass sich andere Spieler auf deinen Kopf setzen koennen. Mit stonesit.bypass.onsit.<spielername> (mehrfach stapelbar, Gross-/Kleinschreibung egal) koennen einzelne Spieler davon ausgenommen werden
+    default: false
   stonesit.bypass.kick:
     description: Verhindert, dass man als Admin von KÃ¶pfen, Teppichen, BlÃ¶cken oder Entities gekickt werden kann
     default: op

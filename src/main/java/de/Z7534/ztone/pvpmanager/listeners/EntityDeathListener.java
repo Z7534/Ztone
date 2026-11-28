@@ -40,7 +40,9 @@ public class EntityDeathListener implements Listener {
         plugin.getCombatManager().onOpponentDeath(victim.getUniqueId());
 
         boolean isPvpKill = killer != null && !killer.equals(victim);
-        boolean deathchestActive = plugin.getPlugin().getConfigManager().isDeathchestEnabled();
+        boolean deathchestActive = plugin.getPlugin().getConfigManager().isDeathchestEnabled()
+                && (plugin.getPlugin().getDeathchest() == null
+                || plugin.getPlugin().getDeathchest().isEnabledInWorld(victim.getWorld()));
 
         if (isPvpKill) {
             if (!deathchestActive) {
