@@ -156,14 +156,8 @@ public class Pvpmanager {
 
     public boolean canPvP(Player player) {
         if (player == null) return false;
-        // Clankrieg wird NICHT hier global behandelt! Kriegs-PvP gilt nur zwischen den Kriegsgegnern
-        // und wird in den Listenern gezielt ueber Ztone#areWarOpponentsWithPvP geprueft.
-        // (Frueher: isForcedWarPvP(player) -> true machte Clan-Mitglieder im Krieg fuer ALLE angreifbar,
-        //  auch ohne /pvp on und sogar in Claims.)
         if (overrideManager != null && overrideManager.isOverriding(player.getUniqueId())) return true;
 
-        // Claims-Pruefung: Befindet sich der Spieler in einem Claim?
-        // In Claims ist PvP komplett deaktiviert, AUSSER ein Admin hat den Claim mit /claimspvpoverride freigegeben!
         if (plugin.getConfigManager() != null && plugin.getConfigManager().isClaimsEnabled() && plugin.getClaims() != null) {
             var claims = plugin.getClaims();
             var pvpClaimBypass = claims.getPvPClaimBypass();
@@ -171,7 +165,6 @@ public class Pvpmanager {
                     || (claims.getBypassManager() != null && claims.getBypassManager().isActive(player));
             if (!adminBypassed) {
                 var claim = claims.getClaimManager().getClaimAt(player.getLocation());
-                // Wenn ein Claim existiert und dieser KEIN Admin-PvP-Override hat: PvP ist auf diesem Claim verboten!
                 if (claim != null && (pvpClaimBypass == null || !pvpClaimBypass.isClaimBypassed(claim.id()))) {
                     return false;
                 }
@@ -184,20 +177,14 @@ public class Pvpmanager {
         boolean personal = pvpToggleManager != null && pvpToggleManager.isPvpEnabled(player.getUniqueId());
         boolean exempt = player.hasPermission(Permissions.EXEMPT_DIMENSION);
 
-        // Wenn die Dimension forciert ist (--force), gilt der Dimensionsstatus zwingend fuer alle nicht-befreiten Spieler.
-        // Wenn die Dimension NICHT forciert ist, entscheidet der persoenliche Toggle (/pvp on / /pvp off) des Spielers!
         boolean effective = personal;
         if (dimensionForced && !exempt) {
             effective = dimensionDefaultEnabled;
         } else if (plugin.isDragonEggPvpForced(player)) {
-            // DragonEgg-Modul: Wer das gesicherte Drachenei traegt, hat dauerhaft PvP an (in jeder Dimension).
-            // Eine per --force erzwungene Dimension sowie WorldGuard-Regionen (unten) haben Vorrang.
-            // Der gespeicherte /pvp-Status wird dabei NICHT veraendert.
             effective = true;
         }
 
         if (hookManager != null && hookManager.worldGuard() != null) {
-            // WorldGuard nur EINMAL pro Aufruf abfragen (vorher 2x: isPvpForceAllowed + isPvpExplicitlyDenied)
             de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState wgState =
                     hookManager.worldGuard().queryPvpState(player.getLocation());
             if (wgState == de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState.ALLOW

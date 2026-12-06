@@ -66,10 +66,6 @@ public final class Text {
         return MM.deserialize(result);
     }
 
-    /**
-     * Macht beliebigen Text (z.B. Claim-Namen) MiniMessage-sicher, bevor er in eine
-     * Vorlage wie "<green>" + name eingebaut wird.
-     */
     public static String escape(String raw) {
         if (raw == null) {
             return "";

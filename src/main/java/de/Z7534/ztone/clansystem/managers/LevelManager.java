@@ -91,8 +91,6 @@ public class LevelManager {
         }
 
         if (maxLevel == 0) {
-            // Fallback, falls die level.yml fehlt oder leer/ungültig ist.
-            // Level 1 enthält hier bereits die Grundausstattung (siehe level.yml).
             maxLevel = 5;
             pointsRequired.put(1, 0);
             pointsRequired.put(2, 300);
@@ -117,10 +115,6 @@ public class LevelManager {
         return maxLevel;
     }
 
-    /**
-     * Das Icon, mit dem jeder neue Clan startet - das ist das Icon, das in
-     * Level 1 (der Grundausstattung) konfiguriert ist.
-     */
     public String getBaseIcon() {
         String icon = getRewards(1).icon();
         return icon != null ? icon : "SHIELD";
@@ -277,12 +271,6 @@ public class LevelManager {
         return -1;
     }
 
-    /**
-     * Liefert das Level, ab dem eine bestimmte Farbe (z.B. "&c") laut level.yml
-     * freigeschaltet ist. Ist die Farbe in keinem Level konfiguriert, wird
-     * sicherheitshalber Level 1 zurückgegeben (also von Anfang an freigeschaltet),
-     * damit ein vergessener Eintrag in der level.yml niemanden dauerhaft aussperrt.
-     */
     public int getRequiredLevelForColor(String colorCode) {
         if (colorCode == null) {
             return 1;
@@ -300,11 +288,6 @@ public class LevelManager {
         return level >= getRequiredLevelForColor(colorCode);
     }
 
-    /**
-     * Level, ab dem der Farbverlauf (Gradient) freigeschaltet wird (0, wenn in
-     * der level.yml nirgends "gradient-unlocked: true" gesetzt ist - dann gilt
-     * der Farbverlauf als von Anfang an freigeschaltet).
-     */
     public int getGradientUnlockLevel() {
         for (int i = 1; i <= maxLevel; i++) {
             if (getRewards(i).gradientUnlocked()) {
@@ -319,10 +302,6 @@ public class LevelManager {
         return required <= 0 || level >= required;
     }
 
-    /**
-     * Level, ab dem die durchgestrichene Formatierung freigeschaltet wird
-     * (0 = von Anfang an freigeschaltet, siehe getGradientUnlockLevel()).
-     */
     public int getStrikethroughUnlockLevel() {
         for (int i = 1; i <= maxLevel; i++) {
             if (getRewards(i).strikethroughUnlocked()) {
@@ -337,10 +316,6 @@ public class LevelManager {
         return required <= 0 || level >= required;
     }
 
-    /**
-     * Level, ab dem der Glow-Effekt freigeschaltet wird
-     * (0 = von Anfang an freigeschaltet, siehe getGradientUnlockLevel()).
-     */
     public int getGlowUnlockLevel() {
         for (int i = 1; i <= maxLevel; i++) {
             if (getRewards(i).glowUnlocked()) {

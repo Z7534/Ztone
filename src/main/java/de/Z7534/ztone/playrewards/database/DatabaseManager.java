@@ -54,7 +54,6 @@ public class DatabaseManager {
     }
 
     public void close() {
-        // Alle verbleibenden Daten synchron vor dem Beenden sichern
         for (PlayerData data : cachedPlayerData.values()) {
             sqliteStorage.savePlayerData(data);
         }

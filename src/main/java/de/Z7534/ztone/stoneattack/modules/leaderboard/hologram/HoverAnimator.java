@@ -15,16 +15,11 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Steuert Hover- und Klick-Animationen der Leaderboard-Buttons im Dual-Mode.
- * Verhindert Jittering durch striktes Caching der visuellen Zustände (Transformation, CustomModelData & Background).
- */
 public final class HoverAnimator {
 
-    // Farben für Modus B (Fallback)
-    private static final int COLOR_FALLBACK_IDLE = Color.fromARGB(200, 37, 43, 51).asARGB();       // #252b33
-    private static final int COLOR_FALLBACK_HOVER = Color.fromARGB(240, 0, 122, 153).asARGB();     // #007a99
-    private static final int COLOR_FALLBACK_ACTIVE = Color.fromARGB(230, 0, 180, 216).asARGB();    // Aqua-Aktiv
+    private static final int COLOR_FALLBACK_IDLE = Color.fromARGB(200, 37, 43, 51).asARGB();
+    private static final int COLOR_FALLBACK_HOVER = Color.fromARGB(240, 0, 122, 153).asARGB();
+    private static final int COLOR_FALLBACK_ACTIVE = Color.fromARGB(230, 0, 180, 216).asARGB();
 
     private static final class ItemDisplayState {
         final int modelData;
@@ -81,19 +76,15 @@ public final class HoverAnimator {
 
         labelLift = (float) cfg.getDouble(base + "label-lift", 1.08);
         pressScale = (float) cfg.getDouble(base + "press-scale", 0.94);
-        animationTicks = 1; // Sofortige, verzögerungsfreie Animation (50ms)
+        animationTicks = 1;
     }
 
-    /**
-     * Wird pro Tick für jeden Betrachter des Boards aufgerufen.
-     */
     public void update(Player viewer, BoardFrame frame, HologramBoard board, HologramInstance inst,
                        ClickBinding.Action hovered) {
         if (viewer == null || !viewer.isOnline() || inst == null) {
             return;
         }
 
-        // Klick-Animation fortschreiten
         float pressFactor = 1.0f;
         ClickBinding.Action pressed = null;
         if (inst.clickedAction != null) {
@@ -109,7 +100,6 @@ public final class HoverAnimator {
             inst.sinceClick++;
         }
 
-        // Sound bei Hover-Wechsel
         if (hovered != null && hovered != inst.hoveredButton) {
             playHoverSound(viewer);
         }
@@ -143,16 +133,10 @@ public final class HoverAnimator {
             HoverLabel label = inst.labels.get(action);
 
             if (hasResourcePack) {
-                // ========================================================
-                // MODUS A: RESOURCEPACK AKTIV
-                // ========================================================
                 if (itemDisplay != null && itemDisplay.isValid()) {
-                    // Hintergrund-Textur besitzt bereits die exakten Rahmen fuer Pfeile & Modus-Tabs;
-                    // kein zweites ItemDisplay darueberlegen, damit kein stoerender Kasten entsteht.
                     viewer.hideEntity(plugin.getPlugin(), itemDisplay);
                 }
 
-                // TextDisplay im Resourcepack-Modus: Hintergrund vollkommen transparent
                 if (label != null && label.display != null && label.display.isValid()) {
                     float targetScale = isPressed ? pressFactor : (isHovered ? labelLift : 1.0f);
                     double targetNudge = isHovered ? (label.nudgeDirection * 0.03) : 0.0;
@@ -173,9 +157,6 @@ public final class HoverAnimator {
                 }
 
             } else {
-                // ========================================================
-                // MODUS B: FALLBACK AKTIV (KEIN PACK GELADEN)
-                // ========================================================
                 if (itemDisplay != null && itemDisplay.isValid()) {
                     viewer.hideEntity(plugin.getPlugin(), itemDisplay);
                 }
@@ -203,9 +184,6 @@ public final class HoverAnimator {
         }
     }
 
-    /**
-     * Klick-Impuls für Feedback-Animation.
-     */
     public void press(HologramInstance inst, ClickBinding.Action action) {
         if (inst != null) {
             inst.clickedAction = action;

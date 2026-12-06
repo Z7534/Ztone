@@ -2,19 +2,11 @@ package de.Z7534.ztone.stoneattack.modules.leaderboard;
 
 import de.Z7534.ztone.stoneattack.data.dao.ExclusionDao;
 
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Haelt zusaetzlich zur Datenbank einen In-Memory-Cache der
- * Ausschlussliste je Leaderboard-Typ, damit der haeufige Check
- * "ist Spieler X ausgeschlossen?" beim Berechnen der Ranglisten nicht
- * jedes Mal die Datenbank treffen muss. Aenderungen (add/remove)
- * greifen sofort, ohne Reload.
- */
 public class ExclusionService {
 
     private final ExclusionDao dao;
@@ -24,10 +16,11 @@ public class ExclusionService {
         this.dao = dao;
     }
 
-    /** Einmalig beim Start (bzw. bei Bedarf) - synchron, da schnelle lokale DB-Abfrage. */
     public void loadAll() {
         for (LeaderboardType type : LeaderboardType.values()) {
-            cache.put(type, new HashSet<>(dao.loadExcluded(type.key())));
+            Set<UUID> set = ConcurrentHashMap.newKeySet();
+            set.addAll(dao.loadExcluded(type.key()));
+            cache.put(type, set);
         }
     }
 
@@ -37,11 +30,19 @@ public class ExclusionService {
     }
 
     public void exclude(UUID uuid, LeaderboardType type) {
+        if (type == null) {
+            excludeFromAll(uuid);
+            return;
+        }
         dao.exclude(uuid, type.key());
-        cache.computeIfAbsent(type, t -> new HashSet<>()).add(uuid);
+        cache.computeIfAbsent(type, t -> ConcurrentHashMap.newKeySet()).add(uuid);
     }
 
     public void include(UUID uuid, LeaderboardType type) {
+        if (type == null) {
+            includeInAll(uuid);
+            return;
+        }
         dao.include(uuid, type.key());
         Set<UUID> set = cache.get(type);
         if (set != null) {

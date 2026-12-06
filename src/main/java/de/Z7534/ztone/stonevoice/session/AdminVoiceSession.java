@@ -2,9 +2,6 @@ package de.Z7534.ztone.stonevoice.session;
 
 import java.util.UUID;
 
-/**
- * Represents an active admin voice session for a player.
- */
 public class AdminVoiceSession {
 
     private final UUID playerUuid;

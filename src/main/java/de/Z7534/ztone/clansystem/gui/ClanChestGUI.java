@@ -41,11 +41,6 @@ public class ClanChestGUI implements InventoryHolder {
         this(plugin, player, clan, false);
     }
 
-    /**
-     * @param adminView true, wenn die Truhe von einem Admin über /clanadmin chest
-     *                  geöffnet wurde. Der Spieler muss dann kein Mitglied des Clans
-     *                  sein und darf Items entnehmen.
-     */
     public ClanChestGUI(Ztone plugin, Player player, Clan clan, boolean adminView) {
         this.plugin = plugin;
         this.player = player;
@@ -92,34 +87,27 @@ public class ClanChestGUI implements InventoryHolder {
         int rawSlot = event.getRawSlot();
         int topSize = inventory.getSize();
 
-        // Verhindern, dass Spieler ohne Entnahme-Rechte Items aus der Truhe ziehen
         if (!allowWithdraw) {
-            // 1. Klick in die Clantruhe (oberes Inventar)
             if (rawSlot >= 0 && rawSlot < topSize) {
                 ItemStack current = inventory.getItem(rawSlot);
-                // Wenn im Slot ein Item liegt und der Spieler es aufheben, bewegen oder tauschen will:
                 if (current != null && !current.getType().isAir()) {
                     event.setCancelled(true);
                     plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
                     return;
                 }
-                // Mit Number-Key (Hotbar) ein Item in oder aus der Truhe tauschen:
                 if (event.getClick() == ClickType.NUMBER_KEY) {
                     event.setCancelled(true);
                     plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
                     return;
                 }
             } else if (event.isShiftClick() && rawSlot >= topSize) {
-                // Shift-Klick aus dem Spieler-Inventar in die Truhe ist Einzahlen (erlaubt)
             } else if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
-                // Doppelklick zieht Items aus der gesamten Truhe auf den Cursor -> blockieren
                 event.setCancelled(true);
                 plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
                 return;
             }
         }
 
-        // Chest-Logging wenn aktiviert
         if (allowWithdraw && rawSlot >= 0 && rawSlot < topSize) {
             ItemStack clickedItem = inventory.getItem(rawSlot);
             if (clickedItem != null && !clickedItem.getType().isAir()) {
@@ -130,7 +118,6 @@ public class ClanChestGUI implements InventoryHolder {
             }
         }
 
-        // Live-Synchronisation im Arbeitsspeicher nach jedem Klick (Anti-Dupe / Anti-Rollback)
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (inventory != null) {
                 ItemStack[] contents = new ItemStack[inventory.getSize()];
@@ -185,7 +172,6 @@ public class ClanChestGUI implements InventoryHolder {
         if (inventory == null) return;
         Player closer = (event.getPlayer() instanceof Player p) ? p : this.player;
 
-        // Speicher-Snapshot der aktuellen Inhalte
         ItemStack[] contents = new ItemStack[inventory.getSize()];
         for (int i = 0; i < inventory.getSize(); i++) {
             ItemStack it = inventory.getItem(i);
@@ -209,13 +195,11 @@ public class ClanChestGUI implements InventoryHolder {
                     de.Z7534.ztone.clansystem.managers.MessageManager.of("player", closer.getName())));
         }
 
-        // Basis-Snapshot für den Clan sofort aktualisieren
         lastClanSnapshots.put(clan.getId(), cloneContents(contents));
         this.originalContents = cloneContents(contents);
 
         openChests.remove(closer.getUniqueId());
 
-        // Wenn kein Spieler mehr die Truhe dieses Clans offen hat, Cache leeren
         if (inventory.getViewers().size() <= 1) {
             activeClanInventories.remove(clan.getId());
             lastClanSnapshots.remove(clan.getId());
@@ -227,7 +211,6 @@ public class ClanChestGUI implements InventoryHolder {
             int clanId = entry.getKey();
             Inventory inv = entry.getValue();
 
-            // Cursor-Items sicher an den Spieler zurückgeben, bevor geschlossen wird
             for (HumanEntity viewer : new ArrayList<>(inv.getViewers())) {
                 ItemStack cursor = viewer.getItemOnCursor();
                 if (cursor != null && !cursor.getType().isAir()) {
@@ -242,7 +225,6 @@ public class ClanChestGUI implements InventoryHolder {
                 viewer.closeInventory();
             }
 
-            // Live-Stand der Truhe sofort synchron in den Clan und die Datenbank schreiben
             if (plugin != null) {
                 Clan clan = plugin.getClanManager().getClan(clanId);
                 if (clan != null) {

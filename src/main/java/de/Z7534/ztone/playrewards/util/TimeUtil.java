@@ -12,31 +12,19 @@ public final class TimeUtil {
 
     private TimeUtil() {}
 
-    /**
-     * Gibt das aktuelle Datum in der Berliner Zeitzone zurück.
-     */
     public static LocalDate getTodayInBerlin() {
         return LocalDate.now(BERLIN_ZONE);
     }
 
-    /**
-     * Prüft, ob heute Montag ist (für den Streak-Saver Reset).
-     */
     public static boolean isMondayToday() {
         return LocalDate.now(BERLIN_ZONE).getDayOfWeek() == DayOfWeek.MONDAY;
     }
 
-    /**
-     * Berechnet die vollen Spielstunden aus den Gesamtekunden als reine Zahl.
-     */
     public static long getHours(long totalSeconds) {
         if (totalSeconds <= 0) return 0;
         return TimeUnit.SECONDS.toHours(totalSeconds);
     }
 
-    /**
-     * Formatiert Spielzeit detailliert in Tage, Stunden und Minuten in Small Caps (z. B. "3 ᴛᴀɢᴇ, 5 ꜱᴛᴜɴᴅᴇɴ, 12 ᴍɪɴᴜᴛᴇɴ").
-     */
     public static String formatDaysAndHours(long totalSeconds) {
         if (totalSeconds <= 0) {
             return "0 ꜱᴛᴜɴᴅᴇɴ, 0 ᴍɪɴᴜᴛᴇɴ";
@@ -60,9 +48,6 @@ public final class TimeUtil {
         return sb.toString();
     }
 
-    /**
-     * Formatiert Spielzeit in Stunden und Minuten in Small Caps (z. B. "2 ꜱᴛᴜɴᴅᴇɴ, 15 ᴍɪɴᴜᴛᴇɴ" oder "45 ᴍɪɴᴜᴛᴇɴ").
-     */
     public static String formatHoursAndMinutes(long totalSeconds) {
         if (totalSeconds <= 0) {
             return "0 ᴍɪɴᴜᴛᴇɴ";
@@ -85,9 +70,6 @@ public final class TimeUtil {
         return sb.toString();
     }
 
-    /**
-     * Formatiert Spielzeit in Sekunden zu lesbarem Text in Small Caps (z. B. "2ᴅ 4ʜ 35ᴍ").
-     */
     public static String formatDuration(long totalSeconds) {
         if (totalSeconds <= 0) {
             return "0ᴍ";
@@ -113,9 +95,6 @@ public final class TimeUtil {
         return sb.toString().trim();
     }
 
-    /**
-     * Berechnet die verbleibende Zeit bis zum nächsten Reset um 0:00 Uhr in der Berliner Zeitzone (in Small Caps).
-     */
     public static String getTimeUntilMidnight() {
         ZonedDateTime now = ZonedDateTime.now(BERLIN_ZONE);
         ZonedDateTime nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(BERLIN_ZONE);

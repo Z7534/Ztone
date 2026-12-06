@@ -19,45 +19,26 @@ public final class MenuItemBuilder {
 
     private MenuItemBuilder() {}
 
-    // =========================================================================
-    // Einheitliche Player Head Texturen (minecraft-heads.com) für Belohnungen
-    // =========================================================================
-
-    // Bereits eingelöste Belohnung (Moderner leuchtend-grüner Haken / Check Mark)
     public static final String HEAD_CLAIMED = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYTc5YTVjOTVlZTE3YWJmZWY0NWM4ZGMyMjQxODk5NjQ5NDRkNTYwZjE5YTQ0ZjE5ZjhhNDZhZWYzZmVlNDc1NiJ9fX0=";
 
-    // Standard-Kopf für normale Belohnungen: Wunderschönes rotes Geschenkpaket mit Goldschleife (ID: 49163)
     public static final String HEAD_BASIC = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTcyNmQ5ZDA2MzJlNDBiZGE1YmNmNjU4MzliYTJjYzk4YTg3YmQ2MTljNTNhZGYwMDMxMGQ2ZmM3MWYwNDJiNSJ9fX0=";
 
-    // Kopf für besondere Belohnungen (Meilensteine): Glänzender Goldpokal / Trophy Cup (ID: 42035)
     public static final String HEAD_SPECIAL = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjk3ZTJjOGI4Mjc2Mjc2ZTM4ZGVjYTg4NTA4NzJkNTllY2M5YzFmMzhmMmFkY2U0MDg1OGVkYjllNjM0ZDdiYSJ9fX0=";
 
-    // Kopf für besonders besondere Belohnungen (Epischer Abschluss / Finale): Majestätische Königskrone (ID: 16815)
     public static final String HEAD_EPIC = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjI2ZTM4ZDhjMWRhOGQ0NTFkNzE5NGYzYTdmYWQ5MGExNDFkZmU2MTY1YjY2NjdmN2E4Y2JhMDkxOTEzOSJ9fX0=";
 
-    // =========================================================================
-    // Schlangenlinien-Slot-Reihenfolge (19 innere Slots pro Seite):
-    // Oben links starten -> straight runter -> 2 nach rechts -> straight hoch ->
-    // 2 nach rechts -> straight runter -> 2 nach rechts -> straight hoch zum Ende
-    // =========================================================================
     public static final int[] SNAKE_SLOTS = {
-            10, 19, 28, 37, // Spalte 1: straight ganz runter
-            38, 39,         // 2 nach rechts (zu Spalte 3)
-            30, 21, 12,     // Spalte 3: straight wieder ganz nach oben
-            13, 14,         // 2 nach rechts (zu Spalte 5)
-            23, 32, 41,     // Spalte 5: straight wieder ganz nach unten
-            42, 43,         // 2 nach rechts (zu Spalte 7)
-            34, 25, 16      // Spalte 7: straight wieder ganz nach oben zum Ende
+            10, 19, 28, 37,
+            38, 39,
+            30, 21, 12,
+            13, 14,
+            23, 32, 41,
+            42, 43,
+            34, 25, 16
     };
 
-    public static final int ITEMS_PER_PAGE = SNAKE_SLOTS.length; // 19
+    public static final int ITEMS_PER_PAGE = SNAKE_SLOTS.length;
 
-    /**
-     * Füllt das gesamte 54er Menü mit Glasscheiben:
-     * - Alle freien Slots werden mit dezentem grauem Glas (GRAY_STAINED_GLASS_PANE) gefüllt.
-     * - Der äußere Rahmen wird mit der spezifischen Themen-Glasfarbe (glassMat) hervorgehoben.
-     * Somit gibt es nirgends leere Luftlöcher.
-     */
     public static void fillFrame(Inventory inventory, Material glassMat) {
         ItemStack fillerPane = createPane(Material.GRAY_STAINED_GLASS_PANE);
         for (int i = 0; i < 54; i++) {
@@ -75,9 +56,6 @@ public final class MenuItemBuilder {
         }
     }
 
-    /**
-     * Platziert die Navigations- und Zurück-Buttons in der unteren Leiste eines 54er Menüs.
-     */
     public static void setNavigationButtons(Inventory inventory, int page, int maxPage) {
         if (page > 1) {
             inventory.setItem(48, createNavigationButton("<yellow>◀ Vorherige Seite (" + (page - 1) + ")", false));
@@ -88,9 +66,6 @@ public final class MenuItemBuilder {
         }
     }
 
-    /**
-     * Erstellt eine Glas-Scheibe für den GUI-Rahmen bzw. Hintergrund.
-     */
     public static ItemStack createPane(Material material) {
         ItemStack pane = new ItemStack(material != null ? material : Material.GRAY_STAINED_GLASS_PANE);
         ItemMeta meta = pane.getItemMeta();
@@ -102,17 +77,12 @@ public final class MenuItemBuilder {
         return pane;
     }
 
-    /**
-     * Erstellt das Belohnungs-Item für ein GUI inklusive Status-Köpfen, Glint und Lore.
-     */
     public static ItemStack buildRewardItem(RewardItem item, RewardStatus status) {
         ItemStack stack;
         if (status == RewardStatus.CLAIMED) {
-            // Bereits eingelöst: Immer der einheitliche Abgehakt-Kopf (Grüner Haken)!
             stack = HeadUtil.createHeadFromBase64(HEAD_CLAIMED);
         } else if (item.hasCustomHeadTexture()) {
             String texture = item.getCustomHeadTexture();
-            // Automatische Aufwertung veralteter/hässlicher Texturen auf die modernen Köpfe
             if (texture.contains("d5c6dc2bbf51c36cfc7714585a6a5683ef2b14d47d8ff714654a893f5da622") ||
                 texture.contains("6f68d509b5d1669b971dd1d4df2e47e19bcb1b33bf1a7ff1dda29bfc6f9ebf")) {
                 stack = HeadUtil.createHeadFromBase64(HEAD_BASIC);
@@ -137,12 +107,10 @@ public final class MenuItemBuilder {
             }
             lore.add(Component.empty());
 
-            // Status-Anzeige
             switch (status) {
                 case AVAILABLE:
                     lore.add(MessageUtil.parse("<green><bold>✔ BEREIT ZUM ABHOLEN!</bold></green>"));
                     lore.add(MessageUtil.parse("<yellow>➔ Klicke, um deine Belohnung einzulösen!"));
-                    // Optisches Leuchten (Enchantment-Glint)
                     meta.addEnchant(Enchantment.LUCK_OF_THE_SEA, 1, true);
                     meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                     break;
@@ -164,9 +132,6 @@ public final class MenuItemBuilder {
         return stack;
     }
 
-    /**
-     * Erstellt einen Navigations-Button (Pfeil).
-     */
     public static ItemStack createNavigationButton(String name, boolean isNext) {
         ItemStack item = new ItemStack(isNext ? Material.ARROW : Material.SPECTRAL_ARROW);
         ItemMeta meta = item.getItemMeta();
@@ -181,9 +146,6 @@ public final class MenuItemBuilder {
         return item;
     }
 
-    /**
-     * Erstellt den 'Zurück zum Hauptmenü'-Button.
-     */
     public static ItemStack createBackToMainMenuButton() {
         ItemStack item = new ItemStack(Material.BARRIER);
         ItemMeta meta = item.getItemMeta();

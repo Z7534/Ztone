@@ -1,7 +1,6 @@
 package de.Z7534.ztone.claims.manager;
 
 import de.Z7534.ztone.claims.model.PlayerData;
-import de.Z7534.ztone.claims.util.ItemBuilder;
 import de.Z7534.ztone.claims.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -70,7 +69,8 @@ public final class ClaimMapManager {
                     Text.line("<gray>Blau: <white>Dein Claim</white></gray>"),
                     Text.line("<gray>Rot: <white>Fremder Claim</white></gray>"),
                     Text.line("<gray>Grün: <white>Freier Chunk</white></gray>"),
-                    Text.line("<gray>Gelb: <white>Ausgewählt</white></gray>")
+                    Text.line("<gray>Gelb: <white>Ausgewählt</white></gray>"),
+                    Text.line("<gray>Türkis: <white>Ecke 1 (Sneak+Klick)</white></gray>")
             ));
             meta.getPersistentDataContainer().set(keyClaimMap, PersistentDataType.BYTE, (byte) 1);
             map.setItemMeta(meta);
@@ -86,7 +86,6 @@ public final class ClaimMapManager {
 
         UUID uuid = player.getUniqueId();
         if (savedOffHand.containsKey(uuid)) {
-            // Bereits aktiv
             return;
         }
 

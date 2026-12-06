@@ -64,7 +64,6 @@ public final class PlayerLookupService {
             }
             return Optional.<Resolved>empty();
           } catch (Exception ex) {
-            // Das Future darf nie exceptional enden, sonst bekommt der Spieler/Admin gar keine Rückmeldung.
             plugin.getLogger().warning("Spielersuche für '" + rawName + "' fehlgeschlagen: " + ex.getMessage());
             return Optional.<Resolved>empty();
           }

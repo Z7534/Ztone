@@ -14,16 +14,6 @@ public final class ConfigUtil {
 
     private ConfigUtil() {}
 
-    /**
-     * Lädt eine Konfigurationsdatei vom Datenträger, vergleicht sie mit den internen Standardwerten
-     * aus der JAR und ergänzt fehlende Optionen, Sektionen und Kommentare automatisch direkt in der Datei,
-     * ohne bestehende Benutzereinstellungen zu überschreiben.
-     *
-     * @param plugin Das Ztone-Plugin
-     * @param file Die physische Datei auf der Festplatte
-     * @param resourcePath Der Pfad zur Standard-Ressource in der JAR (z. B. "pvpmanager/config.yml")
-     * @return Die geladene, synchronisierte und ggf. aktualisierte YamlConfiguration
-     */
     public static YamlConfiguration loadAndSync(Plugin plugin, File file, String resourcePath) {
         if (resourcePath != null && resourcePath.startsWith("/")) {
             resourcePath = resourcePath.substring(1);
@@ -56,7 +46,6 @@ public final class ConfigUtil {
 
             boolean changed = false;
 
-            // Header-Kommentar übernehmen, falls auf der Platte noch keiner vorhanden ist
             try {
                 List<String> defaultHeader = defaultConfig.options().getHeader();
                 List<String> currentHeader = diskConfig.options().getHeader();
@@ -67,7 +56,6 @@ public final class ConfigUtil {
             } catch (Throwable ignored) {
             }
 
-            // Alle Schlüssel aus der Standard-Config prüfen
             for (String key : defaultConfig.getKeys(true)) {
                 if (!diskConfig.contains(key, true)) {
                     if (defaultConfig.isConfigurationSection(key)) {
@@ -80,7 +68,6 @@ public final class ConfigUtil {
                         changed = true;
                     }
 
-                    // Kommentare für den neuen Schlüssel aus der Standard-Config übertragen
                     try {
                         List<String> comments = defaultConfig.getComments(key);
                         if (comments != null && !comments.isEmpty()) {

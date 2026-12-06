@@ -55,15 +55,12 @@ public final class PlayReward {
     public void onEnable() {
         instance = this;
 
-        // 1. Konfiguration initialisieren
         this.configManager = new ConfigManager(this);
         this.configManager.initialize();
 
-        // 2. Datenbank (SQLite Fallback & Speicher) initialisieren
         this.databaseManager = new DatabaseManager(this);
         this.databaseManager.initialize();
 
-        // 3. Externe Plugin-Hooks initialisieren
         this.geyserHook = new GeyserHook();
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
@@ -72,32 +69,27 @@ public final class PlayReward {
             getLogger().info("PlayRewards: PlaceholderAPI erfolgreich angebunden!");
         }
 
-        // 4. Kern-Services initialisieren
         this.playtimeService = new PlaytimeService(this);
         this.streakService = new StreakService(this);
         this.rewardClaimService = new RewardClaimService(this);
 
-        // 5. Listener registrieren
         PluginManager pm = Bukkit.getPluginManager();
         pm.registerEvents(new PlayerConnectionListener(this), plugin);
         pm.registerEvents(new InventoryClickListener(this), plugin);
         pm.registerEvents(new AfkDetectionListener(this), plugin);
 
-        // 6. Befehle registrieren
         PluginCommand command = plugin.getCommand("playrewards");
         if (command != null) {
             command.setExecutor(new PlayRewardsCommand(this));
             command.setTabCompleter(new PlayRewardsTabCompleter());
         }
 
-        // 7. Periodische Hintergrund-Aufgaben starten
         startScheduledTasks();
 
         getLogger().info("PlayRewards-Modul erfolgreich aktiviert!");
     }
 
     public void onDisable() {
-        // Scheduler stoppen
         for (BukkitTask task : scheduledTasks) {
             try {
                 task.cancel();
@@ -119,14 +111,12 @@ public final class PlayReward {
     }
 
     private void startScheduledTasks() {
-        // Task für AFK-Erkennung & Spielzeit-Aktualisierung
         scheduledTasks.add(Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> {
             if (playtimeService != null) {
                 playtimeService.updateAfkAndSessions();
             }
         }, 100L, 200L));
 
-        // Task für 00:00 Uhr Mitternachts-Resets & montaglichen Streak-Saver-Reset (Prüfung jede Minute)
         scheduledTasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (streakService != null) {
                 streakService.checkMidnightResets();

@@ -28,11 +28,6 @@ public final class SafeSpotFinder {
         return findSafeSpot(origin, chunk -> excludeClaim.chunks().contains(chunk), radius);
     }
 
-    /**
-     * Findet einen sicheren Platz außerhalb blockierter Chunks.
-     * Unterstützt Overworld, Nether (unter der Bedrock-Decke) und The End.
-     * Fällt bei Fehlschlagen der 3x3-Plattform auf einen 1x1-Sicherheitsblock zurück.
-     */
     public Optional<Location> findSafeSpot(Location origin, Predicate<ChunkPos> isBlockedChunk, int radius) {
         World world = origin.getWorld();
         if (world == null) return Optional.empty();
@@ -53,13 +48,11 @@ public final class SafeSpotFinder {
                     world.loadChunk(chunk.x(), chunk.z());
                 }
 
-                // 1. Strenge 3x3-Plattform prüfen
                 Optional<Location> spot = checkPlatform(world, x, z);
                 if (spot.isPresent() && noHostilesNearby(spot.get(), 10)) {
                     return spot;
                 }
 
-                // 2. 1x1-Block als Fallback merken, falls 3x3 scheitert
                 if (fallback1x1 == null) {
                     Optional<Location> single = checkSingleBlock(world, x, z);
                     if (single.isPresent()) {
@@ -101,7 +94,6 @@ public final class SafeSpotFinder {
     }
 
     private Optional<Location> checkNetherPlatform(World world, int centerX, int centerZ) {
-        // Im Nether: Unter Y=120 nach solidem Boden mit 2 Luftblöcken suchen
         int groundY = findNetherGroundY(world, centerX, centerZ);
         if (groundY == -1) return Optional.empty();
 

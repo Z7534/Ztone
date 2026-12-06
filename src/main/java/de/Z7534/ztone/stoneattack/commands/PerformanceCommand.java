@@ -69,10 +69,6 @@ public class PerformanceCommand implements CommandExecutor {
         return true;
     }
 
-    /**
-     * Paper stellt ueber getTickTimes() die letzten Ticklaengen in
-     * Nanosekunden bereit - daraus errechnen wir das aktuelle Maximum.
-     */
     private double maxTickTime() {
         long[] times = Bukkit.getServer().getTickTimes();
         long max = 0;

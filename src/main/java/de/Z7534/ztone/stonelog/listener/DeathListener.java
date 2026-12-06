@@ -27,11 +27,6 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Loggt Todesfaelle mit vollständigen Killer- und Waffen-Informationen.
- * Der Webhook-Name enthaelt die Todesnachricht (z.B. "Player was killed by Killer..."),
- * darunter folgt das detaillierte Embed mit Killer, Waffe, Welt und Position.
- */
 public class DeathListener implements Listener {
 
     private final Stonelog plugin;
@@ -75,7 +70,6 @@ public class DeathListener implements Listener {
         embed.addField(entry.msg("field-world", "Welt"), CodeBlockUtil.wrap(dimension), false);
         embed.addField(entry.msg("field-position", "Position"), CodeBlockUtil.wrap(position), false);
 
-        // Webhook-Name = Todesnachricht (maximal 80 Zeichen fuer Discord)
         String webhookUsername = details.deathMessage();
         if (webhookUsername.length() > 80) {
             webhookUsername = webhookUsername.substring(0, 77) + "...";

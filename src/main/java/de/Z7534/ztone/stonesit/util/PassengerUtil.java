@@ -10,7 +10,6 @@ import java.util.UUID;
 
 public final class PassengerUtil {
 
-    // Maximale Stack-Tiefe zur Vorbeugung von Schleifen und StackOverflowErrors
     public static final int MAX_STACK_DEPTH = 16;
 
     private PassengerUtil() {
@@ -96,16 +95,11 @@ public final class PassengerUtil {
         return current;
     }
 
-    /**
-     * Prüft rigoros, ob rider sicher auf vehicle aufsitzen kann, ohne eine Schleife
-     * (A sitzt auf B sitzt auf A) oder eine Überschreitung der maximalen Tiefe zu erzeugen.
-     */
     public static boolean canMount(Entity rider, Entity vehicle) {
         if (rider == null || vehicle == null || rider.equals(vehicle)) {
             return false;
         }
 
-        // 1. Prüfe, ob rider bereits irgendwo im Fahrzeug-Baum von vehicle vorkommt (vehicle reitet direkt oder indirekt auf rider)
         Set<UUID> visitedVehicles = new HashSet<>();
         int depth = 0;
         for (Entity e = vehicle; e != null; e = e.getVehicle()) {
@@ -117,12 +111,10 @@ public final class PassengerUtil {
             }
         }
 
-        // 2. Prüfe, ob vehicle bereits irgendwo in den Passagieren von rider vorkommt
         if (isEntityInPassengerList(rider, vehicle)) {
             return false;
         }
 
-        // 3. Prüfe, ob rider bereits in den Passagieren von vehicle vorkommt
         if (isEntityInPassengerList(vehicle, rider)) {
             return false;
         }

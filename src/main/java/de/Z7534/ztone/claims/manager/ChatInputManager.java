@@ -16,7 +16,6 @@ public final class ChatInputManager {
     private record PendingInput(Consumer<String> onInput, Runnable onCancelOrTimeout, BukkitTask timeoutTask) {
     }
 
-    // Concurrent: handleChat/isAwaiting werden vom asynchronen Chat-Thread aufgerufen.
     private final Map<UUID, PendingInput> pending = new ConcurrentHashMap<>();
 
     public ChatInputManager(JavaPlugin plugin) {

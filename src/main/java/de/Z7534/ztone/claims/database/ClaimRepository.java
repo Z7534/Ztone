@@ -23,9 +23,6 @@ public final class ClaimRepository {
         this.logger = logger;
     }
 
-    /**
-     * Reiht einen Schreibzugriff in die gemeinsame, geordnete Warteschlange ein.
-     */
     public void async(Runnable task) {
         db.runAsync(task);
     }
@@ -100,10 +97,6 @@ public final class ClaimRepository {
         return new ArrayList<>(claims.values());
     }
 
-    /**
-     * Legt einen Claim samt Chunks an (in einer Transaktion). Wird synchron aufgerufen,
-     * weil die generierte ID sofort gebraucht wird. Liefert -1 bei einem Fehler.
-     */
     public long insertClaim(Claim claim) {
         String sql = "INSERT INTO claims_claims (owner_uuid, name, world, visitor_perm_mask, created_at, clan_trust_enabled, ally_trust_enabled, ban_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         synchronized (db) {
@@ -191,11 +184,6 @@ public final class ClaimRepository {
         }
     }
 
-    /**
-     * Ersetzt alle Chunks eines Claims in einer Transaktion: Entweder wird alles
-     * übernommen oder (bei einem Fehler) nichts verändert, es gehen also keine Chunks
-     * verloren, wenn zwischen Löschen und Einfügen etwas schiefgeht.
-     */
     public void replaceChunks(long claimId, Set<ChunkPos> chunks) {
         synchronized (db) {
             try {
@@ -350,9 +338,6 @@ public final class ClaimRepository {
         }
     }
 
-    /**
-     * Fügt einen Logeintrag synchron in die Datenbank ein.
-     */
     public void insertLog(Long claimId, String claimName, String world, UUID playerUuid, String playerName,
                           String action, String details, Collection<ChunkPos> chunks) {
         synchronized (db) {
@@ -360,9 +345,6 @@ public final class ClaimRepository {
         }
     }
 
-    /**
-     * Fügt einen Logeintrag asynchron in die gemeinsame Warteschlange ein.
-     */
     public void logAsync(Long claimId, String claimName, String world, UUID playerUuid, String playerName,
                          String action, String details, Collection<ChunkPos> chunks) {
         final Set<ChunkPos> chunkCopy = (chunks != null && !chunks.isEmpty()) ? new HashSet<>(chunks) : Collections.emptySet();
@@ -412,10 +394,6 @@ public final class ClaimRepository {
         }
     }
 
-    /**
-     * Extrahiert bestehende Claims aus der Datenbank und erzeugt initiale Logeinträge,
-     * falls für diese Claims noch keine Logs vorliegen.
-     */
     public void migrateExistingClaimsToLogs() {
         synchronized (db) {
             Connection c = db.connection();
@@ -482,9 +460,6 @@ public final class ClaimRepository {
         }
     }
 
-    /**
-     * Ruft Logeinträge für einen Standort (Chunk + Claim-ID falls vorhanden) ab.
-     */
     public List<ClaimLogEntry> getLogsForLocation(String world, int chunkX, int chunkZ, Long claimId, int limit) {
         List<ClaimLogEntry> list = new ArrayList<>();
         synchronized (db) {
@@ -550,9 +525,6 @@ public final class ClaimRepository {
         return list;
     }
 
-    /**
-     * Ruft Logeinträge für eine bestimmte Claim-ID ab.
-     */
     public List<ClaimLogEntry> getLogsForClaim(long claimId, int limit) {
         List<ClaimLogEntry> list = new ArrayList<>();
         synchronized (db) {

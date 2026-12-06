@@ -27,7 +27,6 @@ public final class ClaimManager {
     private final ClaimRepository claimRepository;
     private final PlayerRepository playerRepository;
 
-    // Concurrent, weil PlaceholderAPI/TAB und der Spieler-Lookup auch von Async-Threads lesen.
     private final Map<Long, Claim> claimsById = new ConcurrentHashMap<>();
     private final Map<ChunkPos, Claim> chunkIndex = new ConcurrentHashMap<>();
     private final Map<UUID, PlayerData> playerData = new ConcurrentHashMap<>();
@@ -160,11 +159,6 @@ public final class ClaimManager {
         return used;
     }
 
-    /**
-     * Wie viele Claim-Slots ein Spieler aktuell frei (unbelegt) hat.
-     * Kann negativ werden nur wenn er durch Admin-Eingriffe über sein Limit gebracht wurde,
-     * daher an den Aufrufstellen immer mit Math.max(0, ...) absichern.
-     */
     public int getFreeClaimSlots(Player player) {
         int max = getMaxClaimSlots(player);
         if (max == Integer.MAX_VALUE) {
@@ -177,16 +171,6 @@ public final class ClaimManager {
         OK, INVALID_AMOUNT, SELF, NOT_ENOUGH_FREE, NOT_ENOUGH_OWN
     }
 
-    /**
-     * Prüft, ob ein Spieler eine bestimmte Anzahl seiner Claim-Slots an einen anderen
-     * Spieler payen/verschenken darf. Zwei unabhängige Fallbacks:
-     *  - NOT_ENOUGH_FREE: er müsste dafür unter seine bereits belegten Slots fallen
-     *    (Beispiel: 100 Claims, 80 belegt -> nur 20 frei, 30 payen geht nicht).
-     *  - NOT_ENOUGH_OWN: er besitzt gar nicht so viele "eigene" (per /staffclaim
-     *    addclaims, Belohnung o.ä. erhaltene) Bonus-Slots. Slots aus Permissions
-     *    (claims.start.<n>) gehören ihm nicht wirklich und können nicht verschenkt
-     *    werden - sonst könnte man mit aktivem Bypass beliebig Slots "drucken".
-     */
     public PayResult validatePay(Player sender, UUID target, int amount) {
         if (amount <= 0) {
             return PayResult.INVALID_AMOUNT;
@@ -205,10 +189,6 @@ public final class ClaimManager {
         return PayResult.OK;
     }
 
-    /**
-     * Führt die vorher mit validatePay geprüfte Zahlung aus. Muss unmittelbar nach
-     * einer erfolgreichen validatePay-Prüfung (OK) aufgerufen werden.
-     */
     public void executePay(Player sender, UUID targetUuid, String targetName, int amount) {
         PlayerData senderData = getOrCreatePlayerData(sender.getUniqueId(), sender.getName());
         senderData.setBonusClaimSlots(senderData.bonusClaimSlots() - amount);
@@ -225,10 +205,6 @@ public final class ClaimManager {
         OK, SELF, CLAIM_GONE, NOT_ENOUGH_SPACE
     }
 
-    /**
-     * Prüft, ob ein Claim aktuell an newOwner übertragen werden darf. newOwner muss
-     * online sein (getMaxClaimSlots braucht die aktuellen Berechtigungen des Spielers).
-     */
     public TransferResult validateTransfer(Claim claim, Player newOwner) {
         Claim current = claimsById.get(claim.id());
         if (current == null) {
@@ -245,12 +221,6 @@ public final class ClaimManager {
         return TransferResult.OK;
     }
 
-    /**
-     * Überträgt einen Claim an einen neuen Besitzer. Muss unmittelbar nach einer
-     * erfolgreichen validateTransfer-Prüfung (OK) aufgerufen werden. Behält Name,
-     * Chunks, Trust-/Ban-Liste und Besucherrechte des Claims unverändert bei -
-     * es ändert sich nur der Besitzer.
-     */
     public boolean transferClaim(Claim claim, UUID newOwner, String newOwnerName) {
         return transferClaim(claim, newOwner, newOwnerName, null, null);
     }
@@ -264,7 +234,6 @@ public final class ClaimManager {
         UUID oldOwner = current.owner();
         String oldOwnerName = resolvePlayerName(oldOwner);
         current.setOwner(newOwner);
-        // Der neue Besitzer darf weder als Trust noch als Ban-Eintrag auf seinem eigenen Claim stehen.
         current.trusted().remove(newOwner);
         current.banned().remove(newOwner);
         async(() -> {
@@ -295,10 +264,6 @@ public final class ClaimManager {
         return claimsById.get(id);
     }
 
-    /**
-     * Liefert den Claim nur, wenn er noch existiert UND dem Spieler gehört. Schützt GUI-Aktionen
-     * vor veraltetem Zustand (z.B. Claim wurde zwischenzeitlich übertragen oder gelöscht).
-     */
     public Claim getOwned(UUID player, long id) {
         Claim claim = claimsById.get(id);
         return (claim != null && (claim.owner().equals(player) || claim.isManager(player))) ? claim : null;
@@ -423,8 +388,6 @@ public final class ClaimManager {
         int newChunks = 0;
         for (ChunkPos pos : toClaim) {
             Claim existing = getClaimAt(pos);
-            // Fremde Chunks darf niemand überschreiben - auch nicht mit Bypass. Die Auswahl kann
-            // veraltet sein (jemand anderes hat den Chunk in der Zwischenzeit geclaimt).
             if (existing != null && !existing.owner().equals(uuid)) {
                 return Result.FOREIGN_CHUNK;
             }
@@ -439,7 +402,6 @@ public final class ClaimManager {
             }
         }
 
-        // Nur Chunks zählen, die dem Spieler wirklich noch gehören.
         int released = 0;
         for (ChunkPos pos : toUnclaim) {
             Claim existing = getClaimAt(pos);
@@ -451,8 +413,6 @@ public final class ClaimManager {
         int used = getUsedClaimSlots(uuid);
         int after = used - released + newChunks;
         int max = getMaxClaimSlots(player);
-        // Nur ablehnen, wenn der Spieler dadurch mehr Slots belegt als vorher. Wer durch
-        // Admin-Eingriffe über dem Limit liegt, muss trotzdem Chunks freigeben können.
         if (after > max && after > used) {
             return Result.NOT_ENOUGH_SLOTS;
         }
@@ -549,8 +509,6 @@ public final class ClaimManager {
                             "Claim '" + victimName + "' (" + victimChunks.size() + " Chunks) mit '" + survivor.name() + "' zusammengeführt", victimChunks);
                 }
                 index(survivor);
-                // Kopie HIER (Server-Thread) anlegen, nicht im Async-Thread - sonst droht eine
-                // ConcurrentModificationException, wenn der Claim währenddessen geändert wird.
                 final long survivorId = survivor.id();
                 final Set<ChunkPos> survivorChunks = new HashSet<>(survivor.chunks());
                 async(() -> claimRepository.replaceChunks(survivorId, survivorChunks));
@@ -564,12 +522,6 @@ public final class ClaimManager {
         mergeAdjacentClaimsFor(owner, world);
     }
 
-    /**
-     * Übernimmt Trust- und Ban-Liste eines aufgelösten Claims in den überlebenden Claim.
-     * Regeln: Ban hat Vorrang vor Trust (wer in einem der Claims gebannt ist, ist danach im
-     * zusammengeführten Claim gebannt); bei Trust in beiden Claims gelten die Rechte beider
-     * Claims zusammen.
-     */
     private void mergeAccessLists(Claim survivor, Claim victim) {
         UUID owner = survivor.owner();
         List<UUID> newBans = new ArrayList<>();
@@ -688,7 +640,6 @@ public final class ClaimManager {
                         resolvePlayerName(split.owner()), "CLAIM",
                         "Abgetrennter Teilclaim nach Unclaim (" + split.chunks().size() + " Chunks)", split.chunks());
 
-                // Schnappschüsse im Server-Thread erstellen, der Async-Thread liest nur die Kopien.
                 final long splitId = id;
                 final Map<UUID, Integer> trustSnapshot = new HashMap<>();
                 split.trusted().forEach((uuid, tp) -> trustSnapshot.put(uuid, tp.permissionMask()));
@@ -887,7 +838,6 @@ public final class ClaimManager {
             return 0;
         }
 
-        // Adjacency graph among claims of same owner in same world
         Map<Long, Set<Long>> adj = new HashMap<>();
         for (Claim c : list) {
             adj.put(c.id(), new HashSet<>());

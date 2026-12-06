@@ -16,6 +16,8 @@ public class BorderHoppingListener implements Listener {
 
     @EventHandler
     public void onMove(PlayerMoveEvent event) {
+        if (!event.hasChangedBlock()) return;
+
         if (!plugin.getBorderHoppingManager().isEnabled()) {
             return;
         }
@@ -45,7 +47,6 @@ public class BorderHoppingListener implements Listener {
             var claim = claims.getClaimManager().getClaimAt(location);
             if (claim != null) {
                 var pvpBypass = claims.getPvPClaimBypass();
-                // In Claims ist PvP standardmaessig deaktiviert (Safezone), ausser per /claimspvpoverride freigegeben
                 return pvpBypass == null || !pvpBypass.isClaimBypassed(claim.id());
             }
         }

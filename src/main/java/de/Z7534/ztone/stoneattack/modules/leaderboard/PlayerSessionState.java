@@ -1,6 +1,5 @@
 package de.Z7534.ztone.stoneattack.modules.leaderboard;
 
-/** Auswahl eines Spielers fuer EIN Hologramm (Zeitraum + Seite). Nur pro Session, nichts persistent. */
 public class PlayerSessionState {
     private volatile TimePeriod period = TimePeriod.GLOBAL;
     private volatile int page = 1;

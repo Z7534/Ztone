@@ -140,7 +140,6 @@ public final class Claims {
                         claimNametagManager), plugin);
         Bukkit.getPluginManager().registerEvents(new ClaimMapListener(ctx, claimMapManager), plugin);
 
-        // SmartSpawner Hook registrieren
         new SmartSpawnerHook(plugin, claimManager, configManager, bypassManager).register();
 
         this.activityTask = Bukkit.getScheduler().runTaskTimer(plugin, activityManager::tick, 20L, 20L);

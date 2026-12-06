@@ -19,11 +19,6 @@ public class ClanSettingsGUI extends AbstractGUI {
         this(plugin, player, clan, false);
     }
 
-    /**
-     * @param adminView true, wenn das Menü von einem Admin über /clanadmin settings
-     *                  geöffnet wurde. Der Spieler muss dann kein Mitglied des Clans
-     *                  sein und erhält vollen Zugriff auf alle Einstellungen.
-     */
     public ClanSettingsGUI(Ztone plugin, Player player, Clan clan, boolean adminView) {
         super(plugin, player, plugin.getMessageManager().getRaw("gui.settings"), 45);
         this.clan = clan;
@@ -39,11 +34,6 @@ public class ClanSettingsGUI extends AbstractGUI {
     public void setup() {
         fillFancyBorder();
 
-        // =========================================================================
-        // REIHE 1 (Slots 11 - 15): IDENTITÄT & AUSSEHEN
-        // =========================================================================
-
-        // Slot 11: Clan umbenennen
         if (clan.isLeader(player.getUniqueId()) || adminView || hasPerm(Permission.SETTINGS)) {
             setItem(11, new ItemBuilder(Material.NAME_TAG)
                     .name("&6&l➤ Clan umbenennen")
@@ -60,7 +50,6 @@ public class ClanSettingsGUI extends AbstractGUI {
             });
         }
 
-        // Slot 12: Clan-Farbe
         if (hasPerm(Permission.SETTINGS)) {
             setItem(12, new ItemBuilder(Material.CYAN_DYE)
                     .name("&b&l➤ Clan-Farbe &8(" + clan.getColoredName() + "&r&8)")
@@ -75,7 +64,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanColorGUI(plugin, player, clan, adminView).open());
         }
 
-        // Slot 13: Clan-Icon (Zentrum der 1. Reihe)
         if (hasPerm(Permission.SETTINGS)) {
             setItem(13, new ItemBuilder(ClanIcons.fromName(clan.getIcon()))
                     .name("&e&l➤ Clan-Icon")
@@ -89,7 +77,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanIconGUI(plugin, player, clan, adminView).open());
         }
 
-        // Slot 14: Clan-Suffix
         if (hasPerm(Permission.SET_SUFFIX)) {
             setItem(14, new ItemBuilder(Material.FEATHER)
                     .name("&a&l➤ Clan-Suffix")
@@ -102,7 +89,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanSuffixGUI(plugin, player, clan, adminView).open());
         }
 
-        // Slot 15: Glow-Effekt
         if (hasPerm(Permission.SETTINGS)) {
             setItem(15, new ItemBuilder(clan.isGlowEnabled() ? Material.GLOWSTONE_DUST : Material.GUNPOWDER)
                     .name("&d&l➤ Glow-Effekt")
@@ -117,11 +103,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanGlowGUI(plugin, player, clan, adminView).open());
         }
 
-        // =========================================================================
-        // REIHE 2 (Slots 20, 21 | 22 Trenner | 23, 24): VERWALTUNG & RECHTE
-        // =========================================================================
-
-        // Slot 20: Beitrittsart
         if (hasPerm(Permission.SETTINGS)) {
             Material joinMaterial;
             String joinTypeName;
@@ -163,7 +144,6 @@ public class ClanSettingsGUI extends AbstractGUI {
             });
         }
 
-        // Slot 21: Bewerbungen
         if (hasPerm(Permission.INVITE)) {
             int applicationCount = clan.getPendingApplications().size();
             boolean isApply = clan.getJoinType() == Clan.JoinType.APPLY;
@@ -179,10 +159,8 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanApplicationsGUI(plugin, player, clan, adminView).open());
         }
 
-        // Slot 22: Zentrierter Trenner
         setItem(22, new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).name("&8").build());
 
-        // Slot 23: Warp-Sichtbarkeit
         if (hasPerm(Permission.SETTINGS)) {
             int visibleWarps = (int) clan.getWarps().values().stream()
                     .filter(w -> w.isVisibleToAllies())
@@ -200,7 +178,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build());
         }
 
-        // Slot 24: Ränge verwalten
         if (hasPerm(Permission.RANK_MANAGE)) {
             setItem(24, new ItemBuilder(Material.EMERALD)
                     .name("&a&l➤ Ränge verwalten")
@@ -212,10 +189,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     )
                     .build(), () -> new ClanRankGUI(plugin, player, clan, adminView).open());
         }
-
-        // =========================================================================
-        // REIHE 3 (Slot 29: Clankrieg-Toggle, Slot 31: DANGER ZONE)
-        // =========================================================================
 
         if (hasPerm(Permission.SETTINGS)) {
             boolean unlocked = plugin.getLevelManager().isWarsToggleUnlocked(clan.getLevel());
@@ -255,7 +228,6 @@ public class ClanSettingsGUI extends AbstractGUI {
         }
 
         if (clan.isLeader(player.getUniqueId()) || adminView) {
-            // Clan auflösen für Leader oder Admins
             setItem(31, new ItemBuilder(Material.TNT)
                     .name("&c&l➤ Clan auflösen")
                     .lore(
@@ -281,7 +253,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     () -> new ClanSettingsGUI(plugin, player, clan, adminView).open()
             ).open());
         } else if (member != null) {
-            // Clan verlassen für reguläre Mitglieder
             setItem(31, new ItemBuilder(Material.IRON_DOOR)
                     .name("&c&l➤ Clan verlassen")
                     .lore(
@@ -301,10 +272,6 @@ public class ClanSettingsGUI extends AbstractGUI {
                     () -> new ClanSettingsGUI(plugin, player, clan, adminView).open()
             ).open());
         }
-
-        // =========================================================================
-        // REIHE 4 (Slot 40): ZURÜCK / SCHLIESSEN (Zentriert)
-        // =========================================================================
 
         if (adminView) {
             addCloseButton(40);

@@ -17,13 +17,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Faengt Rechts- und Linksklicks auf die Interaction-Entities
- * der Hologramm-Buttons/-Pfeile ab (inkl. Geyser/Bedrock Touch- und Controller-Support).
- */
 public class HologramClickListener implements Listener {
 
-    /** Ein einzelner Klick kann mehrere Events ausloesen -> entprellen. */
     private static final long DEBOUNCE_MS = 60L;
 
     private final HologramManager hologramManager;
@@ -96,7 +91,6 @@ public class HologramClickListener implements Listener {
         if (!hologramManager.isTrackedEntity(entityId)) {
             return;
         }
-        // Klicks auf Hologramm-Elemente duerfen keine normalen Spielaktionen ausloesen.
         event.setCancelled(true);
 
         long now = System.currentTimeMillis();

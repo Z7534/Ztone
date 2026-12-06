@@ -24,9 +24,6 @@ import org.bukkit.entity.Player;
 import java.util.Collection;
 import java.util.UUID;
 
-/**
- * SimpleVoiceChat plugin integration for StoneVoice.
- */
 public class StoneVoicechatPlugin implements VoicechatPlugin {
 
     public static final String PLUGIN_ID = "stonevoice";
@@ -78,10 +75,8 @@ public class StoneVoicechatPlugin implements VoicechatPlugin {
 
         if (session != null) {
             if (session.isHidden()) {
-                // Cancel proximity/regular group broadcast from hidden admin
                 event.cancel();
 
-                // If hidden admin is NOT muted, broadcast to the target group members
                 if (!session.isMuted() && !session.isFullMuted()) {
                     UUID targetGroupId = session.getTargetGroupId();
                     StaticSoundPacket packet = event.getPacket().staticSoundPacketBuilder().build();
@@ -101,7 +96,6 @@ public class StoneVoicechatPlugin implements VoicechatPlugin {
                 }
                 return;
             } else {
-                // Normal joined admin: check if muted or fullMuted
                 if (session.isMuted() || session.isFullMuted()) {
                     event.cancel();
                     return;
@@ -109,7 +103,6 @@ public class StoneVoicechatPlugin implements VoicechatPlugin {
             }
         }
 
-        // Check if the sender is speaking inside a group that has hidden listeners
         if (senderConnection.isInGroup()) {
             Group senderGroup = senderConnection.getGroup();
             if (senderGroup != null) {
@@ -118,7 +111,7 @@ public class StoneVoicechatPlugin implements VoicechatPlugin {
                     StaticSoundPacket soundPacket = event.getPacket().staticSoundPacketBuilder().build();
                     for (AdminVoiceSession listenerSession : hiddenListeners) {
                         if (listenerSession.isFullMuted()) {
-                            continue; // FullMuted admins should not hear anything
+                            continue;
                         }
                         VoicechatConnection listenerConn = serverApi.getConnectionOf(listenerSession.getPlayerUuid());
                         if (listenerConn != null && listenerConn.isConnected()) {

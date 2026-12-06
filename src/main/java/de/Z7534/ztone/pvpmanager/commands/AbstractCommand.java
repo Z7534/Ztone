@@ -52,24 +52,15 @@ public abstract class AbstractCommand implements CommandExecutor {
         }
     }
 
-    /**
-     * Checks if a player can execute commands (not in combat or has bypass permission)
-     * @param sender The command sender
-     * @return true if the command can be executed, false otherwise
-     */
     protected boolean canExecuteCommand(CommandSender sender) {
-        // Only check for players, console/command blocks can always execute
         if (!(sender instanceof Player player)) {
             return true;
         }
 
-        // Check if player is in combat
         CombatManager combatManager = plugin.getCombatManager();
         if (combatManager.isTagged(player.getUniqueId())) {
-            // Player is in combat, check if they have bypass permission
             if (!player.hasPermission(Permissions.EXEMPT_BLOCKCOMMANDS)
                     && !player.hasPermission(Permissions.EXEMPT)) {
-                // Send error message
                 plugin.getMessageDispatcher().send(player, "Command_Denied_InCombat");
                 return false;
             }

@@ -56,7 +56,6 @@ public class JourneyMapHandler implements PluginMessageListener {
 
         byte[] payload = createPermissionPayload(player, world);
 
-        // Send to both common channels for compatibility with different JourneyMap versions
         try {
             player.sendPluginMessage(plugin.getPlugin(), CHANNEL_PERM, payload);
         } catch (Exception ignored) {}

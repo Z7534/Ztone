@@ -36,7 +36,7 @@ public class ClearLagConfig {
         this.intervalSeconds = config.getInt("interval-seconds", 600);
         this.warning5mSeconds = config.getInt("warning-5m-seconds", 300);
         this.warning1mSeconds = config.getInt("warning-1m-seconds", 60);
-        this.minItemAgeTicks = config.getInt("min-item-age-ticks", 200); // 10 Sekunden = 200 Ticks
+        this.minItemAgeTicks = config.getInt("min-item-age-ticks", 200);
 
         this.prefix = config.getString("messages.prefix",
                 "<gradient:#00C9FF:#92FE9D><bold>ᴄʟᴇᴀʀʟᴀɢ</bold></gradient> <dark_gray>»</dark_gray>");

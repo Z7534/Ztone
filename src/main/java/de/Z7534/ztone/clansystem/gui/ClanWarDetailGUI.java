@@ -40,7 +40,6 @@ public class ClanWarDetailGUI extends AbstractGUI {
         int ourPoints = isAttacker ? war.getAttackerPoints() : war.getDefenderPoints();
         int theirPoints = isAttacker ? war.getDefenderPoints() : war.getAttackerPoints();
 
-        // 1. Center header item
         List<String> centerLore = new ArrayList<>();
         centerLore.add("§7Gestartet: §e" + dateFormat.format(new Date(war.getStartedAt())));
         long durationMillis = (war.isActive() ? System.currentTimeMillis() : war.getEndedAt()) - war.getStartedAt();
@@ -75,25 +74,21 @@ public class ClanWarDetailGUI extends AbstractGUI {
                 .hideFlags()
                 .build());
 
-        // Clan A Header banner/item
         setItem(2, new ItemBuilder(Material.CYAN_BANNER)
                 .name("§a§l" + clan.getName() + " §7(Dein Clan)")
                 .lore("§7Punkte: §e" + ourPoints, "§7Rolle: " + (isAttacker ? "§cAngreifer" : "§eVerteidiger"))
                 .build());
 
-        // Clan B Header banner/item
         setItem(6, new ItemBuilder(Material.RED_BANNER)
                 .name("§c§l" + oppName + " §7(Gegner)")
                 .lore("§7Punkte: §e" + theirPoints, "§7Rolle: " + (!isAttacker ? "§cAngreifer" : "§eVerteidiger"))
                 .build());
 
-        // Middle vertical divider
         int[] dividerSlots = {13, 22, 31, 40};
         for (int ds : dividerSlots) {
             setItem(ds, new ItemBuilder(Material.ORANGE_STAINED_GLASS_PANE).name("§8⚔").build());
         }
 
-        // Left side: Our clan participants
         int[] leftSlots = {19, 20, 21, 28, 29, 30, 37, 38, 39};
         int leftIdx = 0;
         Set<UUID> ourFighters = war.getParticipantsFor(clan.getId());
@@ -133,7 +128,6 @@ public class ClanWarDetailGUI extends AbstractGUI {
                     .build());
         }
 
-        // Right side: Opponent clan participants
         int[] rightSlots = {23, 24, 25, 32, 33, 34, 41, 42, 43};
         int rightIdx = 0;
         if (opponent != null) {
@@ -175,7 +169,6 @@ public class ClanWarDetailGUI extends AbstractGUI {
             }
         }
 
-        // Back button to ClanWarsGUI
         addBackButton(49, () -> new ClanWarsGUI(plugin, player, clan).open());
 
         fillEmpty(Material.BLACK_STAINED_GLASS_PANE);

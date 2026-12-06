@@ -20,13 +20,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
-/**
- * Verwaltet die Nametag-Deaktivierung auf Claims (Admin-Override).
- * <p>
- * Wenn für einen Claim Nametags deaktiviert sind, wird für jeden Spieler,
- * der sich auf diesem Claim befindet (sofern er keine Bypass-Permission hat),
- * der Nametag über dem Kopf ausgeblendet (via TAB-API oder Scoreboard-Team).
- */
 public final class ClaimNametagManager {
 
     public static final String PERMISSION = "claims.admin.nametags";
@@ -149,19 +142,12 @@ public final class ClaimNametagManager {
         return Collections.unmodifiableSet(disabledClaimIds);
     }
 
-    /**
-     * Aktualisiert den Nametag-Status für alle aktuell online befindlichen Spieler.
-     */
     public void refreshAllOnlinePlayers() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             updatePlayer(player, player.getLocation());
         }
     }
 
-    /**
-     * Prüft, ob der Nametag des Spielers an der angegebenen Position ausgeblendet sein muss,
-     * und wendet die Änderung bei Bedarf sofort an.
-     */
     public void updatePlayer(Player player, Location location) {
         if (player == null || !player.isOnline()) return;
 
@@ -181,7 +167,6 @@ public final class ClaimNametagManager {
             if (hiddenPlayers.add(uuid)) {
                 hideNametag(player);
             } else {
-                // Falls TAB den Spieler beim ersten Versuch noch nicht kannte oder Bukkit-Team verloren ging:
                 ensureHidden(player);
             }
         } else {

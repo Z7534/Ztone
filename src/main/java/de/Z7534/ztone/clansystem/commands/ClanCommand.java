@@ -1,7 +1,5 @@
 package de.Z7534.ztone.clansystem.commands;
 
-
-
 import de.Z7534.ztone.Ztone;
 
 import de.Z7534.ztone.clansystem.gui.*;
@@ -30,43 +28,29 @@ import org.bukkit.command.TabCompleter;
 
 import org.bukkit.entity.Player;
 
-
-
 import java.util.*;
 
 import java.util.concurrent.ConcurrentHashMap;
 
 import java.util.stream.Collectors;
 
-
-
 public class ClanCommand implements CommandExecutor, TabCompleter {
 
-
-
     private static final String DEFAULT_HOME_NAME = "home";
-
-
 
     private final Ztone plugin;
 
     private final Set<UUID> disbandConfirm = new HashSet<>();
 
-
-
     private final Map<UUID, Long> homeCooldowns = new ConcurrentHashMap<>();
 
     private final Map<UUID, Long> warpCooldowns = new ConcurrentHashMap<>();
-
-
 
     public ClanCommand(Ztone plugin) {
 
         this.plugin = plugin;
 
     }
-
-
 
     private boolean checkTeleportCooldown(Player player, Map<UUID, Long> cooldowns) {
 
@@ -94,8 +78,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void applyTeleportCooldown(Player player, Map<UUID, Long> cooldowns) {
 
         int seconds = plugin.getConfigManager().getTeleportCooldown();
@@ -107,8 +89,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         }
 
     }
-
-
 
     @Override
 
@@ -122,8 +102,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!player.hasPermission("clansystem.use")) {
 
             plugin.getMessageManager().send(player, "general.no-permission");
@@ -132,11 +110,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length == 0) {
-
-
 
             Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -153,8 +127,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return true;
 
         }
-
-
 
         String subCommand = args[0].toLowerCase();
 
@@ -302,13 +274,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         return true;
 
     }
-
-
 
     private void handleRename(Player player, String[] args) {
 
@@ -320,8 +288,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -331,8 +297,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -344,14 +308,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
-
-
 
         if (args.length < 2) {
 
@@ -363,11 +323,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String newName = args[1];
-
-
 
         if (!plugin.getClanManager().isValidClanName(newName)) {
 
@@ -393,8 +349,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (plugin.getClanManager().clanExists(newName)) {
 
             plugin.getMessageManager().send(player, "clan.name-taken");
@@ -402,8 +356,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         String oldName = clan.getName();
 
@@ -417,8 +369,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleCreate(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.create")) {
@@ -428,8 +378,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (args.length < 2) {
 
@@ -441,8 +389,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (plugin.getClanManager().isInClan(player)) {
 
             plugin.getMessageManager().send(player, "clan.already-in-clan");
@@ -450,8 +396,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (!player.hasPermission("clansystem.bypass.cooldown")) {
 
@@ -471,11 +415,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String name = args[1];
-
-
 
         if (!plugin.getClanManager().isValidClanName(name)) {
 
@@ -501,8 +441,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (plugin.getClanManager().clanExists(name)) {
 
             plugin.getMessageManager().send(player, "clan.name-taken");
@@ -511,8 +449,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().createClan(name, player);
 
         if (clan != null) {
@@ -520,8 +456,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             plugin.getMessageManager().send(player, "clan.created",
 
                     MessageManager.of("clan", clan.getColoredName()));
-
-
 
             if (plugin.getConfigManager().isBroadcastClanCreated()) {
 
@@ -535,8 +469,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleDisband(Player player) {
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
@@ -549,8 +481,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!clan.isLeader(player.getUniqueId())) {
 
             plugin.getMessageManager().send(player, "general.no-permission");
@@ -559,13 +489,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         new ConfirmGUI(plugin, player, "Clan auflösen?",
 
                 () -> {
-
-
 
                     if (plugin.getConfigManager().isBroadcastClanDisbanded()) {
 
@@ -574,8 +500,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                                 MessageManager.of("clan", clan.getColoredName()));
 
                     }
-
-
 
                     plugin.getClanManager().disbandClan(clan);
 
@@ -593,8 +517,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleLeave(Player player) {
 
         if (!player.hasPermission("clansystem.leave")) {
@@ -604,8 +526,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -617,8 +537,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isLeader(player.getUniqueId())) {
 
             plugin.getMessageManager().send(player, "clan.cannot-leave-leader");
@@ -627,13 +545,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String clanName = clan.getColoredName();
 
         plugin.getClanManager().removeMember(clan, player.getUniqueId());
-
-
 
         long cooldownDuration = plugin.getConfigManager().getLeaveCooldown() * 1000L;
 
@@ -641,19 +555,13 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 System.currentTimeMillis() + cooldownDuration);
 
-
-
         plugin.getMessageManager().send(player, "clan.left",
 
                 MessageManager.of("clan", clanName));
 
-
-
         clan.broadcastMessage(plugin.getMessageManager().get("clan.member-left",
 
                 MessageManager.of("player", player.getName())));
-
-
 
         if (plugin.getConfigManager().isBroadcastMemberLeft()) {
 
@@ -665,8 +573,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleKick(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.kick")) {
@@ -676,8 +582,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (args.length < 2) {
 
@@ -689,8 +593,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -700,8 +602,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember kicker = clan.getMember(player.getUniqueId());
         boolean isLeader = clan.isLeader(player.getUniqueId()) || (kicker != null && kicker.isLeader());
@@ -714,15 +614,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String targetName = args[1];
 
         Player target = Bukkit.getPlayer(targetName);
 
         UUID targetUuid = target != null ? target.getUniqueId() : Bukkit.getOfflinePlayer(targetName).getUniqueId();
-
-
 
         ClanMember targetMember = clan.getMember(targetUuid);
 
@@ -735,8 +631,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (targetUuid.equals(player.getUniqueId())) {
 
@@ -766,17 +660,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         plugin.getClanManager().removeMember(clan, targetUuid);
-
-
 
         plugin.getMessageManager().send(player, "clan.kicked-by",
 
                 MessageManager.of("player", targetMember.getName(), "target", player.getName()));
-
-
 
         if (target != null) {
 
@@ -786,8 +674,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         clan.broadcastMessage(plugin.getMessageManager().get("broadcast.member-kicked",
 
                 MessageManager.of("player", targetMember.getName(), "clan", clan.getColoredName())),
@@ -795,8 +681,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                 player.getUniqueId());
 
     }
-
-
 
     private void handleInvite(Player player, String[] args) {
 
@@ -808,8 +692,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
@@ -819,8 +701,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -832,8 +712,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanMember member = clan.getMember(player.getUniqueId());
 
         if (member == null || !member.hasPermission(Permission.INVITE)) {
@@ -843,8 +721,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Player target = Bukkit.getPlayer(args[1]);
 
@@ -858,8 +734,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (plugin.getClanManager().isInClan(target)) {
 
             plugin.getMessageManager().send(player, "clan.target-already-in-clan");
@@ -867,8 +741,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (clan.hasInvite(target.getUniqueId())) {
 
@@ -878,15 +750,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         clan.addInvite(target.getUniqueId());
 
         plugin.getMessageManager().send(player, "clan.invited",
 
                 MessageManager.of("player", target.getName()));
-
-
 
         plugin.getMessageManager().send(target, "clan.invite-received",
 
@@ -895,8 +763,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         plugin.getMessageManager().sendRaw(target, "clan.invite-accept");
 
     }
-
-
 
     private void handleAccept(Player player) {
 
@@ -907,8 +773,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan invitingClan = null;
 
@@ -924,8 +788,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (invitingClan == null) {
 
             plugin.getMessageManager().send(player, "clan.no-pending-invite");
@@ -933,8 +795,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         LevelManager levelManager = plugin.getLevelManager();
 
@@ -952,27 +812,19 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         invitingClan.removeInvite(player.getUniqueId());
 
         ClanRank lowestRank = invitingClan.getLowestRank();
 
         plugin.getClanManager().addMember(invitingClan, player, lowestRank);
 
-
-
         plugin.getMessageManager().send(player, "clan.joined",
 
                 MessageManager.of("clan", invitingClan.getColoredName()));
 
-
-
         invitingClan.broadcastMessage(plugin.getMessageManager().get("clan.member-joined",
 
                 MessageManager.of("player", player.getName())), player.getUniqueId());
-
-
 
         if (plugin.getConfigManager().isBroadcastMemberJoined()) {
 
@@ -983,8 +835,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         }
 
     }
-
-
 
     private void handleApply(Player player, String[] args) {
 
@@ -998,8 +848,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (plugin.getClanManager().isInClan(player)) {
 
             plugin.getMessageManager().send(player, "clan.already-in-clan");
@@ -1007,8 +855,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClan(args[1]);
 
@@ -1022,8 +868,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.getJoinType() != Clan.JoinType.APPLY) {
 
             plugin.getMessageManager().send(player, "clan.not-open");
@@ -1031,8 +875,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (clan.hasApplication(player.getUniqueId())) {
 
@@ -1042,15 +884,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         clan.addApplication(player.getUniqueId());
 
         plugin.getMessageManager().send(player, "clan.applied",
 
                 MessageManager.of("clan", clan.getColoredName()));
-
-
 
         for (ClanMember member : clan.getOnlineMembers()) {
 
@@ -1072,8 +910,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleJoin(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.join")) {
@@ -1083,8 +919,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (args.length < 2) {
 
@@ -1096,8 +930,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (plugin.getClanManager().isInClan(player)) {
 
             plugin.getMessageManager().send(player, "clan.already-in-clan");
@@ -1105,8 +937,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClan(args[1]);
 
@@ -1120,8 +950,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.getJoinType() != Clan.JoinType.OPEN) {
 
             plugin.getMessageManager().send(player, "clan.not-open");
@@ -1129,8 +957,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         LevelManager levelManager = plugin.getLevelManager();
 
@@ -1148,25 +974,17 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanRank lowestRank = clan.getLowestRank();
 
         plugin.getClanManager().addMember(clan, player, lowestRank);
-
-
 
         plugin.getMessageManager().send(player, "clan.joined",
 
                 MessageManager.of("clan", clan.getColoredName()));
 
-
-
         clan.broadcastMessage(plugin.getMessageManager().get("clan.member-joined",
 
                 MessageManager.of("player", player.getName())), player.getUniqueId());
-
-
 
         if (plugin.getConfigManager().isBroadcastMemberJoined()) {
 
@@ -1178,25 +996,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
-    /**
-
-     * Es gibt pro Clan immer nur genau ein Home (siehe LevelManager#getMaxHomes).
-
-     * Ein eigener Name ist daher unnötig - diese Methode liefert das einzige
-
-     * vorhandene Home des Clans, falls eines gesetzt ist.
-
-     */
-
     private ClanHome getPrimaryHome(Clan clan) {
 
         return clan.getHomes().values().stream().findFirst().orElse(null);
 
     }
-
-
 
     private void handleSetHome(Player player, String[] args) {
 
@@ -1208,8 +1012,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -1220,14 +1022,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -1239,17 +1037,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
-        // Da es nur ein Home pro Clan gibt, wird ein bereits vorhandenes Home
-
-        // einfach an die neue Position verschoben, statt nach einem Namen zu fragen.
-
         ClanHome existing = getPrimaryHome(clan);
 
         String homeName = existing != null ? existing.getName() : DEFAULT_HOME_NAME;
-
-
 
         ClanHome home = new ClanHome(clan.getId(), homeName, player.getLocation());
 
@@ -1259,21 +1049,15 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         clan.addHome(home);
 
         plugin.getMessageManager().send(player, "home.set",
 
                 MessageManager.of("name", homeName));
 
-
-
         plugin.getDatabaseManager().saveHome(home).thenAccept(id -> home.setId(id));
 
     }
-
-
 
     private void handleHome(Player player, String[] args) {
 
@@ -1285,8 +1069,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -1297,18 +1079,12 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
 
-
-
         ClanHome home = getPrimaryHome(clan);
-
-
 
         if (home == null) {
 
@@ -1319,8 +1095,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         String homeName = home.getName();
 
@@ -1336,23 +1110,17 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!checkTeleportCooldown(player, homeCooldowns)) {
 
             return;
 
         }
 
-
-
         int warmup = plugin.getConfigManager().getTeleportWarmup();
 
         boolean bypassWarmup = player.hasPermission("clansystem.bypass.warmup");
 
         boolean cancelOnMove = plugin.getConfigManager().isCancelOnMove() && !bypassWarmup;
-
-
 
         if (warmup > 0 && !bypassWarmup) {
 
@@ -1361,8 +1129,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     MessageManager.of("time", String.valueOf(warmup)));
 
         }
-
-
 
         plugin.getTeleportManager().startWarmup(player, bypassWarmup ? 0 : warmup, cancelOnMove,
 
@@ -1384,8 +1150,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleDelHome(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.home")) {
@@ -1395,8 +1159,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -1408,14 +1170,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -1427,11 +1185,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanHome home = getPrimaryHome(clan);
-
-
 
         if (home == null) {
 
@@ -1443,23 +1197,17 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String homeName = home.getName();
 
         clan.removeHome(homeName);
 
         plugin.getDatabaseManager().deleteHome(clan.getId(), homeName);
 
-
-
         plugin.getMessageManager().send(player, "home.deleted",
 
                 MessageManager.of("name", homeName));
 
     }
-
-
 
     private void handleHomes(Player player) {
 
@@ -1471,8 +1219,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -1483,20 +1229,14 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
 
-
-
         new ClanMainGUI(plugin, player, clan).open();
 
     }
-
-
 
     private void handleSetWarp(Player player, String[] args) {
 
@@ -1508,8 +1248,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
@@ -1519,8 +1257,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -1532,14 +1268,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -1551,15 +1283,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String warpName = args[1].toLowerCase();
 
         LevelManager levelManager = plugin.getLevelManager();
 
         int maxWarps = levelManager.getMaxWarps(clan.getLevel()) + clan.getBonusWarps();
-
-
 
         if (clan.getWarp(warpName) == null && clan.getWarpCount() >= maxWarps) {
 
@@ -1573,11 +1301,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanWarp warp = new ClanWarp(clan.getId(), warpName, player.getLocation(), false);
-
-
 
         clan.addWarp(warp);
 
@@ -1585,13 +1309,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 MessageManager.of("name", warpName));
 
-
-
         plugin.getDatabaseManager().saveWarp(warp).thenAccept(id -> warp.setId(id));
 
     }
-
-
 
     private void handleWarp(Player player, String[] args) {
 
@@ -1603,8 +1323,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
@@ -1614,8 +1332,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -1627,20 +1343,14 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
 
-
-
         String warpName = args[1].toLowerCase();
 
         ClanWarp warp = clan.getWarp(warpName);
-
-
 
         if (warp == null) {
 
@@ -1666,8 +1376,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (warp == null) {
 
             plugin.getMessageManager().send(player, "warp.not-found",
@@ -1677,8 +1385,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Location location = warp.getLocation();
 
@@ -1692,15 +1398,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!checkTeleportCooldown(player, warpCooldowns)) {
 
             return;
 
         }
-
-
 
         int warmup = plugin.getConfigManager().getTeleportWarmup();
 
@@ -1710,8 +1412,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         boolean cancelOnMove = plugin.getConfigManager().isCancelOnMove() && !bypassWarmup;
 
-
-
         if (warmup > 0 && !bypassWarmup) {
 
             plugin.getMessageManager().send(player, "home.warmup",
@@ -1719,8 +1419,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     MessageManager.of("time", String.valueOf(warmup)));
 
         }
-
-
 
         plugin.getTeleportManager().startWarmup(player, bypassWarmup ? 0 : warmup, cancelOnMove,
 
@@ -1742,8 +1440,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleDelWarp(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.warp")) {
@@ -1753,8 +1449,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (args.length < 2) {
 
@@ -1766,8 +1460,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -1778,14 +1470,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -1797,13 +1485,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String warpName = args[1].toLowerCase();
 
         ClanWarp warp = clan.getWarp(warpName);
-
-
 
         if (warp == null) {
 
@@ -1815,21 +1499,15 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         clan.removeWarp(warpName);
 
         plugin.getDatabaseManager().deleteWarp(clan.getId(), warpName);
-
-
 
         plugin.getMessageManager().send(player, "warp.deleted",
 
                 MessageManager.of("name", warpName));
 
     }
-
-
 
     private void handleWarps(Player player) {
 
@@ -1841,8 +1519,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -1853,20 +1529,14 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
 
-
-
         new ClanWarpsGUI(plugin, player, clan).open();
 
     }
-
-
 
     private void handleChest(Player player) {
 
@@ -1878,8 +1548,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -1890,14 +1558,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
             plugin.getMessageManager().send(player, "clan.debt-lock", MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt())));
             return;
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -1909,13 +1573,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         new ClanChestGUI(plugin, player, clan).open();
 
     }
-
-
 
     private void handleAlly(Player player, String[] args) {
 
@@ -1927,8 +1587,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
@@ -1938,8 +1596,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -1951,8 +1607,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanMember member = clan.getMember(player.getUniqueId());
 
         if (member == null || !member.hasPermission(Permission.ALLY_MANAGE)) {
@@ -1963,11 +1617,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String subCommand = args[1].toLowerCase();
-
-
 
         switch (subCommand) {
 
@@ -1983,8 +1633,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 Clan targetClan = plugin.getClanManager().getClan(args[2]);
 
                 if (targetClan == null) {
@@ -1997,8 +1645,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (targetClan.getId() == clan.getId()) {
 
                     plugin.getMessageManager().send(player, "alliance.cannot-ally-self");
@@ -2006,8 +1652,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 if (clan.isAlliedWith(targetClan.getId())) {
 
@@ -2017,15 +1661,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 plugin.getAllianceManager().sendAllianceRequest(clan, targetClan);
 
                 plugin.getMessageManager().send(player, "alliance.invite-sent",
 
                         MessageManager.of("ally", targetClan.getColoredName()));
-
-
 
                 for (ClanMember targetMember : targetClan.getOnlineMembers()) {
 
@@ -2059,8 +1699,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 Clan senderClan = plugin.getClanManager().getClan(args[2]);
 
                 if (senderClan == null) {
@@ -2073,8 +1711,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (!plugin.getAllianceManager().hasPendingRequest(senderClan, clan)) {
 
                     plugin.getMessageManager().send(player, "alliance.no-pending");
@@ -2082,8 +1718,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 plugin.getAllianceManager().formAlliance(senderClan, clan);
 
@@ -2105,8 +1739,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 Clan allyClan = plugin.getClanManager().getClan(args[2]);
 
                 if (allyClan == null) {
@@ -2119,8 +1751,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (!clan.isAlliedWith(allyClan.getId())) {
 
                     plugin.getMessageManager().send(player, "alliance.not-allied");
@@ -2128,8 +1758,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 plugin.getAllianceManager().breakAlliance(clan.getId(), allyClan.getId());
 
@@ -2147,8 +1775,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleWar(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.war")) {
@@ -2158,8 +1784,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (args.length < 2) {
 
@@ -2171,8 +1795,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -2182,8 +1804,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -2195,11 +1815,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         String subCommand = args[1].toLowerCase();
-
-
 
         switch (subCommand) {
 
@@ -2215,8 +1831,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 Clan targetClan = plugin.getClanManager().getClan(args[2]);
 
                 if (targetClan == null) {
@@ -2229,8 +1843,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (targetClan.getId() == clan.getId()) {
 
                     plugin.getMessageManager().send(player, "war.cannot-war-self");
@@ -2238,8 +1850,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 if (clan.isAlliedWith(targetClan.getId())) {
 
@@ -2249,8 +1859,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (plugin.getWarManager().areAtWar(clan.getId(), targetClan.getId())) {
 
                     plugin.getMessageManager().send(player, "war.already-at-war");
@@ -2258,8 +1866,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 if (clan.isInDebt()) {
                     plugin.getMessageManager().send(player, "war.clan-in-debt",
@@ -2321,8 +1927,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
                 }
 
-
-
                 plugin.getWarManager().declareWar(clan, targetClan);
 
                 plugin.getMessageManager().send(player, "war.declared",
@@ -2335,15 +1939,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 if (args.length < 3) {
 
-
-
                     new ClanWarsGUI(plugin, player, clan).open();
 
                     return;
 
                 }
-
-
 
                 Clan enemyClan = plugin.getClanManager().getClan(args[2]);
 
@@ -2357,8 +1957,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (!plugin.getWarManager().areAtWar(clan.getId(), enemyClan.getId())) {
 
                     plugin.getMessageManager().send(player, "war.not-at-war");
@@ -2366,8 +1964,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 plugin.getWarManager().surrender(clan, enemyClan);
 
@@ -2385,8 +1981,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleRank(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.rank")) {
@@ -2396,8 +1990,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         if (args.length < 2) {
 
@@ -2409,8 +2001,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -2420,8 +2010,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -2434,8 +2022,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         }
 
         String subCommand = args[1].toLowerCase();
-
-
 
         switch (subCommand) {
 
@@ -2451,8 +2037,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 boolean isLeader = clan.isLeader(player.getUniqueId()) || (member != null && member.isLeader());
 
                 if (!isLeader && (!member.hasPermission(Permission.PROMOTE) && !member.hasPermission(Permission.DEMOTE))) {
@@ -2463,13 +2047,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 String targetName = args[2];
 
                 String rankName = args[3];
-
-
 
                 ClanMember targetMember = null;
 
@@ -2485,8 +2065,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (targetMember == null) {
 
                     plugin.getMessageManager().send(player, "clan.target-not-in-your-clan",
@@ -2496,8 +2074,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 if (targetMember.getUuid().equals(player.getUniqueId())) {
 
@@ -2547,19 +2123,13 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 targetMember.setRank(newRank);
 
                 plugin.getDatabaseManager().updateMember(targetMember);
 
-
-
                 plugin.getMessageManager().send(player, "rank.set",
 
                         MessageManager.of("player", targetMember.getName(), "rank", newRank.getName()));
-
-
 
                 Player targetPlayer = targetMember.getPlayer();
 
@@ -2585,8 +2155,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (member == null || !member.hasPermission(Permission.RANK_MANAGE)) {
 
                     plugin.getMessageManager().send(player, "general.no-permission");
@@ -2594,8 +2162,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 String newRankName = args[2];
 
@@ -2610,8 +2176,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 plugin.getMessageManager().send(player, "rank.rank-created",
 
@@ -2631,8 +2195,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (member == null || !member.hasPermission(Permission.RANK_MANAGE)) {
 
                     plugin.getMessageManager().send(player, "general.no-permission");
@@ -2641,13 +2203,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 String deleteRankName = args[2];
 
                 ClanRank deleteRank = clan.getRankByName(deleteRankName);
-
-
 
                 if (deleteRank == null) {
 
@@ -2658,8 +2216,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     return;
 
                 }
-
-
 
                 ClanManager.RankDeleteResult result = plugin.getClanManager().deleteRank(clan, deleteRank);
 
@@ -2693,8 +2249,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 if (member == null || !member.hasPermission(Permission.RANK_MANAGE)) {
 
                     plugin.getMessageManager().send(player, "general.no-permission");
@@ -2703,13 +2257,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 String oldName = args[2];
 
                 String newName = args[3];
-
-
 
                 ClanRank rank = clan.getRankByName(oldName);
 
@@ -2723,8 +2273,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 ClanManager.RankRenameResult renameResult = plugin.getClanManager().renameRank(clan, rank, newName);
 
                 if (renameResult == ClanManager.RankRenameResult.NAME_TAKEN) {
@@ -2737,8 +2285,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-
-
                 plugin.getMessageManager().send(player, "rank.rank-renamed",
 
                         MessageManager.of("rank", newName));
@@ -2746,8 +2292,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             }
 
             default -> {
-
-
 
                 if (member.hasPermission(Permission.RANK_MANAGE)) {
 
@@ -2765,8 +2309,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handlePromote(Player player, String[] args) {
 
         if (args.length < 2) {
@@ -2779,8 +2321,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -2790,8 +2330,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
         boolean isLeader = clan.isLeader(player.getUniqueId()) || (member != null && member.isLeader());
@@ -2803,8 +2341,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         String targetName = args[1];
 
@@ -2821,8 +2357,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             }
 
         }
-
-
 
         if (targetMember == null) {
 
@@ -2848,8 +2382,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         ClanRank nextRank = null;
 
-
-
         for (int i = 0; i < sortedRanks.size() - 1; i++) {
 
             if (sortedRanks.get(i + 1).equals(currentRank)) {
@@ -2861,8 +2393,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             }
 
         }
-
-
 
         if (nextRank == null) {
 
@@ -2880,13 +2410,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         targetMember.setRank(nextRank);
 
         plugin.getDatabaseManager().updateMember(targetMember);
-
-
 
         plugin.getMessageManager().send(player, "rank.set",
 
@@ -2900,8 +2426,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleDemote(Player player, String[] args) {
 
         if (args.length < 2) {
@@ -2914,8 +2438,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -2925,8 +2447,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
         boolean isLeader = clan.isLeader(player.getUniqueId()) || (member != null && member.isLeader());
@@ -2938,8 +2458,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         String targetName = args[1];
 
@@ -2956,8 +2474,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             }
 
         }
-
-
 
         if (targetMember == null) {
 
@@ -2991,8 +2507,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         ClanRank prevRank = null;
 
-
-
         for (int i = 1; i < sortedRanks.size(); i++) {
 
             if (sortedRanks.get(i - 1).equals(currentRank)) {
@@ -3005,8 +2519,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (prevRank == null) {
 
             plugin.getMessageManager().send(player, "rank.cannot-change-higher");
@@ -3015,13 +2527,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         targetMember.setRank(prevRank);
 
         plugin.getDatabaseManager().updateMember(targetMember);
-
-
 
         plugin.getMessageManager().send(player, "rank.set",
 
@@ -3035,8 +2543,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleTransfer(Player player, String[] args) {
 
         if (args.length < 2) {
@@ -3049,8 +2555,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -3061,8 +2565,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!clan.isLeader(player.getUniqueId())) {
 
             plugin.getMessageManager().send(player, "general.no-permission");
@@ -3070,8 +2572,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         String targetName = args[1];
 
@@ -3089,8 +2589,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (targetMember == null) {
 
             plugin.getMessageManager().send(player, "clan.target-not-in-your-clan",
@@ -3101,8 +2599,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (targetMember.getUuid().equals(player.getUniqueId())) {
 
             plugin.getMessageManager().send(player, "rank.cannot-change-own");
@@ -3110,8 +2606,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         boolean success = plugin.getClanManager().transferLeadership(clan, targetMember.getUuid());
 
@@ -3123,13 +2617,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         plugin.getMessageManager().send(player, "clan.ownership-transferred",
 
                 MessageManager.of("player", targetMember.getName()));
-
-
 
         if (targetMember.isOnline()) {
 
@@ -3141,8 +2631,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleSettings(Player player) {
 
         if (!player.hasPermission("clansystem.settings")) {
@@ -3152,8 +2640,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -3165,8 +2651,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanMember member = clan.getMember(player.getUniqueId());
 
         if (member == null || (!member.hasPermission(Permission.SETTINGS) && !member.hasPermission(Permission.RANK_MANAGE))) {
@@ -3177,13 +2661,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         new ClanSettingsGUI(plugin, player, clan).open();
 
     }
-
-
 
     private void handleList(Player player) {
 
@@ -3195,19 +2675,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         new ClanListGUI(plugin, player).open();
 
     }
 
-
-
-    /**
-     * /clan top [punkte|kasse] – öffnet die Clan-Rangliste.
-     * Ohne Argument bzw. mit "punkte" wird nach Clan-Punkten sortiert,
-     * mit "kasse"/"geld"/"bank" nach dem Guthaben der Clankasse.
-     */
     private void handleTop(Player player, String modeArg) {
         if (!player.hasPermission("clansystem.top") && !player.hasPermission("clansystem.use")) {
             plugin.getMessageManager().send(player, "general.no-permission");
@@ -3241,8 +2712,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -3252,8 +2721,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -3265,8 +2732,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
@@ -3276,8 +2741,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         EconomyManager eco = plugin.getEconomyManager();
 
@@ -3289,16 +2752,12 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Double parsed = EconomyManager.parseAmount(args[1]);
         if (parsed == null || parsed <= 0) {
             plugin.getMessageManager().send(player, "bank.invalid-amount");
             return;
         }
         double amount = parsed;
-
-
 
         if (!eco.hasBalance(player, amount)) {
 
@@ -3308,8 +2767,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!eco.withdrawPlayer(player, amount)) {
 
             plugin.getMessageManager().send(player, "bank.error");
@@ -3317,8 +2774,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         boolean debtCleared = clan.deposit(amount);
 
@@ -3348,8 +2803,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         plugin.getDatabaseManager().logBankTransaction(tx);
 
-
-
         plugin.getMessageManager().send(player, "bank.deposit-success",
 
                 MessageManager.of("amount", eco.format(amount), "balance", eco.format(clan.getBalance())));
@@ -3359,8 +2812,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                 MessageManager.of("player", player.getName(), "amount", eco.format(amount))));
 
     }
-
-
 
     private void handleWithdraw(Player player, String[] args) {
 
@@ -3372,8 +2823,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -3384,8 +2833,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (clan.isInDebt()) {
 
             plugin.getMessageManager().send(player, "clan.cannot-withdraw-debt");
@@ -3393,8 +2840,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         ClanMember member = clan.getMember(player.getUniqueId());
 
@@ -3406,8 +2851,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
@@ -3417,8 +2860,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         EconomyManager eco = plugin.getEconomyManager();
 
@@ -3430,16 +2871,12 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Double parsed = EconomyManager.parseAmount(args[1]);
         if (parsed == null || parsed <= 0) {
             plugin.getMessageManager().send(player, "bank.invalid-amount");
             return;
         }
         double amount = parsed;
-
-
 
         if (!clan.hasBalance(amount)) {
 
@@ -3449,8 +2886,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (!eco.depositPlayer(player, amount)) {
 
             plugin.getMessageManager().send(player, "bank.error");
@@ -3458,8 +2893,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         clan.withdraw(amount);
 
@@ -3483,8 +2916,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         plugin.getDatabaseManager().logBankTransaction(tx);
 
-
-
         plugin.getMessageManager().send(player, "bank.withdraw-success",
 
                 MessageManager.of("amount", eco.format(amount), "balance", eco.format(clan.getBalance())));
@@ -3494,8 +2925,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                 MessageManager.of("player", player.getName(), "amount", eco.format(amount))));
 
     }
-
-
 
     private void handleClanTaxesInfo(Player player, Clan clan) {
         if (!plugin.getConfigManager().isTaxesEnabled()) {
@@ -3561,15 +2990,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanMember member = clan.getMember(player.getUniqueId());
 
         EconomyManager eco = plugin.getEconomyManager();
 
         String formattedBalance = eco != null ? eco.format(clan.getBalance()) : (clan.getBalance() + " $");
-
-
 
         if (args.length == 1) {
 
@@ -3588,8 +3013,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         String sub = args[1].toLowerCase();
 
@@ -3644,8 +3067,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     private void handleInfo(Player player, String[] args) {
 
         if (!player.hasPermission("clansystem.info")) {
@@ -3656,11 +3077,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan;
-
-
 
         if (args.length < 2) {
 
@@ -3692,13 +3109,9 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         new ClanInfoGUI(plugin, player, clan).open();
 
     }
-
-
 
     private void handleChat(Player player, String[] args) {
 
@@ -3710,8 +3123,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -3722,11 +3133,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length > 1) {
-
-
 
             StringBuilder message = new StringBuilder();
 
@@ -3738,21 +3145,15 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-
-
             new de.Z7534.ztone.clansystem.listeners.ChatListener(plugin).sendClanChat(player, clan, message.toString());
 
         } else {
-
-
 
             de.Z7534.ztone.clansystem.listeners.ChatListener.toggleClanChat(player);
 
         }
 
     }
-
-
 
     private void handleAllyChat(Player player, String[] args) {
 
@@ -3764,8 +3165,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
         if (clan == null) {
@@ -3776,11 +3175,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length > 1) {
-
-
 
             StringBuilder message = new StringBuilder();
 
@@ -3792,21 +3187,15 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-
-
             new de.Z7534.ztone.clansystem.listeners.ChatListener(plugin).sendAllyChat(player, clan, message.toString());
 
         } else {
-
-
 
             de.Z7534.ztone.clansystem.listeners.ChatListener.toggleAllyChat(player);
 
         }
 
     }
-
-
 
     private void handleSuffix(Player player, String[] args) {
 
@@ -3820,8 +3209,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         ClanMember member = clan.getMember(player.getUniqueId());
 
         if (member == null || !member.hasPermission(Permission.SET_SUFFIX)) {
@@ -3832,11 +3219,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         if (args.length < 2) {
-
-
 
             clan.setSuffix("");
 
@@ -3847,8 +3230,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         StringBuilder suffixBuilder = new StringBuilder();
 
@@ -3862,8 +3243,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         String suffix = suffixBuilder.toString();
 
-
-
         String stripped = de.Z7534.ztone.clansystem.utils.ColorUtils.stripColors(suffix);
 
         if (stripped.length() > plugin.getConfigManager().getSuffixMaxLength()) {
@@ -3875,8 +3254,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
 
         }
-
-
 
         for (String blocked : plugin.getConfigManager().getSuffixBlacklist()) {
 
@@ -3890,8 +3267,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         clan.setSuffix(suffix);
 
         plugin.getClanManager().updateClanInDatabase(clan);
@@ -3901,8 +3276,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                 MessageManager.of("suffix", suffix));
 
     }
-
-
 
     private void sendHelp(Player player) {
 
@@ -3949,8 +3322,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     }
 
-
-
     @Override
 
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
@@ -3961,11 +3332,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         }
 
-
-
         List<String> completions = new ArrayList<>();
-
-
 
         if (args.length == 1) {
 
@@ -4001,8 +3368,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             String input = args[1].toLowerCase();
 
-
-
             switch (subCommand) {
 
                 case "kick", "promote", "demote", "transfer" -> {
@@ -4024,8 +3389,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                 }
 
                 case "invite" -> {
-
-
 
                     completions = Bukkit.getOnlinePlayers().stream()
 
@@ -4135,8 +3498,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             String input = args[2].toLowerCase();
 
-
-
             if (subCommand.equals("ally") || subCommand.equals("war")) {
 
                 completions = plugin.getClanManager().getAllClans().stream()
@@ -4148,8 +3509,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                         .collect(Collectors.toList());
 
             } else if (subCommand.equals("rank") && args[1].equalsIgnoreCase("set")) {
-
-
 
                 Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
@@ -4190,8 +3549,6 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             }
 
         }
-
-
 
         return completions;
 

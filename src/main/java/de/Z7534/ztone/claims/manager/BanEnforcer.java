@@ -45,9 +45,6 @@ public final class BanEnforcer {
         evict(online, claim);
     }
 
-    /**
-     * Schließt alle fremden Spieler aus dem Claim aus (wenn /claim ban * gesetzt wurde).
-     */
     public void handleBanAll(Claim claim, String issuerName) {
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (claim.isBanned(online.getUniqueId())) {
@@ -65,17 +62,10 @@ public final class BanEnforcer {
         }
     }
 
-    /**
-     * Findet einen sicheren Platz außerhalb des übergebenen Claims.
-     */
     public Optional<Location> findSafeSpotOutside(Location loc, Claim claim) {
         return safeSpotFinder.findSafeSpot(loc, claim, config.banSafeSpotRadius());
     }
 
-    /**
-     * Teleportiert einen (gebannten) Spieler aus dem Claim hinaus. Wird auch benutzt, wenn
-     * ein Spieler bereits im Claim steht, z.B. weil er gebannt wurde, während er offline war.
-     */
     public void evict(Player online, Claim claim) {
         if (online.isInsideVehicle()) {
             online.leaveVehicle();

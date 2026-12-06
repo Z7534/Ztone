@@ -25,7 +25,7 @@ public class GUIListener implements Listener {
             return;
         }
 
-        InventoryHolder holder = event.getInventory().getHolder();
+        InventoryHolder holder = event.getInventory().getHolder(false);
 
         if (holder instanceof AbstractGUI gui) {
             gui.handleClick(event);
@@ -46,7 +46,7 @@ public class GUIListener implements Listener {
             return;
         }
 
-        InventoryHolder holder = event.getInventory().getHolder();
+        InventoryHolder holder = event.getInventory().getHolder(false);
 
         if (holder instanceof AbstractGUI) {
             event.setCancelled(true);
@@ -67,7 +67,7 @@ public class GUIListener implements Listener {
             return;
         }
 
-        InventoryHolder holder = event.getInventory().getHolder();
+        InventoryHolder holder = event.getInventory().getHolder(false);
 
         if (holder instanceof AbstractGUI) {
             AbstractGUI.removeOpenGui(player);

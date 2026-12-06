@@ -84,7 +84,6 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // /deathchest world | /deathchest world list
         if (args.length == 1 || args[1].equalsIgnoreCase("list")) {
             sender.sendMessage(config.getMessage("world-list-header"));
             Set<String> allWorlds = config.discoverAllWorldNames();
@@ -98,7 +97,6 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // /deathchest world * <on|off>
         if (args[1].equals("*")) {
             if (args.length < 3) {
                 sender.sendMessage(config.getMessage("world-usage"));
@@ -114,7 +112,6 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // /deathchest world <welt|dimension|here> [on|off]
         Player senderPlayer = sender instanceof Player p ? p : null;
         String resolvedWorld = config.resolveWorldInput(args[1], senderPlayer);
         if (resolvedWorld == null) {
@@ -131,7 +128,6 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
             }
             enable = parsed;
         } else {
-            // Ohne on/off -> umschalten
             enable = config.isWorldNameDisabled(resolvedWorld);
         }
 
@@ -140,9 +136,7 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleBypass(CommandSender sender, String[] args) {
-        // /deathchest bypass [on|off] [spieler]
         if (args.length >= 3) {
-            // Bypass für andere Spieler schalten
             if (!sender.hasPermission(DeathChestBypassManager.PERMISSION_OTHER)) {
                 sender.sendMessage(config.getMessage("no-permission"));
                 return;
@@ -177,10 +171,8 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
 
         boolean enable;
         if (args.length == 2) {
-            // /deathchest bypass <on|off>
             Boolean state = parseToggleState(args[1].toLowerCase(Locale.ROOT));
             if (state == null) {
-                // Könnte auch /deathchest bypass <spieler> gemeint sein?
                 Player target = Bukkit.getPlayer(args[1]);
                 if (target != null && player.hasPermission(DeathChestBypassManager.PERMISSION_OTHER)) {
                     boolean newToggled = !bypassManager.isActive(target);

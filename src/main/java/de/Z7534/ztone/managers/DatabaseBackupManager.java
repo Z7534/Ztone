@@ -61,7 +61,6 @@ public class DatabaseBackupManager {
 
             String timestamp = DATE_FORMAT.format(new Date());
 
-            // 1. Zentrale Clan-Datenbank sichern
             if (plugin.getDatabaseManager() != null && plugin.getDatabaseManager().getDataSource() != null) {
                 String centralDbName = plugin.getConfigManager() != null ? plugin.getConfigManager().getDbFile() : "clans.db";
                 if (centralDbName == null || centralDbName.isBlank()) {
@@ -88,7 +87,6 @@ public class DatabaseBackupManager {
                 }
             }
 
-            // 2. Claims-Datenbank sichern (falls separat vorhanden)
             if (plugin.getClaims() != null && plugin.getClaims().getDatabase() != null) {
                 File claimsTarget = new File(backupDir, "claims_" + timestamp + ".db");
                 boolean claimsSuccess = false;
@@ -108,7 +106,6 @@ public class DatabaseBackupManager {
                 }
             }
 
-            // 3. Leaderboard / StoneAttack Datenbank sichern
             File lbFile = new File(plugin.getDataFolder(), "data/leaderboard.db");
             if (!lbFile.exists()) lbFile = new File(plugin.getDataFolder(), "leaderboard.db");
             if (lbFile.exists() && lbFile.length() > 0) {

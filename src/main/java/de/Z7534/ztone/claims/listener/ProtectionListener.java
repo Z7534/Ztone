@@ -796,11 +796,6 @@ public final class ProtectionListener implements Listener {
          e.setCancelled(true);
          this.deny(player);
 
-         // Falls das Item gedroppt wurde, weil das eigene Inventar voll ist (z.B. aus einem Container
-         // oder beim Schließen eines Inventars mit aktivem Cursor-Item), verwirft Bukkit/Vanilla
-         // bei e.setCancelled(true) den Überschuss von player.getInventory().addItem(...) einfach!
-         // Wir fangen das ab und legen den nicht ins Spielerinventar passenden Rest zurück in den
-         // geöffneten Container (oder lassen den Drop notfalls zu, damit niemals ein Item gelöscht wird).
          Inventory topInv = player.getOpenInventory().getTopInventory();
          boolean closing = Boolean.TRUE.equals(this.droppingOnInventoryClose.get(player.getUniqueId()));
          if (!closing && topInv != null && topInv.getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) {
@@ -821,7 +816,7 @@ public final class ProtectionListener implements Listener {
          } else if (closing) {
             ItemStack droppedStack = e.getItemDrop().getItemStack().clone();
             if (!this.canFitInInventory(player.getInventory(), droppedStack)) {
-               if (topInv != null && topInv.getHolder() instanceof BlockInventoryHolder && topInv.getLocation() != null) {
+               if (topInv != null && topInv.getHolder(false) instanceof BlockInventoryHolder && topInv.getLocation() != null) {
                   ItemStack toPlayer = droppedStack.clone();
                   Map<Integer, ItemStack> leftover = player.getInventory().addItem(toPlayer);
                   for (ItemStack rest : leftover.values()) {
@@ -834,7 +829,6 @@ public final class ProtectionListener implements Listener {
                   player.updateInventory();
                   return;
                }
-               // Kein physischer Container (z.B. Crafting-Table): Drop zulassen statt Item zu vernichten
                e.setCancelled(false);
                return;
             }

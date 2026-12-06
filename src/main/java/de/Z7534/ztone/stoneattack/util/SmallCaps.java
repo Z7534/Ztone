@@ -6,13 +6,6 @@ import net.kyori.adventure.text.TextComponent;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Wandelt Text in Small Caps um.
- *
- * Die Umwandlung passiert auf dem fertig geparsten Component-Baum
- * und ueberspringt eventuelle uebrige Legacy-Farbcodes (§a, &a, §x...),
- * damit niemals Farbcodes in Small-Caps-Zeichen verfaelscht werden.
- */
 public final class SmallCaps {
 
     private static final String NORMAL = "abcdefghijklmnopqrstuvwxyz";
@@ -32,7 +25,6 @@ public final class SmallCaps {
         for (int i = 0; i < len; i++) {
             char c = text.charAt(i);
 
-            // Farbcodes §a, &a, §x... nicht in SmallCaps umwandeln!
             if ((c == '\u00A7' || c == '&') && i + 1 < len) {
                 out.append(c).append(text.charAt(i + 1));
                 i++;

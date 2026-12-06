@@ -59,7 +59,6 @@ public class SavedBlockState {
             }
         }
 
-        // Fallback using blockDataString and tileType
         try {
             block.setBlockData(Bukkit.createBlockData(blockDataString), false);
             if ("SPAWNER".equalsIgnoreCase(tileType) && extraData != null) {

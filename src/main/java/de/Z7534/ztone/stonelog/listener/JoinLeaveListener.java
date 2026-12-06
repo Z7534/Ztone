@@ -17,9 +17,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.Map;
 
-/**
- * Loggt Server-Beitritte (gruen) und Verlassen (rot) im selben Webhook (Bild 4).
- */
 public class JoinLeaveListener implements Listener {
 
     private final Stonelog plugin;

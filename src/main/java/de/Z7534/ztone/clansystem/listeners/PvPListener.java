@@ -71,7 +71,6 @@ public class PvPListener implements Listener {
         ConfigManager config = plugin.getConfigManager();
         MessageManager messages = plugin.getMessageManager();
 
-        // Clankriege finden NIEMALS auf Claims statt: Kills in/aus einem Claim zaehlen nicht als Kriegs-Kill.
         boolean inClaim = plugin.isInAnyClaim(victim.getLocation()) || plugin.isInAnyClaim(killer.getLocation());
 
         ClanWar war = plugin.getWarManager().getWarBetween(killerClan.getId(), victimClan.getId());

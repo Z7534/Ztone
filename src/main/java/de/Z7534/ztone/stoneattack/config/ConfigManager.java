@@ -7,12 +7,6 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.io.File;
 import java.io.IOException;
 
-/**
- * Laedt/haelt die config.yml. Fehlende Schluessel werden beim Start
- * automatisch aus der im Jar mitgelieferten Standard-config.yml
- * ergaenzt (ConfigUtil.loadAndSync), damit Updates keine bestehenden Server-
- * Configs zerstoeren.
- */
 public class ConfigManager {
 
     private final Stoneattack plugin;

@@ -75,8 +75,6 @@ public class PlayerLimitCommand implements CommandExecutor, TabCompleter {
         String kickTemplate = plugin.getMessagesManager().raw("playerlimit.kick-message");
         for (Player kicked : toKick) {
             int position = module.getJoinOrder().positionOf(kicked.getUniqueId());
-            // Position ist zu diesem Zeitpunkt noch die alte Position,
-            // da der Spieler erst mit dem tatsaechlichen Kick entfernt wird.
             String finalKickMessage = kickTemplate
                     .replace("%limit%", String.valueOf(newLimit))
                     .replace("%position%", String.valueOf(position));
@@ -135,8 +133,6 @@ public class PlayerLimitCommand implements CommandExecutor, TabCompleter {
             position++;
         }
 
-        // Bypass-Spieler getrennt auflisten, da sie nicht Teil der
-        // eigentlichen Join-Reihenfolge sind.
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (online.hasPermission("playerlimit.bypass")) {
                 sender.sendMessage(plugin.getMessagesManager().get("playerlimit.list-entry-bypass",

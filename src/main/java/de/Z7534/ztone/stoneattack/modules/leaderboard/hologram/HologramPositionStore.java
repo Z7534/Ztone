@@ -11,10 +11,6 @@ import java.io.IOException;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Persistiert die Positionen aller vier moeglichen Hologramme sowie
- * Resourcepack-Einstellungen in holograms.yml.
- */
 public class HologramPositionStore {
 
     private final Stoneattack plugin;
@@ -36,7 +32,6 @@ public class HologramPositionStore {
     private String modelButtonHoverKey = "stoneattack:item/button_hover";
     private String modelButtonActiveKey = "stoneattack:item/button_active";
 
-    // Modularer Hintergrund (Kopf / Reihe / Fueller / Fuss)
     private int modelBgTop = 1004;
     private int modelBgRow = 1005;
     private int modelBgFiller = 1006;
@@ -64,7 +59,6 @@ public class HologramPositionStore {
         }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
 
-        // Resourcepack-Einstellungen
         if (yaml.isConfigurationSection("resourcepack")) {
             ConfigurationSection rp = yaml.getConfigurationSection("resourcepack");
             resourcePackEnabled = rp.getBoolean("enabled", true);
@@ -129,7 +123,6 @@ public class HologramPositionStore {
                 ? YamlConfiguration.loadConfiguration(file)
                 : new YamlConfiguration();
 
-        // Resourcepack-Abschnitt sicherstellen
         yaml.set("resourcepack.enabled", resourcePackEnabled);
         yaml.set("resourcepack.fallback-on-decline", fallbackOnDecline);
         yaml.set("resourcepack.bedrock-mode", bedrockMode);

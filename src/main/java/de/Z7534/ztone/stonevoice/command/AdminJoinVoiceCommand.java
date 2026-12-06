@@ -23,9 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Handles the /adminjoinvoice command.
- */
 public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
 
     private static final String PERMISSION = "adminjoinvoice.use";
@@ -74,7 +71,6 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
 
         AdminVoiceManager manager = plugin.getAdminVoiceManager();
 
-        // Handle leave shortcut: /adminjoinvoice leave
         if (args.length == 1 && args[0].equalsIgnoreCase("leave")) {
             manager.leave(player, adminConn);
             return true;
@@ -83,7 +79,6 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
         String target = args[0];
         Group targetGroup = null;
 
-        // 1. Check if target is an online player
         Player targetPlayer = Bukkit.getPlayerExact(target);
         if (targetPlayer == null) {
             targetPlayer = Bukkit.getPlayer(target);
@@ -102,7 +97,6 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
             }
         }
 
-        // 2. If not a player (or player had no group), check if target matches a group name directly
         if (targetGroup == null) {
             for (Group group : api.getGroups()) {
                 if (group.getName().equalsIgnoreCase(target)) {
@@ -120,7 +114,6 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // Parse optional flags: muted, hidden, FullMuted
         boolean muted = false;
         boolean hidden = false;
         boolean fullMuted = false;
@@ -154,14 +147,12 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> suggestions = new ArrayList<>();
 
-            // Online players
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (!p.equals(player)) {
                     suggestions.add(p.getName());
                 }
             }
 
-            // Existing voice groups
             VoicechatServerApi api = plugin.getVoicechatPlugin() != null ? plugin.getVoicechatPlugin().getServerApi() : null;
             if (api != null) {
                 for (Group g : api.getGroups()) {
@@ -169,14 +160,12 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
                 }
             }
 
-            // Leave option
             suggestions.add("leave");
 
             return StringUtil.copyPartialMatches(args[0], suggestions, new ArrayList<>());
         }
 
         if (args.length >= 2 && args.length <= 4) {
-            // Collect used flags
             Set<String> used = new HashSet<>();
             for (int i = 1; i < args.length - 1; i++) {
                 used.add(args[i].toLowerCase(Locale.ROOT));

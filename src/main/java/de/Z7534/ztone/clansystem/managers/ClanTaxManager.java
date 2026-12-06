@@ -50,7 +50,6 @@ public class ClanTaxManager {
             return;
         }
 
-        // Alle 60 Sekunden (1200 Ticks) prüfen, ob das weltweite Steuer-Intervall fällig ist
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::checkTaxes, 1200L, 1200L);
     }
 
@@ -71,7 +70,6 @@ public class ClanTaxManager {
         long intervalMillis = plugin.getConfigManager().getTaxesIntervalDays() * 86400000L;
 
         if (lastRun <= 0) {
-            // Initialer Start: ersten Ausführungszeitpunkt auf jetzt festlegen
             plugin.getDatabaseManager().setLastTaxRun(now);
             return;
         }
@@ -113,11 +111,9 @@ public class ClanTaxManager {
             taxed++;
             totalCollected += taxAmount;
 
-            // Betrag aus der Clankasse abbuchen
             clan.setBalance(clan.getBalance() - taxAmount);
             plugin.getDatabaseManager().updateClan(clan);
 
-            // Transaktion im Kassenbuch festhalten
             ClanBankTransaction tx = new ClanBankTransaction(
                     clan.getId(),
                     null,
@@ -128,14 +124,12 @@ public class ClanTaxManager {
             );
             plugin.getDatabaseManager().logBankTransaction(tx);
 
-            // Benachrichtigung an den Clan senden
             String formattedTax = eco != null ? eco.format(taxAmount) : (taxAmount + " $");
             String formattedBalance = eco != null ? eco.format(clan.getBalance()) : (clan.getBalance() + " $");
 
             clan.broadcastMessage(plugin.getMessageManager().get("bank.taxes-deducted",
                     MessageManager.of("amount", formattedTax, "balance", formattedBalance)));
 
-            // Prüfen, ob der Clan durch die Steuern ins Minus geraten ist
             if (clan.isInDebt()) {
                 String formattedDebt = eco != null ? eco.format(clan.getDebt()) : (clan.getDebt() + " $");
                 clan.broadcastMessage(plugin.getMessageManager().get("bank.taxes-debt-warning",

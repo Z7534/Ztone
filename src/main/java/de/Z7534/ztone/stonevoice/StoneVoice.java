@@ -29,7 +29,6 @@ public final class StoneVoice {
             return;
         }
 
-        // Register Voicechat Plugin
         BukkitVoicechatService service = plugin.getServer().getServicesManager().load(BukkitVoicechatService.class);
         if (service != null) {
             this.voicechatPlugin = new StoneVoicechatPlugin(this);
@@ -39,7 +38,6 @@ public final class StoneVoice {
             plugin.getLogger().severe("BukkitVoicechatService not found! SimpleVoiceChat plugin is required for StoneVoice.");
         }
 
-        // Register Command
         PluginCommand joinCmd = plugin.getCommand("adminjoinvoice");
         if (joinCmd != null) {
             AdminJoinVoiceCommand joinExecutor = new AdminJoinVoiceCommand(this);
@@ -47,7 +45,6 @@ public final class StoneVoice {
             joinCmd.setTabCompleter(joinExecutor);
         }
 
-        // Register Bukkit Listeners
         plugin.getServer().getPluginManager().registerEvents(new BukkitEventListener(this), plugin);
 
         getLogger().info("StoneVoice-Modul erfolgreich aktiviert.");

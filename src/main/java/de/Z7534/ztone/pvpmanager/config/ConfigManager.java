@@ -45,6 +45,9 @@ public class ConfigManager {
 
     public void reload() {
         load();
+        if (plugin.getBorderHoppingManager() != null) {
+            plugin.getBorderHoppingManager().reload();
+        }
     }
 
     public FileConfiguration config() {

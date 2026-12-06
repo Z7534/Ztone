@@ -80,7 +80,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     private void handleBypass(CommandSender sender, String[] args) {
         if (!requirePerm(sender, BypassManager.PERMISSION)) return;
 
-        // /staffclaim bypass <on|off> <spieler>
         if (args.length >= 3) {
             if (!requirePerm(sender, "claims.admin.bypass.other")) return;
             String mode = args[1].toLowerCase(Locale.ROOT);
@@ -109,7 +108,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // Eigener Bypass
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cVerwendung für Konsole: /staffclaim bypass <on|off> <spieler>");
             return;
@@ -167,7 +165,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             ctx.claims().ensurePlayerData(resolved.uuid(), resolved.name());
             var pd = ctx.claims().findPlayerData(resolved.uuid()).orElseThrow();
             long updated = (long) pd.bonusClaimSlots() + (add ? amount : -(long) amount);
-            // Gegen Überlauf absichern (sonst würde ein zu großer Wert negativ werden und auf 0 fallen).
             pd.setBonusClaimSlots((int) Math.max(0L, Math.min(Integer.MAX_VALUE, updated)));
             ctx.claims().savePlayerAsync(pd);
             sender.sendMessage("§a" + resolved.name() + " hat jetzt " + pd.bonusClaimSlots() + " Bonus-Claim-Slots.");
@@ -206,7 +203,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // Remote Syntax: /staffclaim loginfo <spieler> <claimnr> [seite]
         if (args.length >= 3 && !isInteger(args[1])) {
             int pageArg = 1;
             if (args.length >= 4) {
@@ -227,7 +223,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // Standort-Syntax: /staffclaim loginfo [seite]
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cVerwendung für Konsole: /staffclaim loginfo <spieler> <claimnr> [seite]");
             return;
@@ -349,8 +344,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                 return;
             }
             int[] box = claim.boundingBox();
-            // Der Mittelpunkt der Bounding-Box kann bei L-förmigen Claims außerhalb liegen.
-            // Daher den Chunk des Claims nehmen, der dem Mittelpunkt am nächsten ist.
             double midX = (box[0] + box[2]) / 2.0;
             double midZ = (box[1] + box[3]) / 2.0;
             ChunkPos best = null;
@@ -376,10 +369,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         });
     }
 
-    /**
-     * Sucht eine begehbare Höhe. Im Nether ist die "höchste" Ebene die Bedrock-Decke,
-     * dort muss stattdessen von unten nach einer freien Fläche gesucht werden.
-     */
     private int findTeleportY(World world, int x, int z) {
         if (world.getEnvironment() == World.Environment.NETHER) {
             for (int y = 120; y > world.getMinHeight() + 5; y--) {
@@ -457,7 +446,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         }
         String action = args[3].toLowerCase(Locale.ROOT);
 
-        // Bulk Ban / Bulk Trust auf alle Claims des Besitzers
         if (args[2].equalsIgnoreCase("all") || args[2].equals("*")) {
             ctx.lookup().resolve(args[1]).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
                 if (opt.isEmpty()) {

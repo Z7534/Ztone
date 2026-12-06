@@ -27,10 +27,6 @@ public final class MessageUtil {
         return SmallCapsUtil.toSmallCaps(text);
     }
 
-    /**
-     * Konvertiert einen String (MiniMessage oder Legacy Farbcodes mit &) in ein Adventure Component
-     * und formatiert den sichtbaren Text dabei in stilvolle Small Caps.
-     */
     public static Component parse(String message) {
         if (message == null || message.isEmpty()) {
             return Component.empty();
@@ -49,9 +45,6 @@ public final class MessageUtil {
         return MINI_MESSAGE.deserialize(converted);
     }
 
-    /**
-     * Wandelt eine Liste von Strings in eine Liste von Components um.
-     */
     public static List<Component> parseList(List<String> lines) {
         List<Component> components = new ArrayList<>();
         if (lines != null) {

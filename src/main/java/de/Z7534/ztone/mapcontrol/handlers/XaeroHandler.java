@@ -8,7 +8,6 @@ import org.bukkit.plugin.messaging.PluginMessageListener;
 
 public class XaeroHandler implements PluginMessageListener {
 
-    // Formatting code protocols for Xaero's Minimap and World Map
     public static final String CODE_FAIR_PLAY = "§f§a§i§r§x§a§e§r§o";
     public static final String CODE_NO_MINIMAP = "§n§o§m§i§n§i§m§a§p";
     public static final String CODE_RESET = "§r§e§s§e§t§x§a§e§r§o";

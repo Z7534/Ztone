@@ -13,15 +13,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Verfolgt den Status des Resourcepacks pro Spieler.
- *
- * Verhindert Missing-Texture (violett-schwarze Würfel) und schwebendes Vanilla-Papier:
- * - Modus A (Resourcepack aktiv mit Custom-Item-Displays) wird standardmäßig für Java-Spieler gerendert.
- * - Bei {@code DECLINED}, {@code FAILED_DOWNLOAD} oder {@code FAILED_RELOAD} greift für diesen Spieler
- *   automatisch Modus B (Fallback-Modus mit prozeduralen Boxen).
- * - Bedrock-/Geyser-Spieler werden standardmäßig automatisch im Fallback-Modus behandelt.
- */
 public class ResourcePackStatusTracker implements Listener {
 
     private final Stoneattack plugin;
@@ -65,9 +56,6 @@ public class ResourcePackStatusTracker implements Listener {
         packStatus.remove(event.getPlayer().getUniqueId());
     }
 
-    /**
-     * Prüft, ob das Resourcepack für den Spieler aktiv genutzt werden soll.
-     */
     public boolean hasResourcePack(Player player) {
         if (player == null || !player.isOnline()) {
             return false;
@@ -78,7 +66,6 @@ public class ResourcePackStatusTracker implements Listener {
             return false;
         }
 
-        // Bedrock-Prüfung: Bedrock-Clients nutzen immer das Fallback (Modus B)
         if (isBedrockPlayer(player)) {
             String bedrockMode = store != null ? store.getBedrockMode() : "AUTO";
             if (!"DISABLED".equalsIgnoreCase(bedrockMode)) {
@@ -87,7 +74,6 @@ public class ResourcePackStatusTracker implements Listener {
         }
 
         Boolean status = packStatus.get(player.getUniqueId());
-        // Fallback greift NUR, wenn der Spieler das Pack explizit abgelehnt hat oder der Download fehlschlug
         if (Boolean.FALSE.equals(status)) {
             return false;
         }
@@ -95,9 +81,6 @@ public class ResourcePackStatusTracker implements Listener {
         return true;
     }
 
-    /**
-     * Prüft, ob der Spieler über Bedrock/Geyser verbunden ist.
-     */
     public boolean isBedrockPlayer(Player player) {
         if (player == null) {
             return false;

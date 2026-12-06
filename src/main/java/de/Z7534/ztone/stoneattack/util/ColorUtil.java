@@ -10,12 +10,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Zentrale Stelle fuer das Parsen von MiniMessage- und Farb-Strings.
- * Unterstuetzt MiniMessage-Tags (<red>, <#rrggbb>, <gradient...>),
- * Legacy-Farbcodes (&a, §a), Legacy-Hex (§x§r§r§g§g§b§b, &#rrggbb)
- * und Platzhalter ohne Farbverlust oder Encoding-Probleme.
- */
 public final class ColorUtil {
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
@@ -33,24 +27,17 @@ public final class ColorUtil {
     private ColorUtil() {
     }
 
-    /**
-     * Wandelt saemtliche Legacy-Farbcodes und Hex-Formate in echte MiniMessage-Tags um,
-     * damit Farben sauber von Adventure interpretiert werden.
-     */
     public static String legacyToMiniMessage(String text) {
         if (text == null || text.isEmpty()) {
             return "";
         }
 
-        // 1. §x§r§r§g§g§b§b / &x&r&r&g&g&b&b -> <#rrggbb>
         Matcher hexMatcher = LEGACY_HEX_PATTERN.matcher(text);
         text = hexMatcher.replaceAll("<#$1$2$3$4$5$6>");
 
-        // 2. &#rrggbb / §#rrggbb -> <#rrggbb>
         Matcher hashMatcher = HASH_HEX_PATTERN.matcher(text);
         text = hashMatcher.replaceAll("<#$1>");
 
-        // 3. §a, &a etc. -> MiniMessage Tags
         Matcher codeMatcher = LEGACY_CODE_PATTERN.matcher(text);
         if (!codeMatcher.find()) {
             return text;
@@ -107,11 +94,6 @@ public final class ColorUtil {
         }
     }
 
-    /**
-     * Parsed einen Text mit Platzhaltern (%platzhalter%).
-     * Platzhalter-Werte mit Farb- oder Hex-Codes werden sauber in MiniMessage-Tags
-     * umgewandelt und bleiben voll erhalten.
-     */
     public static Component parse(String miniMessage, Map<String, String> placeholders) {
         if (miniMessage == null || miniMessage.isEmpty()) {
             return Component.empty();
@@ -136,10 +118,6 @@ public final class ColorUtil {
         }
     }
 
-    /**
-     * Entfernt JEDE Formatierung aus einem Fremdtext: §- und &-Farbcodes,
-     * Hex-Codes und MiniMessage-Tags. Uebrig bleibt reiner Text.
-     */
     public static String stripFormatting(String text) {
         if (text == null || text.isEmpty()) {
             return "";
@@ -156,7 +134,6 @@ public final class ColorUtil {
                 .serialize(parse(miniMessage));
     }
 
-    /** Kleiner Fluent-Helfer zum Sammeln von Platzhaltern. */
     public static PlaceholderMap placeholders() {
         return new PlaceholderMap();
     }

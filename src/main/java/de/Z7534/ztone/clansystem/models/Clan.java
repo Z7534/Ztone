@@ -151,11 +151,6 @@ public class Clan {
                 ? ColorUtils.normalizeHex(gradientColorEnd) : "#0000FF";
     }
 
-    /**
-     * Liefert den vollständig eingefärbten Clan-Namen. Ist ein Gradient aktiviert,
-     * wird der Name mit einem Farbverlauf von der Start- zur Endfarbe dargestellt,
-     * andernfalls mit der einfachen Clan-Farbe (nameColor).
-     */
     public String getColoredName() {
         if (gradientEnabled) {
             String formatting = nameStrikethrough ? "&m" : "";
@@ -164,13 +159,6 @@ public class Clan {
         return nameColor + (nameStrikethrough ? "&m" : "") + name;
     }
 
-    /**
-     * Liefert den vollständig eingefärbten Clan-Suffix. Ist ein Gradient aktiviert,
-     * wird der Suffix-Text (unter Beibehaltung seiner eigenen Formatierung, z.B. fett)
-     * mit einem Farbverlauf dargestellt, andernfalls mit der einfachen Clan-Farbe
-     * (nameColor). Durchgestrichen wird - genau wie beim Clan-Namen - zentral über
-     * die Clan-Farbe (nameStrikethrough) für beide gemeinsam gesteuert.
-     */
     public String getColoredSuffix() {
         if (suffix == null || suffix.isEmpty()) {
             return "";

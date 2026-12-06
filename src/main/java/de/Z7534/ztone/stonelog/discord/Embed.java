@@ -3,10 +3,6 @@ package de.Z7534.ztone.stonelog.discord;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Einfaches POJO fuer einen Discord-Embed. Wird von JsonUtil in das
- * Discord-Webhook-JSON-Format uebersetzt.
- */
 public class Embed {
 
     public String authorName;

@@ -295,12 +295,6 @@ public class ClanManager {
         LAST_RANK
     }
 
-    /**
-     * Löscht einen Rang aus einem Clan, sofern das sicher möglich ist.
-     * Zentral an einer Stelle implementiert, damit sowohl der /clan-Befehl
-     * als auch die Rang-GUI (Rechtsklick -> Bestätigung) dieselben
-     * Sicherheitsprüfungen verwenden.
-     */
     public RankDeleteResult deleteRank(Clan clan, ClanRank rank) {
         if (rank == null || clan.getRank(rank.getId()) == null) {
             return RankDeleteResult.NOT_FOUND;
@@ -314,12 +308,6 @@ public class ClanManager {
             return RankDeleteResult.HAS_MEMBERS;
         }
 
-        // Ein Clan muss immer mindestens einen Rang behalten, da neue
-        // Mitglieder (z.B. beim Beitritt) automatisch über
-        // Clan#getLowestRank() einen Rang zugewiesen bekommen. Ohne diese
-        // Prüfung könnte man alle Ränge einzeln löschen (jeweils mit 0
-        // Mitgliedern) und getLowestRank() würde anschließend null
-        // zurückgeben -> NullPointerException beim nächsten Beitritt.
         if (clan.getSortedRanks().size() <= 1) {
             return RankDeleteResult.LAST_RANK;
         }
@@ -334,13 +322,6 @@ public class ClanManager {
         ALREADY_EXISTS
     }
 
-    /**
-     * Erstellt einen neuen Rang im übergebenen Clan. Arbeitet direkt auf dem
-     * übergebenen Clan-Objekt statt über den /clan-Befehl, damit das auch
-     * aus einer Admin-Ansicht (/clanadmin settings <clan>) heraus für den
-     * richtigen Clan funktioniert - siehe deleteRank()-Kommentar oben zum
-     * gleichen Problem bei performCommand().
-     */
     public RankCreateResult createRank(Clan clan, String name) {
         if (clan.getRankByName(name) != null) {
             return RankCreateResult.ALREADY_EXISTS;
@@ -359,14 +340,6 @@ public class ClanManager {
         return RankCreateResult.SUCCESS;
     }
 
-    /**
-     * Benennt einen bereits aufgelösten Rang um. Der Aufrufer übergibt das
-     * konkrete ClanRank-Objekt (statt eines Namens), damit hier - anders als
-     * beim alten performCommand()-Weg - garantiert der richtige Clan/Rang
-     * bearbeitet wird. Verhindert außerdem, dass zwei Ränge im selben Clan
-     * denselben Namen bekommen (das würde Clan#getRankByName() für Befehle
-     * wie "/clan rank set" oder "/clan rank delete" mehrdeutig machen).
-     */
     public enum RankRenameResult {
         SUCCESS,
         NAME_TAKEN

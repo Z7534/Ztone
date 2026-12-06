@@ -34,26 +34,21 @@ public final class MapControl {
     }
 
     public void onEnable() {
-        // Load Configuration
         this.pluginConfig = new PluginConfig(this);
         this.pluginConfig.load();
 
-        // Initialize Handlers
         this.xaeroHandler = new XaeroHandler(this);
         this.journeyMapHandler = new JourneyMapHandler(this);
         this.voxelMapHandler = new VoxelMapHandler(this);
         this.worldInfoHandler = new WorldInfoHandler(this);
 
-        // Register Plugin Messaging Channels
         this.xaeroHandler.registerChannels();
         this.journeyMapHandler.registerChannels();
         this.voxelMapHandler.registerChannels();
         this.worldInfoHandler.registerChannels();
 
-        // Register Listeners
         plugin.getServer().getPluginManager().registerEvents(new PlayerListener(this), plugin);
 
-        // Register Commands
         PluginCommand cmd = plugin.getCommand("mapcontrol");
         if (cmd != null) {
             MapControlCommand commandHandler = new MapControlCommand(this);
@@ -61,14 +56,12 @@ public final class MapControl {
             cmd.setTabCompleter(commandHandler);
         }
 
-        // Apply restrictions to any online players (e.g. after reload)
         applyRestrictionsToAll();
 
         getLogger().info("MapControl-Modul erfolgreich aktiviert!");
     }
 
     public void onDisable() {
-        // Unregister Channels
         if (xaeroHandler != null) xaeroHandler.unregisterChannels();
         if (journeyMapHandler != null) journeyMapHandler.unregisterChannels();
         if (voxelMapHandler != null) voxelMapHandler.unregisterChannels();

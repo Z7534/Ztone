@@ -6,12 +6,6 @@ import net.kyori.adventure.text.TextComponent;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Universeller Small-Caps-Konverter für das gesamte Ztone-Plugin.
- * Wandelt Text in Small Caps um (ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ),
- * während MiniMessage-Tags (<...>), Legacy-Farbcodes (&a, §a, &#RRGGBB)
- * und Platzhalter (%...%, {...}) unberührt bleiben.
- */
 public final class SmallCapsUtil {
 
     private static final String NORMAL = "abcdefghijklmnopqrstuvwxyz";
@@ -23,8 +17,8 @@ public final class SmallCapsUtil {
     }
 
     public static char toSmallCap(char c) {
-        if (c == '\u0493') return '\uA730'; // Kyrillisches f -> Lateinisches Small-Capital F
-        if (c == 's') return '\uA731';       // Normales s -> Lateinisches Small-Capital S
+        if (c == '\u0493') return '\uA730';
+        if (c == 's') return '\uA731';
         char lower = Character.toLowerCase(c);
         int idx = NORMAL.indexOf(lower);
         if (idx >= 0) {
@@ -43,7 +37,6 @@ public final class SmallCapsUtil {
         while (i < len) {
             char c = text.charAt(i);
 
-            // MiniMessage tags <...>
             if (c == '<') {
                 int close = text.indexOf('>', i + 1);
                 if (close != -1) {
@@ -53,7 +46,6 @@ public final class SmallCapsUtil {
                 }
             }
 
-            // Placeholders %...%
             if (c == '%') {
                 int next = text.indexOf('%', i + 1);
                 if (next != -1 && (next - i) <= 32 && !text.substring(i + 1, next).contains(" ")) {
@@ -63,7 +55,6 @@ public final class SmallCapsUtil {
                 }
             }
 
-            // Placeholders {...}
             if (c == '{') {
                 int next = text.indexOf('}', i + 1);
                 if (next != -1 && (next - i) <= 32 && !text.substring(i + 1, next).contains(" ")) {
@@ -73,14 +64,12 @@ public final class SmallCapsUtil {
                 }
             }
 
-            // Hex &#RRGGBB or §#RRGGBB
             if ((c == '&' || c == '\u00A7') && (i + 7 < len) && text.charAt(i + 1) == '#') {
                 sb.append(text, i, i + 8);
                 i += 8;
                 continue;
             }
 
-            // Color codes &a, §a
             if ((c == '&' || c == '\u00A7') && (i + 1 < len)) {
                 char next = text.charAt(i + 1);
                 if ("0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx".indexOf(next) >= 0) {
@@ -90,7 +79,6 @@ public final class SmallCapsUtil {
                 }
             }
 
-            // Deutsches Eszett
             if (c == '\u00DF') {
                 sb.append("\uA731\uA731");
                 i++;

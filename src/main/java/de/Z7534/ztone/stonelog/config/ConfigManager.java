@@ -78,9 +78,6 @@ public class ConfigManager {
             this.messages = messages;
         }
 
-        /**
-         * true nur wenn: in der Config aktiviert UND mindestens eine gueltige URL hinterlegt ist.
-         */
         public boolean isEnabled() {
             return enabled && !urls.isEmpty();
         }

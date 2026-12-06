@@ -23,7 +23,7 @@ public class InventoryClickListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryClick(InventoryClickEvent event) {
-        InventoryHolder holder = event.getInventory().getHolder();
+        InventoryHolder holder = event.getInventory().getHolder(false);
         if (!(holder instanceof MainRewardMenu ||
               holder instanceof DailyRewardMenu ||
               holder instanceof StreakRewardMenu ||
@@ -31,7 +31,6 @@ public class InventoryClickListener implements Listener {
             return;
         }
 
-        // Klick in einem Belohnungs-Inventar wird immer abgebrochen!
         event.setCancelled(true);
 
         if (!(event.getWhoClicked() instanceof Player)) {
@@ -44,18 +43,15 @@ public class InventoryClickListener implements Listener {
             return;
         }
 
-        // Anti-Spam / Anti-Dupe Cooldown
         if (!plugin.getRewardClaimService().checkCooldown(player)) {
             return;
         }
 
-        // 1. Hauptmenü
         if (holder instanceof MainRewardMenu) {
             handleMainMenuClick(player, slot);
             return;
         }
 
-        // 2. Daily Rewards Menü (54 Slots mit Schlangenlinien-Layout)
         if (holder instanceof DailyRewardMenu) {
             DailyRewardMenu menu = (DailyRewardMenu) holder;
             if (slot == 48 && menu.getPage() > 1) {
@@ -83,7 +79,6 @@ public class InventoryClickListener implements Listener {
             return;
         }
 
-        // 3. Streak Rewards Menü (54 Slots mit Schlangenlinien-Layout)
         if (holder instanceof StreakRewardMenu) {
             StreakRewardMenu menu = (StreakRewardMenu) holder;
             if (slot == 48 && menu.getPage() > 1) {
@@ -111,7 +106,6 @@ public class InventoryClickListener implements Listener {
             return;
         }
 
-        // 4. Playtime Rewards Menü (54 Slots mit Schlangenlinien-Layout)
         if (holder instanceof PlaytimeRewardMenu) {
             PlaytimeRewardMenu menu = (PlaytimeRewardMenu) holder;
             if (slot == 48 && menu.getPage() > 1) {

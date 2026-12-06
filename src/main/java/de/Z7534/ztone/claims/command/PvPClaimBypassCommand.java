@@ -52,7 +52,6 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
             return true;
         }
 
-        // /claimspvpoverride <spieler> <claimnr> [on|off|toggle]
         if (args.length >= 2) {
             handleSpecificClaim(sender, args);
             return true;
@@ -245,7 +244,6 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
                 return out;
             }
 
-            // Wenn arg0 ein Spielername ist: Claim-Nummern vorschlagen
             UUID targetUuid = null;
             for (PlayerData pd : ctx.claims().getAllPlayerData()) {
                 if (pd.name().equalsIgnoreCase(args[0])) {

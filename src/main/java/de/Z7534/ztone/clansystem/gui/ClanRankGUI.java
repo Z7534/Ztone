@@ -69,13 +69,13 @@ public class ClanRankGUI extends AbstractGUI {
                             "&cRechtsklick: Löschen"
                     )
                     .build(),
-                    () -> { // Linksklick: bearbeiten
+                    () -> {
                         ClanRank clickedRank = clan.getRank(rankId);
                         if (clickedRank != null) {
                             new ClanRankEditGUI(plugin, player, clan, clickedRank, adminView).open();
                         }
                     },
-                    () -> { // Rechtsklick: löschen (mit Sicherheitsabfrage)
+                    () -> {
                         ClanRank clickedRank = clan.getRank(rankId);
                         if (clickedRank == null) {
                             return;

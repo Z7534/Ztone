@@ -79,7 +79,6 @@ public class DeathChestManager {
 
     private void tick() {
         for (DeathChestData chest : new ArrayList<>(chestsById.values())) {
-            // 1. Check expiration
             if (chest.isExpired()) {
                 removeDeathChest(chest, true);
                 Player victim = Bukkit.getPlayer(chest.getVictimUuid());
@@ -89,14 +88,12 @@ public class DeathChestManager {
                 continue;
             }
 
-            // 2. Early cleanup check: If inventory is empty
             Inventory inv = chest.getInventory();
             if (inv == null || isInventoryEmpty(inv)) {
                 removeDeathChest(chest, true);
                 continue;
             }
 
-            // 3. Update TextDisplay Hologram
             updateHologram(chest);
         }
     }
@@ -194,11 +191,9 @@ public class DeathChestManager {
         Block b1 = loc1.getBlock();
         Block b2 = loc2.getBlock();
 
-        // 1. Save original block states for anti-griefing
         SavedBlockState state1 = new SavedBlockState(b1);
         SavedBlockState state2 = new SavedBlockState(b2);
 
-        // 2. Determine facing & left/right connection
         BlockFace facing = BlockFace.NORTH;
         if (b2.getX() > b1.getX()) {
             facing = BlockFace.NORTH;
@@ -228,8 +223,6 @@ public class DeathChestManager {
         if (w2) data2.setWaterlogged(true);
         b2.setBlockData(data2, false);
 
-        // CRITICAL ANTI-DUPE: Ensure physical chest tile entities in world are completely empty!
-        // The chest blocks in world are purely visual dummies. Items are only held in the virtual inventory!
         try {
             if (b1.getState() instanceof InventoryHolder h) {
                 h.getInventory().clear();
@@ -239,7 +232,6 @@ public class DeathChestManager {
             }
         } catch (Throwable ignored) {}
 
-        // 3. Create dedicated 54-slot virtual inventory for complete items
         DeathChestHolder holder = new DeathChestHolder();
         Inventory deathInv = Bukkit.createInventory(holder, 54, Text.line("&4Todeskiste &8? &c" + victimName));
         holder.setInventory(deathInv);
@@ -249,7 +241,6 @@ public class DeathChestManager {
             }
         }
 
-        // 4. Create DeathChestData
         DeathChestData chestData = new DeathChestData(
                 UUID.randomUUID(),
                 victimUuid,
@@ -268,7 +259,6 @@ public class DeathChestManager {
         );
         holder.setChestData(chestData);
 
-        // 5. Spawn floating Paper TextDisplay hologram
         double midX = (b1.getX() + b2.getX()) / 2.0 + 0.5;
         double midY = Math.max(b1.getY(), b2.getY()) + 1.35;
         double midZ = (b1.getZ() + b2.getZ()) / 2.0 + 0.5;
@@ -280,7 +270,6 @@ public class DeathChestManager {
         });
         chestData.setTextDisplayUuid(display.getUniqueId());
 
-        // Atmospheric effects: Sounds & Particle circle
         World world = b1.getWorld();
         world.playSound(holoLoc, Sound.ENTITY_WITHER_SPAWN, 0.45f, 1.3f);
         world.playSound(holoLoc, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.7f, 0.85f);
@@ -295,12 +284,10 @@ public class DeathChestManager {
         }
         world.spawnParticle(Particle.SMOKE, midX, b1.getY() + 0.5, midZ, 12, 0.5, 0.3, 0.5, 0.02);
 
-        // 6. Register
         chestsById.put(chestData.getId(), chestData);
         chestsByPos.put(BlockPos.from(loc1), chestData);
         chestsByPos.put(BlockPos.from(loc2), chestData);
 
-        // 7. Feedback message
         Player onlineVictim = Bukkit.getPlayer(victimUuid);
         if (onlineVictim != null && onlineVictim.isOnline()) {
             onlineVictim.sendMessage(config.getMessage("chest-created", Map.of(
@@ -345,7 +332,6 @@ public class DeathChestManager {
     public void removeDeathChest(DeathChestData chest, boolean restoreBlocks, UUID skipViewerUuid) {
         if (chest == null) return;
 
-        // Idempotency: If this chest was already removed from the registry, do not run again
         if (chestsById.remove(chest.getId()) == null) {
             return;
         }
@@ -353,12 +339,11 @@ public class DeathChestManager {
         chestsByPos.remove(BlockPos.from(chest.getPrimaryLocation()));
         chestsByPos.remove(BlockPos.from(chest.getSecondaryLocation()));
 
-        // Close viewer inventories safely - NEVER call closeInventory() on the viewer who triggered the close event!
         Inventory inv = chest.getInventory();
         if (inv != null) {
             for (HumanEntity viewer : new ArrayList<>(inv.getViewers())) {
                 if (skipViewerUuid != null && viewer.getUniqueId().equals(skipViewerUuid)) {
-                    continue; // Skip the player who is currently in the close event
+                    continue;
                 }
                 if (closingPlayers.add(viewer.getUniqueId())) {
                     try {
@@ -384,8 +369,6 @@ public class DeathChestManager {
                 } catch (Throwable ignored) {}
             }
 
-            // CRITICAL ANTI-DUPE: Clear physical chest block inventories before block replacement/restoration
-            // so Minecraft NEVER drops items on the ground when ChestBlock is replaced with air or original block!
             try {
                 if (loc1.getBlock().getState() instanceof InventoryHolder h) {
                     h.getInventory().clear();
@@ -397,7 +380,6 @@ public class DeathChestManager {
                 }
             } catch (Throwable ignored) {}
 
-            // Remove TextDisplay
             if (chest.getTextDisplayUuid() != null) {
                 Entity ent = Bukkit.getEntity(chest.getTextDisplayUuid());
                 if (ent != null) {
@@ -411,13 +393,11 @@ public class DeathChestManager {
             Location holoLoc = new Location(world, midX, midY, midZ);
             cleanNearbyHolograms(holoLoc);
 
-            // Despawn effects: Poof & Smoke + soft sound
             world.playSound(holoLoc, Sound.BLOCK_CHEST_CLOSE, 0.7f, 1.0f);
             world.playSound(holoLoc, Sound.ENTITY_CHICKEN_EGG, 0.7f, 0.6f);
             world.spawnParticle(Particle.POOF, midX, midY, midZ, 20, 0.4, 0.4, 0.4, 0.04);
             world.spawnParticle(Particle.SMOKE, midX, midY, midZ, 12, 0.3, 0.3, 0.3, 0.02);
 
-            // Restore original blocks
             if (restoreBlocks) {
                 if (chest.getOriginalState1() != null) chest.getOriginalState1().restore();
                 if (chest.getOriginalState2() != null) chest.getOriginalState2().restore();
@@ -434,7 +414,6 @@ public class DeathChestManager {
         chestsById.clear();
         chestsByPos.clear();
 
-        // Also sweep all loaded worlds for any orphan TextDisplays
         removeAllHolograms();
 
         File file = new File(plugin.getDataFolder(), "deathchest/chests.yml");
@@ -611,21 +590,21 @@ public class DeathChestManager {
 
     public DeathChestData getDeathChestByInventory(Inventory inv) {
         if (inv == null) return null;
-        if (inv.getHolder() instanceof DeathChestHolder holder) {
-            return holder.getChestData();
+        InventoryHolder holder = inv.getHolder(false);
+        if (holder instanceof DeathChestHolder dcHolder) {
+            return dcHolder.getChestData();
         }
         for (DeathChestData data : chestsById.values()) {
             if (data.getInventory() == inv) {
                 return data;
             }
         }
-        InventoryHolder holder = inv.getHolder();
         if (holder instanceof DoubleChest dc) {
-            if (dc.getLeftSide() instanceof Chest c) {
+            if (dc.getLeftSide(false) instanceof Chest c) {
                 DeathChestData data = getDeathChestAt(c.getBlock());
                 if (data != null) return data;
             }
-            if (dc.getRightSide() instanceof Chest c) {
+            if (dc.getRightSide(false) instanceof Chest c) {
                 DeathChestData data = getDeathChestAt(c.getBlock());
                 if (data != null) return data;
             }
@@ -790,7 +769,6 @@ public class DeathChestManager {
                     continue;
                 }
 
-                // If chunk is loaded, ensure chest blocks are placed and their tile entity inventory is empty!
                 if (loc1.isChunkLoaded()) {
                     Block b1 = loc1.getBlock();
                     Block b2 = loc2.getBlock();

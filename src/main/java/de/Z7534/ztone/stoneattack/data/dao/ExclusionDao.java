@@ -10,7 +10,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** Persistiert die Ausschlussliste (removeplayer/addplayer). */
 public class ExclusionDao {
 
     private final Database database;
@@ -20,7 +19,9 @@ public class ExclusionDao {
     }
 
     public void exclude(UUID uuid, String leaderboardType) {
-        String sql = "INSERT OR IGNORE INTO stoneattack_exclusions (uuid, leaderboard_type) VALUES (?, ?)";
+        String sql = database.isMariaDb()
+                ? "INSERT IGNORE INTO stoneattack_exclusions (uuid, leaderboard_type) VALUES (?, ?)"
+                : "INSERT OR IGNORE INTO stoneattack_exclusions (uuid, leaderboard_type) VALUES (?, ?)";
         try (Connection connection = database.getConnection();
              PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());

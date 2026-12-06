@@ -54,12 +54,11 @@ public class ClearLagManager {
 
     public int clearGroundItems() {
         int count = 0;
-        int minAge = config.getMinItemAgeTicks(); // 200 Ticks = 10 Sekunden
+        int minAge = config.getMinItemAgeTicks();
 
         for (World world : Bukkit.getWorlds()) {
             for (Entity entity : world.getEntities()) {
                 if (entity instanceof Item item) {
-                    // Wichtig: Keine Items, die vor weniger als 10 Sekunden (200 Ticks) gedroppt wurden!
                     if (item.getTicksLived() < minAge) {
                         continue;
                     }

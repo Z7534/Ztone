@@ -29,7 +29,6 @@ public class PvpCommand extends AbstractCommand {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        // Check if command can be executed (not in combat or has bypass)
         if (!canExecuteCommand(sender)) {
             return true;
         }
@@ -77,7 +76,6 @@ public class PvpCommand extends AbstractCommand {
         boolean newState = args.length >= 1 ? args[0].equalsIgnoreCase("on")
                 : !plugin.getPvpToggleManager().isPvpEnabled(player.getUniqueId());
 
-        // Wenn das Drachenei dauerhaft PvP erzwingt und der Spieler /pvp off machen will -> blockieren
         if (!newState && plugin.getPlugin().isDragonEggPvpForced(player)) {
             player.sendMessage(ColorUtils.colorize("&cDu trägst das gesicherte Drachenei und kannst PvP nicht ausschalten!"));
             return true;

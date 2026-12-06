@@ -1,6 +1,5 @@
 package de.Z7534.ztone.stoneattack.modules.leaderboard;
 
-/** Die drei umschaltbaren Zeitraeume je Hologramm. */
 public enum TimePeriod {
     GLOBAL("global"),
     MONTH("month"),

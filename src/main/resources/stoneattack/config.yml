@@ -111,34 +111,43 @@ leaderboard:
     kills: true
     deaths: true
     # Wird automatisch deaktiviert (mit Konsolen-Meldung), wenn kein
-    # Vault bzw. keine Economy vorhanden ist.
+    # Vault bzw. keine Economy vorhanden ist (und kein Money-Placeholder gesetzt ist).
     money: true
 
-  # EIGENE WERTQUELLE per PlaceholderAPI-Platzhalter (optional)
-  # Hast du z. B. ein eigenes Playtime-Plugin (ohne AFK-Zeit o. ae.)? Dann trag
-  # hier einfach dessen Platzhalter ein, z. B.  placeholder: "%meinplaytime_seconds%"
-  # Leer lassen ("") = normale Quelle (Vanilla-Statistik bzw. Vault bei money).
-  #  - Der Platzhalter MUSS eine ZAHL liefern (nur so laesst sich ranken).
-  #  - Jede Formatierung im Ergebnis (Farbcodes, &a, §a, Hex, <tags>) wird
-  #    automatisch entfernt; Einheiten wie "h" werden ignoriert.
-  #  - Angezeigt wird der Wert danach wie immer ueber leaderboard.format.* und
-  #    wandert durch die Small-Caps-Umwandlung (leaderboard.small-caps).
-  #  - Der Platzhalter wird pro Spieler aufgeloest (auch offline). Teste ihn mit
-  #    /papi parse <spieler> <platzhalter>. Muss PlaceholderAPI installiert sein.
-  #  - NACH DEM WECHSEL der Quelle am besten /leaderboard reset week und
-  #    /leaderboard reset month ausfuehren, sonst passen die Wochen-/Monats-
-  #    Basiswerte nicht mehr zur neuen Quelle.
+  # EIGENE WERTQUELLE per PlaceholderAPI-Platzhalter (optional, auch pro Zeitraum!)
+  #  - placeholder:       Global-Wert (leer = normale Quelle: Vanilla-Statistik bzw. Vault bei money)
+  #  - week-placeholder:  Optionaler DIREKTER Wochen-Wert (z. B. %stonesmpcore_playtime_week_seconds%).
+  #                       Wenn gesetzt, wird der Wert fuer Woche DIREKT aus diesem Platzhalter
+  #                       gelesen (keine Snapshot-Differenz mehr, 100% exakt synchron!).
+  #                       Wenn leer (""), trackt Stoneattack Woche/Monat automatisch per
+  #                       restart-sicherer Snapshot-Datenbank.
+  #  - month-placeholder: Optionaler DIREKTER Monats-Wert (z. B. %stonesmpcore_playtime_month_seconds%).
+  #  - Ist eine PlaceholderAPI-Expansion nicht installiert (z. B. kein StoneSMPCore auf dem Server),
+  #    faellt das Plugin automatisch sauber auf Vanilla/Snapshot-Tracking zurueck.
+  #  - Bei playtime versteht das Plugin sowohl reine Zahlen (mit Einheit auto/ticks/seconds/minutes/hours)
+  #    als auch formatierte Dauern wie "5d 3h 45m" oder "123h 45m".
+  #    "auto" erkennt _seconds%, _minutes%, _hours%, _ticks% automatisch am Platzhalternamen!
   value-placeholders:
     playtime:
-      placeholder: ""
-      # Einheit des Platzhalter-Werts: ticks | seconds | minutes | hours
-      unit: "minutes"
+      placeholder: "%stonesmpcore_playtime_seconds%"
+      week-placeholder: "%stonesmpcore_playtime_week_seconds%"
+      month-placeholder: "%stonesmpcore_playtime_month_seconds%"
+      # Einheit: auto | ticks | seconds | minutes | hours
+      unit: "auto"
+      week-unit: "auto"
+      month-unit: "auto"
     kills:
       placeholder: ""
+      week-placeholder: ""
+      month-placeholder: ""
     deaths:
       placeholder: ""
+      week-placeholder: ""
+      month-placeholder: ""
     money:
       placeholder: ""
+      week-placeholder: ""
+      month-placeholder: ""
 
   # VOLLSTAENDIGER Durchlauf: Intervall in Sekunden, in dem ALLE je
   # bekannten Spieler (auch offline) asynchron neu eingelesen werden.
@@ -153,7 +162,7 @@ leaderboard:
   live-refresh-interval-seconds: 3
 
   # Einige Spieler haben u. U. keine lesbare Statistikdatei (siehe
-  # Code-Kommentar in VanillaStatisticsProvider) -> Fallback direkt
+  # Code-Kommentar in StatisticsService) -> Fallback direkt
   # aus world/stats/<uuid>.json
   statistics-fallback-to-json: true
 
@@ -163,7 +172,7 @@ leaderboard:
   reset-timezone: "Europe/Berlin"
 
   # Wie viele Eintraege maximal geblaettert werden koennen (z. B.
-  # Platz 1-50)
+  # Platz 1-50). 0 = unbegrenzt (alle Spieler durchblaetterbar).
   max-rank: 50
 
   # Standardhoehe eines neu platzierten Boards in GANZEN Bloecken.

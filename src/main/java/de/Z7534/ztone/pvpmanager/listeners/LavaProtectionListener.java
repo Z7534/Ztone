@@ -39,7 +39,6 @@ public class LavaProtectionListener implements Listener {
         Block targetBlock = event.getBlockClicked().getRelative(event.getBlockFace());
         Location loc = targetBlock.getLocation();
 
-        // 1. Check if any player within 6 blocks has PvP disabled (or if placer has PvP disabled)
         for (Entity entity : loc.getWorld().getNearbyEntities(loc, 6.0, 6.0, 6.0)) {
             if (entity instanceof Player nearby && !nearby.equals(player)) {
                 if (!plugin.canPvP(nearby) || !plugin.canPvP(player)) {
@@ -50,7 +49,6 @@ public class LavaProtectionListener implements Listener {
             }
         }
 
-        // 2. Track this placed lava
         cleanOldLava();
         trackedLava.put(loc, new PlacedLava(player.getUniqueId(), System.currentTimeMillis()));
     }
@@ -92,8 +90,6 @@ public class LavaProtectionListener implements Listener {
             return;
         }
 
-        // Zuerst den (billigen) DamageCause pruefen - canPvP() inkl. Claim- und WorldGuard-Abfrage
-        // wird nur noch bei Lava-/Feuerschaden ausgefuehrt, nicht mehr bei JEDEM Schaden-Event.
         EntityDamageEvent.DamageCause cause = event.getCause();
         if (cause != EntityDamageEvent.DamageCause.LAVA
                 && cause != EntityDamageEvent.DamageCause.FIRE

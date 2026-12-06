@@ -66,6 +66,7 @@ public class LeaderboardModule {
         }
         if (cache != null) {
             cache.stop();
+            cache.flushOnlinePlayersSync();
         }
         if (database != null) {
             database.close();

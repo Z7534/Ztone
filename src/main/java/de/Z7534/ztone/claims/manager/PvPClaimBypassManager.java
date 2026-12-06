@@ -15,13 +15,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
-/**
- * Verwaltet den PvP-Claim-Bypass.
- * <p>
- * Erlaubt es Admins, für bestimmte Claims PvP dauerhaft oder temporär zuzulassen
- * (/pvpclaimbypass), oder sich selbst / Spielern einen Bypass zu geben, um auf
- * jedem Claim kämpfen zu können.
- */
 public final class PvPClaimBypassManager {
 
     public static final String PERMISSION = "claims.admin.pvpbypass";
@@ -96,16 +89,10 @@ public final class PvPClaimBypassManager {
         }
     }
 
-    /**
-     * Prüft, ob auf dem Claim mit der angegebenen ID PvP freigegeben ist.
-     */
     public boolean isClaimBypassed(long claimId) {
         return bypassedClaimIds.contains(claimId);
     }
 
-    /**
-     * Prüft, ob an der Position ein Claim liegt und dieser PvP-bypassed ist.
-     */
     public boolean isClaimBypassed(Location loc) {
         if (loc == null) return false;
         Claim claim = claimManager.getClaimAt(loc);

@@ -18,12 +18,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Versendet Embeds asynchron per HTTP an Discord-Webhooks ueber parallele,
- * URL-getrennte Queues mit automatischem Embed-Batching (bis zu 10 Embeds pro POST),
- * Rate-Limit-Tracking und automatischem Backoff.
- * Dadurch laufen Queues auch bei extremem Chat-/Befehlsaufkommen nicht mehr voll.
- */
 public class DiscordWebhookSender {
 
     private static final int MAX_RETRIES = 5;
@@ -207,7 +201,6 @@ public class DiscordWebhookSender {
                         } else if (code >= 300) {
                             plugin.getLogger().warning("Discord-Webhook Fehler (" + code + "): " + response.body());
                         } else {
-                            // Erfolg (200..299)
                             var remHeader = response.headers().firstValue("X-RateLimit-Remaining");
                             if (remHeader.isPresent() && "0".equals(remHeader.get().trim())) {
                                 var resetAfterHeader = response.headers().firstValue("X-RateLimit-Reset-After");

@@ -79,7 +79,6 @@ public class DragonEggConfig {
     }
 
     private void buildMatcherPatterns() {
-        // Name-Pattern
         if (securedName != null && !securedName.isBlank() && !"*".equals(securedName.trim())) {
             String plainName = MM.stripTags(securedName);
             String regex = replacePlaceholdersRegex(plainName);
@@ -101,7 +100,6 @@ public class DragonEggConfig {
 
     private String replacePlaceholdersRegex(String text) {
         String quoted = Pattern.quote(text);
-        // Platzhalter innerhalb des Pattern.quote-Blocks für Regex freigeben
         quoted = quoted.replace("<player>", "\\E.+?\\Q")
                 .replace("{player}", "\\E.+?\\Q")
                 .replace("%player%", "\\E.+?\\Q")
@@ -118,9 +116,6 @@ public class DragonEggConfig {
         return MM.deserialize(miniMessageTemplate, placeholders).decoration(TextDecoration.ITALIC, false);
     }
 
-    /**
-     * Erstellt das gesicherte Drachenei gemäß der Vorgabe des Benutzers.
-     */
     public ItemStack createSecuredEgg(Player winner) {
         String playerName = winner != null ? winner.getName() : "Unbekannt";
         String dateStr = LocalDate.now().format(dateFormatter);
@@ -144,15 +139,11 @@ public class DragonEggConfig {
         return item;
     }
 
-    /**
-     * Prüft, ob ein gegebener ItemStack das gesicherte Drachenei ist.
-     */
     public boolean isSecuredEgg(ItemStack item) {
         if (item == null || item.getType() != Material.DRAGON_EGG) {
             return false;
         }
 
-        // Falls matchAnyEgg aktiv ist, zählt jedes Drachenei
         if (matchAnyEgg) {
             return true;
         }
@@ -162,7 +153,6 @@ public class DragonEggConfig {
             return nameMatcherPattern == null && loreMatcherPatterns.isEmpty();
         }
 
-        // 1. Name prüfen
         if (nameMatcherPattern != null) {
             String plainName = extractPlainName(meta);
             if (plainName == null || !nameMatcherPattern.matcher(plainName.trim()).matches()) {
@@ -170,7 +160,6 @@ public class DragonEggConfig {
             }
         }
 
-        // 2. Lore prüfen
         if (loreMatcherPatterns != null && !loreMatcherPatterns.isEmpty()) {
             List<String> plainLore = extractPlainLore(meta);
             if (plainLore.isEmpty()) {

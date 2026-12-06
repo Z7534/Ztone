@@ -55,37 +55,28 @@ public final class SitManager {
     private final Ztone plugin;
     private final StoneSitConfig config;
 
-    // Block-Sit Tracking (O(1) Lookups)
     private final Map<UUID, Seat> seats = new HashMap<>();
     private final Map<Block, Set<Seat>> blockSeats = new HashMap<>();
 
-    // Pose Tracking (/lay & /legsup, O(1) Lookups)
     private final Map<UUID, StoneSitPose> poses = new HashMap<>();
     private final Map<Block, Set<StoneSitPose>> blockPoses = new HashMap<>();
     private BukkitTask poseTickTask;
     private int nightSkipCheckCounter = 0;
 
-    // Player-Sit (Stack) Tracking (O(1) Lookups)
     private final Map<UUID, Map.Entry<UUID, List<UUID>>> bottomToTopStacks = new HashMap<>();
     private final Map<UUID, Map.Entry<UUID, List<UUID>>> topToBottomStacks = new HashMap<>();
     private final Set<UUID> preventDismountStackPlayers = new HashSet<>();
     private BukkitTask playerSitBanTask;
 
-    // Internes Flag für sicheres Teleportieren beim Absteigen ohne Rekursion im TeleportListener
     private final Set<UUID> internalTeleporting = new HashSet<>();
     private final Set<UUID> carrierTeleportingAdmins = new HashSet<>();
 
-    // Internes Flag um programmatische/interne Dismounts nicht versehentlich im DismountListener abzublocken
     private final Set<UUID> internalDismounting = new HashSet<>();
 
     public SitManager(Ztone plugin, StoneSitConfig config) {
         this.plugin = plugin;
         this.config = config;
     }
-
-    // =========================================================================
-    //                               BLOCK SIT
-    // =========================================================================
 
     public Map<UUID, Seat> getAllSeats() {
         return seats;
@@ -123,7 +114,6 @@ public final class SitManager {
             return false;
         }
         for (Seat seat : new ArrayList<>(getSeatsByBlock(block))) {
-            // Admin-Schutz: Sitzt ein Admin auf diesem Teppich/Block, kann er nicht gekickt werden!
             if (isKickProtected(seat.getEntity())) {
                 return false;
             }
@@ -268,7 +258,6 @@ public final class SitManager {
         }
         LivingEntity entity = seat.getEntity();
 
-        // Admin-Schutz: Admins mit Kick-Bypass dürfen niemals gekickt werden!
         if (stopReason == StopReason.KICKED && isKickProtected(entity)) {
             return false;
         }
@@ -438,10 +427,6 @@ public final class SitManager {
         };
     }
 
-    // =========================================================================
-    //                          POSE (/lay & /legsup)
-    // =========================================================================
-
     public Map<UUID, StoneSitPose> getAllPoses() {
         return poses;
     }
@@ -479,7 +464,6 @@ public final class SitManager {
             return false;
         }
         for (StoneSitPose pose : new ArrayList<>(getPosesByBlock(block))) {
-            // Admin-Schutz: Sitzt/liegt ein Admin hier, darf er nicht gekickt werden!
             if (isKickProtected(pose.getPlayer())) {
                 return false;
             }
@@ -548,7 +532,6 @@ public final class SitManager {
         }
         Player player = pose.getPlayer();
 
-        // Admin-Schutz: Admins dürfen niemals gekickt werden!
         if (stopReason == StopReason.KICKED && isKickProtected(player)) {
             return false;
         }
@@ -719,10 +702,6 @@ public final class SitManager {
         }
     }
 
-    // =========================================================================
-    //                         PLAYER-SIT & ENTITY-SIT
-    // =========================================================================
-
     public boolean isPlayerInPlayerSitStack(Player player) {
         if (player == null) return false;
         UUID uuid = player.getUniqueId();
@@ -758,16 +737,11 @@ public final class SitManager {
         return Bukkit.getPlayer(entry.getKey());
     }
 
-    /**
-     * Bereinigt verwaiste Passagier-Entities (leere AreaEffectClouds / Sit-ArmorStands)
-     * sowie inkonsistente Stack-Einträge auf der übergebenen Entity.
-     */
     public void cleanStalePassengerEntities(Entity entity) {
         if (entity == null) {
             return;
         }
 
-        // 1. Bereinige verwaiste Passagier-Entities auf der Bukkit-Entity
         for (Entity passenger : new ArrayList<>(entity.getPassengers())) {
             if (passenger instanceof AreaEffectCloud
                     || passenger.getScoreboardTags().contains(PLAYERSIT_ENTITY_TAG)
@@ -787,7 +761,6 @@ public final class SitManager {
             }
         }
 
-        // 2. Bereinige verwaiste Einträge in bottomToTopStacks
         UUID entityUuid = entity.getUniqueId();
         Map.Entry<UUID, List<UUID>> topEntry = bottomToTopStacks.get(entityUuid);
         if (topEntry != null) {
@@ -824,7 +797,6 @@ public final class SitManager {
             }
         }
 
-        // 3. Bereinige verwaiste Einträge in topToBottomStacks
         Map.Entry<UUID, List<UUID>> bottomEntry = topToBottomStacks.get(entityUuid);
         if (bottomEntry != null) {
             UUID vehicleUuid = bottomEntry.getKey();
@@ -867,9 +839,6 @@ public final class SitManager {
         }
     }
 
-    /**
-     * Sammelt alle kick-geschützten Admins, die direkt oder indirekt auf {@code bottomEntity} sitzen.
-     */
     public List<Player> getProtectedPassengerChain(Entity bottomEntity) {
         if (bottomEntity == null) return Collections.emptyList();
         cleanStalePassengerEntities(bottomEntity);
@@ -1018,12 +987,6 @@ public final class SitManager {
         return isKickProtected(player);
     }
 
-    /**
-     * Prüft, ob {@code rider} vor dem Herunterwerfen vom Kopf von {@code carrier} geschützt ist.
-     * Ohne Spielernamen (z. B. {@code stonesit.bypass.sneakeject}) gilt der Schutz global;
-     * mit Spielernamen ({@code stonesit.bypass.sneakeject.<spielername>}, Groß-/Kleinschreibung egal)
-     * gilt der Schutz ausschließlich auf dem Kopf dieses einen Spielers.
-     */
     public static boolean isSneakEjectProtectedAgainst(Entity rider, Entity carrier) {
         if (isKickProtected(rider)) {
             return true;
@@ -1066,13 +1029,6 @@ public final class SitManager {
         return false;
     }
 
-    /**
-     * Prüft, ob {@code target} durch {@code stonesit.bypass.onsit} verhindert, dass andere Spieler
-     * sich auf seinen Kopf setzen dürfen.
-     * <p>
-     * Bewusst nicht automatisch durch OP oder Wildcard ({@code *}, {@code stonesit.*}, {@code stonesit.bypass.*})
-     * aktiv, sondern nur wenn {@code stonesit.bypass.onsit} explizit vergeben ist.
-     */
     public static boolean hasOnSitProtection(Player target) {
         if (target == null) {
             return false;
@@ -1101,10 +1057,6 @@ public final class SitManager {
         return target.hasPermission(PERM_BYPASS_ONSIT);
     }
 
-    /**
-     * Prüft, ob {@code target} eine Ausnahme-Permission {@code stonesit.bypass.onsit.<spielername>}
-     * (Groß-/Kleinschreibung egal, mehrfach stapelbar) für {@code riderName} besitzt.
-     */
     public static boolean hasOnSitExcludeFor(Player target, String riderName) {
         if (target == null || riderName == null || riderName.isBlank()) {
             return false;
@@ -1144,10 +1096,6 @@ public final class SitManager {
         return false;
     }
 
-    /**
-     * Prüft, ob {@code rider} durch {@code stonesit.bypass.onsit} daran gehindert wird,
-     * sich auf den Kopf von {@code target} zu setzen.
-     */
     public static boolean isOnSitBlockedBy(Player rider, Player target) {
         if (rider == null || target == null || rider.equals(target)) {
             return false;
@@ -1158,10 +1106,6 @@ public final class SitManager {
         return !hasOnSitExcludeFor(target, rider.getName());
     }
 
-    /**
-     * Prüft den angeklickten Spieler, den obersten Spieler im Stapel sowie alle Träger darunter
-     * auf {@code stonesit.bypass.onsit} und liefert den ersten blockierenden Spieler zurück.
-     */
     public Player getOnSitBlockingPlayer(Player rider, Player clickedTarget, Player highestPlayer) {
         if (rider == null) {
             return null;
@@ -1328,7 +1272,6 @@ public final class SitManager {
             return false;
         }
 
-        // Bestehende Sit-Zustände des Spielers vorher sauber abbauen
         Seat seat = getSeatByEntity(player);
         if (seat != null) {
             removeSeat(seat, StopReason.SWITCH);
@@ -1343,7 +1286,6 @@ public final class SitManager {
             stopPlayerSit(player, StopReason.SWITCH, false, true);
         }
 
-        // Ziel-Entity vor dem Draufsetzen von verwaisten Entities säubern
         cleanStalePassengerEntities(target); if (!PassengerUtil.canMount(player, target)) { return false; }
 
         List<UUID> playerSitEntityIds = createPlayerSitEntities(player, target);
@@ -1404,7 +1346,6 @@ public final class SitManager {
             return true;
         }
 
-        // KICK-SCHUTZ & TELEPORT-SCHUTZ: Geschützte Admins dürfen unter keinen Umständen gekickt werden
         if (stopReason == StopReason.KICKED || stopReason == StopReason.TELEPORT) {
             if (passengers != null) {
                 Player topPlayer = Bukkit.getPlayer(passengers.getKey());
@@ -1493,9 +1434,6 @@ public final class SitManager {
         return topToBottomStacks;
     }
 
-    /**
-     * Beendet sofort alle Sitz-, Pose- und Player-Sit-Zustände für den angegebenen Spieler.
-     */
     public void stopAllForPlayer(Player player, StopReason reason) {
         if (player == null) return;
         Seat seat = getSeatByEntity(player);
@@ -1508,10 +1446,6 @@ public final class SitManager {
         }
         stopPlayerSit(player, reason);
     }
-
-    // =========================================================================
-    //                               SPIN FEATURE
-    // =========================================================================
 
     public boolean isPlayerSpinning(LivingEntity entity) {
         if (!(entity instanceof Player player)) {

@@ -11,7 +11,7 @@ public final class GuiListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof Gui gui)) return;
+        if (!(e.getView().getTopInventory().getHolder(false) instanceof Gui gui)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player player)) return;
 
@@ -23,7 +23,7 @@ public final class GuiListener implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof Gui) {
+        if (e.getView().getTopInventory().getHolder(false) instanceof Gui) {
             e.setCancelled(true);
         }
     }

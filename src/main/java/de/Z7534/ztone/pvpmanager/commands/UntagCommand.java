@@ -18,7 +18,6 @@ public class UntagCommand extends AbstractCommand {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        // Check if command can be executed (not in combat or has bypass)
         if (!canExecuteCommand(sender)) {
             return true;
         }

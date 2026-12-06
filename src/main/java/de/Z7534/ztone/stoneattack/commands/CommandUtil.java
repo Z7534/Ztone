@@ -3,7 +3,6 @@ package de.Z7534.ztone.stoneattack.commands;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Kleine Helfer, die in mehreren Command-Klassen gebraucht werden. */
 public final class CommandUtil {
 
     private CommandUtil() {

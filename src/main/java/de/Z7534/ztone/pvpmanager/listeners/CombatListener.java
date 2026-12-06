@@ -126,7 +126,6 @@ public class CombatListener implements Listener {
     public boolean isPvpAllowedAtLocations(Player attacker, Player victim) {
         if (attacker == null || victim == null) return false;
         if (plugin.getOverrideManager().isOverriding(attacker.getUniqueId())) return true;
-        // Clankrieg ueberschreibt Claims NIEMALS - daher hier keine Kriegs-Ausnahme mehr.
 
         if (plugin.getPlugin().getConfigManager().isClaimsEnabled() && plugin.getPlugin().getClaims() != null) {
             var claimsPlugin = plugin.getPlugin().getClaims();
@@ -143,7 +142,6 @@ public class CombatListener implements Listener {
                 return true;
             }
 
-            // In Claims ist PvP komplett deaktiviert, AUSSER ein Admin hat den Claim mit /claimspvpoverride freigegeben
             boolean victimInProtectedClaim = victimClaim != null && (pvpClaimBypass == null || !pvpClaimBypass.isClaimBypassed(victimClaim.id()));
             boolean attackerInProtectedClaim = attackerClaim != null && (pvpClaimBypass == null || !pvpClaimBypass.isClaimBypassed(attackerClaim.id()));
 
@@ -157,10 +155,6 @@ public class CombatListener implements Listener {
         return true;
     }
 
-    /**
-     * Clankrieg erzwingt PvP zwischen Kriegsgegnern - aber NIE, wenn einer der beiden in einem Claim steht
-     * (egal welche Clan-Rechte oder Claim-Overrides aktiv sind).
-     */
     private boolean warForcesPvP(Player attacker, Player victim) {
         if (!plugin.getPlugin().areWarOpponentsWithPvP(attacker.getUniqueId(), victim.getUniqueId())) return false;
         return !plugin.getPlugin().isInAnyClaim(attacker.getLocation())
@@ -190,25 +184,20 @@ public class CombatListener implements Listener {
 
         Player attacker = resolveAttacker(event);
 
-        // PvP-Override: Darf jeden ueberall angreifen (setzt Cancelled zurueck und taggt)
         if (attacker != null && !attacker.equals(victim) && plugin.getOverrideManager().isOverriding(attacker.getUniqueId())) {
             event.setCancelled(false);
             applyTagAndMessages(attacker, victim);
             return;
         }
 
-        // Wurde das Event bereits durch Claim-Schutz, WorldGuard etc. abgebrochen -> KEIN COMBAT TAG!
         if (event.isCancelled()) {
             markPvpBlocked(attacker, victim);
             return;
         }
 
-        // TNT und Explosionsminenwagen-Schutz:
-        // Verhindert, dass Spieler mit PvP aus durch geschlagene TNTs/Speere/Knockback getoetet werden
         if (event.getDamager() instanceof TNTPrimed || event.getDamager() instanceof ExplosiveMinecart) {
             Player sourceOrHitter = resolveAttacker(event);
             if (sourceOrHitter != null && sourceOrHitter.equals(victim)) {
-                // Eigener TNT-Schaden bleibt wie im Standard-Survival erhalten
                 return;
             }
             if (!plugin.canPvP(victim) || (sourceOrHitter != null && !isPvpAllowedAtLocations(sourceOrHitter, victim))) {
@@ -246,14 +235,12 @@ public class CombatListener implements Listener {
             return;
         }
 
-        // Claims PvP-Pruefung: In Claims ist PvP komplett deaktiviert, ausser durch /claimspvpoverride freigegeben
         if (!isPvpAllowedAtLocations(attacker, victim)) {
             event.setCancelled(true);
             markPvpBlocked(attacker, victim);
-            return; // KEIN COMBAT TAG! KEIN COMBAT MODE!
+            return;
         }
 
-        // Respawn Protection Checks
         if (plugin.getRespawnProtectionManager().isProtected(victim.getUniqueId())) {
             event.setCancelled(true);
             long left = plugin.getRespawnProtectionManager().remainingSeconds(victim.getUniqueId());
@@ -272,7 +259,6 @@ public class CombatListener implements Listener {
             return;
         }
 
-        // Clankrieg: PvP ist zielgerichtet zwischen den Kriegsgegnern aktiv (nicht global gegen unbeteiligte Spieler)
         boolean atWar = warForcesPvP(attacker, victim);
         boolean attackerCanPvP = atWar || plugin.canPvP(attacker);
         boolean victimCanPvP = atWar || plugin.canPvP(victim);

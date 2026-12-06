@@ -17,17 +17,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Verwaltet das Tracking von Spielern, die das gesicherte Drachenei im Inventar tragen.
- * <p>
- * Aufgaben:
- * <ul>
- *     <li>Tiefes Durchsuchen von Hauptinventar, Rüstung, Offhand, Cursor, Shulker-Kisten und Bundles.</li>
- *     <li>Permanentes Glowing für Träger (für alle sichtbar).</li>
- *     <li>Verhinderung des Claim-Zutritts bzw. sofortige Evakuierung per {@link Ztone#evictFromClaimIfRestricted(Player)}.</li>
- *     <li>Periodischer 20-Tick Sicherheits-Scan für alle Online-Spieler.</li>
- * </ul>
- */
 public class DragonEggManager {
 
     private final Ztone plugin;
@@ -45,7 +34,6 @@ public class DragonEggManager {
     }
 
     public void start() {
-        // Periodischer Check alle 20 Ticks (1 Sekunde)
         this.scanTask = Bukkit.getScheduler().runTaskTimer(plugin, this::scanAllOnlinePlayers, 20L, 20L);
     }
 
@@ -70,13 +58,9 @@ public class DragonEggManager {
         }
     }
 
-    /**
-     * Prüft das gesamte Inventar eines Spielers auf das gesicherte Drachenei.
-     */
     public boolean checkHoldsEgg(Player player) {
         if (player == null || !player.isOnline()) return false;
 
-        // 1. Cursor prüfen (z.B. während Inventar offen ist)
         try {
             ItemStack cursor = player.getItemOnCursor();
             if (isOrContainsEgg(cursor)) {
@@ -93,7 +77,6 @@ public class DragonEggManager {
             }
         } catch (Throwable ignored) {}
 
-        // 2. Mainhand & Offhand
         try {
             ItemStack mainHand = player.getInventory().getItemInMainHand();
             if (isOrContainsEgg(mainHand)) {
@@ -108,7 +91,6 @@ public class DragonEggManager {
             }
         } catch (Throwable ignored) {}
 
-        // 3. Storage contents (Slots 0-35)
         try {
             ItemStack[] storage = player.getInventory().getStorageContents();
             if (storage != null) {
@@ -120,7 +102,6 @@ public class DragonEggManager {
             }
         } catch (Throwable ignored) {}
 
-        // 4. Alle Inventar-Slots inkl. Rüstung & Extra
         try {
             for (ItemStack item : player.getInventory().getContents()) {
                 if (isOrContainsEgg(item)) {
@@ -135,12 +116,10 @@ public class DragonEggManager {
     private boolean isOrContainsEgg(ItemStack item) {
         if (item == null || item.getType() == Material.AIR) return false;
 
-        // Direkt das Drachenei?
         if (config.isSecuredEgg(item)) {
             return true;
         }
 
-        // Shulker-Box im Inventar?
         if (item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox box) {
             for (ItemStack content : box.getInventory().getContents()) {
                 if (config.isSecuredEgg(content)) {
@@ -149,7 +128,6 @@ public class DragonEggManager {
             }
         }
 
-        // Bundle (Bündel) im Inventar?
         if (item.getItemMeta() instanceof BundleMeta bundleMeta) {
             for (ItemStack content : bundleMeta.getItems()) {
                 if (config.isSecuredEgg(content)) {
@@ -161,9 +139,6 @@ public class DragonEggManager {
         return false;
     }
 
-    /**
-     * Aktualisiert den Status eines Spielers und führt Glowing / Claim-Evakuierung aus.
-     */
     public void updatePlayer(Player player) {
         if (player == null || !player.isOnline()) return;
 
@@ -179,7 +154,6 @@ public class DragonEggManager {
 
             boolean bypassed = bypassManager.isActive(player);
 
-            // Glowing setzen, falls kein Bypass aktiv
             if (!bypassed) {
                 if (!player.isGlowing()) {
                     player.setGlowing(true);
@@ -190,7 +164,6 @@ public class DragonEggManager {
                 }
             }
 
-            // Claim-Betretung prüfen: Darf er mit dem Ei in Claims stehen?
             if (!bypassed && !config.isAllowClaimEntry()) {
                 if (plugin.isInAnyClaim(player.getLocation())) {
                     plugin.evictFromClaimIfRestricted(player);
@@ -203,7 +176,6 @@ public class DragonEggManager {
                 lastClaimWarning.remove(uuid);
                 player.sendMessage(config.getMessage("egg-lost"));
 
-                // Glowing zurücksetzen, falls nicht durch anderes Modul (z.B. Combat Tag / Clan Glow) aktiv
                 if (!isOtherGlowActive(player)) {
                     player.setGlowing(false);
                 }
@@ -238,18 +210,12 @@ public class DragonEggManager {
         return player != null && eggHolders.contains(player.getUniqueId());
     }
 
-    /**
-     * Ob für diesen Spieler das DragonEgg-Glowing aktiv ist (berücksichtigt Bypass).
-     */
     public boolean isGlowing(Player player) {
         if (player == null) return false;
         if (!eggHolders.contains(player.getUniqueId())) return false;
         return !bypassManager.isActive(player);
     }
 
-    /**
-     * Ob mindestens ein Spieler aktuell durch das Drachenei leuchtet.
-     */
     public boolean hasAnyGlowing() {
         for (UUID uuid : eggHolders) {
             Player p = Bukkit.getPlayer(uuid);
@@ -260,9 +226,6 @@ public class DragonEggManager {
         return false;
     }
 
-    /**
-     * Ob das Drachenei für diesen Spieler PvP permanent forciert.
-     */
     public boolean isPvpForced(Player player) {
         if (player == null) return false;
         if (!config.isPermanentPvp()) return false;
@@ -270,9 +233,6 @@ public class DragonEggManager {
         return !bypassManager.isActive(player);
     }
 
-    /**
-     * Ob das Drachenei dem Spieler das Betreten/Verweilen auf Claims verbietet.
-     */
     public boolean isClaimBlocked(Player player) {
         if (player == null) return false;
         if (config.isAllowClaimEntry()) return false;

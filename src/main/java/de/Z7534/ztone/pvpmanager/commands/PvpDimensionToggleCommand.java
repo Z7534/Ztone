@@ -21,7 +21,6 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        // Check if command can be executed (not in combat or has bypass)
         if (!canExecuteCommand(sender)) {
             return true;
         }
@@ -36,7 +35,6 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
             return true;
         }
 
-        // Handle wildcard "*" for all dimensions
         boolean applyToAllDimensions = args[0].equalsIgnoreCase("*");
         String dimensionInput = applyToAllDimensions ? "" : args[0];
         String stateInput = args[1].toLowerCase();
@@ -56,7 +54,6 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
         }
 
         if (applyToAllDimensions) {
-            // Apply to ALL dimensions and loaded worlds
             plugin.getOverrideManager().setAllDimensionsDefault(enabled, force);
 
             String stateText = enabled ? plugin.getLocaleManager().raw("Enabled") : plugin.getLocaleManager().raw("Disabled");

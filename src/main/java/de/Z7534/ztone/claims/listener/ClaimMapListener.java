@@ -73,7 +73,6 @@ public final class ClaimMapListener implements Listener {
     public void onDeath(PlayerDeathEvent e) {
         Player player = e.getEntity();
         if (mapManager.hasSavedOffHand(player.getUniqueId()) || mapManager.isClaimMap(player.getInventory().getItemInOffHand())) {
-            // Claim-Karte niemals droppen
             e.getDrops().removeIf(mapManager::isClaimMap);
 
             ItemStack saved = mapManager.removeSavedOffHand(player.getUniqueId());

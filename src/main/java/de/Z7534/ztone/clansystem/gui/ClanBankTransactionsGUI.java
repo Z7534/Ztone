@@ -140,7 +140,6 @@ public class ClanBankTransactionsGUI extends AbstractGUI {
         boolean canDeposit = member != null && (clan.isLeader(player.getUniqueId()) || member.hasPermission(Permission.BANK_DEPOSIT));
         boolean canWithdraw = member != null && (clan.isLeader(player.getUniqueId()) || member.hasPermission(Permission.BANK_WITHDRAW));
 
-        // Deposit button
         setItem(47, new ItemBuilder(Material.EMERALD)
                 .name("&a&l✦ Geld Einzahlen")
                 .lore(
@@ -198,10 +197,8 @@ public class ClanBankTransactionsGUI extends AbstractGUI {
             });
         });
 
-        // Back button
         addBackButton(49, () -> new ClanMainGUI(plugin, player, clan).open());
 
-        // Withdraw button
         setItem(51, new ItemBuilder(Material.REDSTONE)
                 .name("&c&l✦ Geld Auszahlen")
                 .lore(

@@ -2,11 +2,6 @@ package de.Z7534.ztone.stoneattack.modules.leaderboard.hologram;
 
 import de.Z7534.ztone.stoneattack.modules.leaderboard.LeaderboardType;
 
-/**
- * Ordnet einer (unsichtbaren) Interaction-Entity eine Aktion zu. Die
- * Interaction-Entities eines Boards sind fuer alle Spieler dieselben
- * (geteilt) - wer geklickt hat, ergibt sich erst aus dem Klick-Event.
- */
 public class ClickBinding {
 
     public enum Action {

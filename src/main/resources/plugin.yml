@@ -1,5 +1,5 @@
 name: Ztone
-version: '1.1.16'
+version: '1.1.17'
 main: de.Z7534.ztone.Ztone
 api-version: '26.2'
 authors: [Z7534]
@@ -52,7 +52,6 @@ commands:
     description: Schaltet das Standard-PvP fÃ¼r eine Dimension an/aus
     usage: /pvpdimensiontoggle <dimension> <on|off> [--force]
 
-  # Claims Commands
   claim:
     description: Ã–ffnet das Claim-HauptmenÃ¼ oder verwaltet Claim-Zahlungen und Bans
     usage: /claim [pay <spieler> <anzahl> | ban <spieler|*> [hier|alle|<claim>] | unban <spieler|*> [hier|alle|<claim>]]
@@ -74,13 +73,7 @@ commands:
     usage: /claimnametags [off|on|toggle|list|<spieler> <claimnr> [off|on]]
     aliases: [claimnametag, claimsnametags, claimsnametag]
     permission: claims.admin.nametags
-  claimnametags:
-    description: Schaltet Spieler-Nametags auf einem Claim als Admin an/aus
-    usage: /claimnametags [off|on|toggle|list|<spieler> <claimnr> [off|on]]
-    aliases: [claimnametag, claimsnametags, claimsnametag]
-    permission: claims.admin.nametags
 
-  # Stoneattack Commands
   stoneattack:
     description: Zentraler Command des Stoneattack-Plugins (Reload etc.)
     usage: /stoneattack reload
@@ -100,42 +93,35 @@ commands:
     usage: /leaderboard <place|move|height|remove|removeplayer|addplayer|excluded|list|tp|reload|reset>
     permission: leaderboard.admin
 
-  # Stonelog Commands
   stonelog:
     description: Stonelog Hauptbefehl
     usage: /stonelog reload
     permission: stonelog.admin
 
-  # MapControl Commands
   mapcontrol:
     description: MapControl Admin-Befehl
     permission: mapcontrol.admin
     usage: /mapcontrol <reload|info|send>
 
-  # StoneVoice Commands
   adminjoinvoice:
     description: Einer Voicechat-Gruppe als Admin ohne Passwort beitreten
     permission: adminjoinvoice.use
     usage: /adminjoinvoice <player|voicegroupname|leave> [muted] [hidden] [FullMuted]
 
-  # PlayRewards Commands
   playrewards:
     description: Ã–ffnet das Playtime- und BelohnungsmenÃ¼
     permission: playrewards.use
     aliases: [pr, playreward]
 
-  # DeathChest Commands
   deathchest:
     description: Verwaltet die Todeskisten und den Lock-Bypass
     usage: /deathchest <bypass|world|dimension|clear|reload> ...
 
-  # ClearLag Commands
   clearlag:
     description: Entfernt herumliegende Items auf dem Boden
     usage: /clearlag <clear|time|reload>
     permission: clearlag.admin
 
-  # StoneSit Commands
   sit:
     description: Setzt dich auf den aktuellen Block
     usage: /sit
@@ -158,13 +144,11 @@ commands:
     aliases: [gsitreload, gsitrl, stonesitrl]
     permission: stonesit.reload
 
-  # DragonEgg Commands
   dragonegg:
     description: Verwaltet das DragonEgg-Modul (Bypass, Give, Reload)
     usage: /dragonegg <bypass|give|reload> [on|off] [spieler]
 
 permissions:
-  # Clansystem Permissions
   clansystem.use:
     description: Grundzugriff auf alle /clan-Befehle
     default: true
@@ -275,7 +259,6 @@ permissions:
         description: Umgeht alle EinschrÃ¤nkungen
         default: op
 
-  # PvPManager Permissions
   pvpmanager.*:
     description: Zugriff auf alle PvPManager-Features
     default: op
@@ -412,7 +395,6 @@ permissions:
     description: Kann das PvP-Force in Dimensionen umgehen (um /pvp zu nutzen trotz Force)
     default: op
 
-  # Claims Permissions
   claims.use:
     description: Erlaubt die Nutzung von /claim
     default: true
@@ -437,7 +419,6 @@ permissions:
       claims.admin.bypass.other: true
       claims.admin.bypass.sit: true
       claims.admin.pvpbypass: true
-      claims.admin.nametags: true
       claims.admin.nametags: true
       claims.admin.reload: true
   claims.admin.addclaims:
@@ -485,14 +466,7 @@ permissions:
   claims.admin.nametags.bypass:
     description: Eigener Nametag bleibt auch auf Claims mit deaktivierten Nametags sichtbar
     default: false
-  claims.admin.nametags:
-    description: Erlaubt /claimnametags und /staffclaim nametags (Spieler-Nametags auf einem Claim deaktivieren/aktivieren)
-    default: op
-  claims.admin.nametags.bypass:
-    description: Eigener Nametag bleibt auch auf Claims mit deaktivierten Nametags sichtbar
-    default: false
 
-  # Stoneattack Permissions
   stoneattack.admin:
     description: Erlaubt das Neuladen aller Konfigurationen/Module
     default: op
@@ -518,12 +492,10 @@ permissions:
     description: Erlaubt die Verwaltung der Leaderboard-Hologramme
     default: op
 
-  # Stonelog Permissions
   stonelog.admin:
     description: Zugriff auf Stonelog-Admin-Befehle
     default: op
 
-  # MapControl Permissions
   mapcontrol.admin:
     description: Erlaubt die Nutzung von /mapcontrol-Befehlen
     default: op
@@ -531,12 +503,10 @@ permissions:
     description: Umgeht alle Minimap-, HÃ¶hlen- und Radar-EinschrÃ¤nkungen
     default: false
 
-  # StoneVoice Permissions
   adminjoinvoice.use:
     description: Erlaubt das Beitreten von Voicechat-Gruppen als Admin
     default: op
 
-  # PlayRewards Permissions
   playrewards.use:
     description: Ã–ffnet das BelohnungsmenÃ¼
     default: true
@@ -547,7 +517,6 @@ permissions:
     description: GewÃ¤hrt einen Streak-Schutzpunkt (Reset jeden Montag um 0:00 Uhr)
     default: op
 
-  # DeathChest Permissions
   deathchest.admin:
     description: Erlaubt Zugriff auf alle /deathchest Admin-Befehle
     default: op
@@ -560,19 +529,14 @@ permissions:
   deathchest.bypass.other:
     description: Erlaubt /deathchest bypass <on|off> <spieler> fÃ¼r andere Spieler
     default: op
-  claims.admin.bypass.sit:
-    description: Erlaubt das Sitzen/Liegen auf fremden Claims ohne Claim-Rechte (ausgenommen wenn auf dem Claim gebannt)
-    default: op
   deathchest.bypass.join:
     description: "Aktiviert /deathchest bypass automatisch beim Betreten des Servers (Standard: aus)"
     default: false
 
-  # ClearLag Permissions
   clearlag.admin:
     description: Erlaubt Zugriff auf alle /clearlag Admin-Befehle
     default: op
 
-  # StoneSit Permissions
   stonesit.*:
     description: Voller Zugriff auf alle StoneSit-Funktionen
     default: op
@@ -681,7 +645,6 @@ permissions:
     description: Erlaubt das Neuladen der StoneSit-Konfiguration (/stonesitreload)
     default: op
 
-  # DragonEgg Permissions
   dragonegg.admin:
     description: Erlaubt Zugriff auf alle /dragonegg Admin-Befehle
     default: op
@@ -694,14 +657,10 @@ permissions:
   dragonegg.bypass.other:
     description: Erlaubt /dragonegg bypass <on|off> <spieler> fÃ¼r andere Spieler
     default: op
-  claims.admin.bypass.sit:
-    description: Erlaubt das Sitzen/Liegen auf fremden Claims ohne Claim-Rechte (ausgenommen wenn auf dem Claim gebannt)
-    default: op
   dragonegg.bypass.join:
     description: "Aktiviert /dragonegg bypass automatisch beim Betreten des Servers (Standard: aus)"
     default: false
 
-  # Ztone Permissions
   ztone.admin:
     description: Erlaubt das Neuladen aller Ztone-Konfigurationen (/ztone reload)
     default: op

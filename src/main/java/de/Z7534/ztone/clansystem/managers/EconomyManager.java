@@ -94,21 +94,6 @@ public class EconomyManager {
         return format.format(amount) + " $";
     }
 
-    /**
-     * Parst Betrags-Eingaben inklusive gängiger Economy-Suffixe (k, m, b, t)
-     * sowie Komma- und Punkt-Dezimalstellen.
-     *
-     * Beispiele:
-     * - "10k"   -> 10.000,0
-     * - "1.5m"  -> 1.500.000,0
-     * - "1,5m"  -> 1.500.000,0
-     * - "2b"    -> 2.000.000.000,0
-     * - "1t"    -> 1.000.000.000.000,0
-     * - "50000" -> 50.000,0
-     *
-     * @param input Der eingegebene String
-     * @return Der geparste Betrag oder null bei ungültiger Eingabe
-     */
     public static Double parseAmount(String input) {
         if (input == null) return null;
         String trimmed = input.trim().replace(" ", "").replace("$", "");

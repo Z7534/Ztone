@@ -20,9 +20,7 @@ public class GlowManager {
     private GlowPacketHook packetHook;
     private BukkitTask enforceTask;
 
-    // Schneller thread-sicherer Lookup: entityId -> Player (verhindert asynchrone World-Lookups auf Netty-Threads)
     private final Map<Integer, Player> entityIdToPlayer = new ConcurrentHashMap<>();
-    // Trackt Spieler, die aktiv durch das Clan-System zum Leuchten gebracht wurden
     private final Set<UUID> clanGlowingPlayers = ConcurrentHashMap.newKeySet();
 
     public GlowManager(Ztone plugin) {
@@ -45,12 +43,10 @@ public class GlowManager {
         }
         this.packetFilteringAvailable = hookRegistered;
 
-        // Initiale Online-Spieler registrieren
         for (Player player : Bukkit.getOnlinePlayers()) {
             entityIdToPlayer.put(player.getEntityId(), player);
         }
 
-        // Periodischer Check alle 5 Sekunden (100 Ticks)
         this.enforceTask = Bukkit.getScheduler().runTaskTimer(plugin, this::enforceAll, 100L, 100L);
     }
 
@@ -73,7 +69,6 @@ public class GlowManager {
             packetHook.unregister();
             packetHook = null;
         }
-        // Clan-Glow sauber zuruecksetzen, sofern nicht extern aktiv
         for (UUID uuid : clanGlowingPlayers) {
             Player player = Bukkit.getPlayer(uuid);
             if (player != null && player.isOnline() && !isExternalGlowActive(player)) {
@@ -89,7 +84,6 @@ public class GlowManager {
         if (player != null && player.isOnline() && player.getEntityId() == entityId) {
             return player;
         }
-        // Fallback: Online-Spieler durchsuchen und Cache aktualisieren
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.getEntityId() == entityId) {
                 entityIdToPlayer.put(entityId, p);
@@ -162,7 +156,6 @@ public class GlowManager {
             }
         } else {
             clanGlowingPlayers.remove(player.getUniqueId());
-            // Nur ausschalten, wenn kein anderes System (Combat Tag oder Potion) Leuchten verlangt
             if (!isExternalGlowActive(player)) {
                 if (player.isGlowing()) {
                     player.setGlowing(false);

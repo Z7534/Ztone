@@ -22,22 +22,17 @@ public class PlayerConnectionListener implements Listener {
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
 
-        // Daten asynchron laden
         plugin.getDatabaseManager().loadPlayerDataAsync(player.getUniqueId()).thenAccept(data -> {
             Bukkit.getScheduler().runTask(plugin.getPlugin(), () -> {
                 if (!player.isOnline()) return;
 
-                // Session initialisieren
                 data.resetSessionStartTime();
                 data.setLastActiveTime(System.currentTimeMillis());
 
-                // Streak überprüfen
                 plugin.getStreakService().handlePlayerLogin(player);
 
-                // Spielzeit abfragen / Cache aufwärmen
                 plugin.getPlaytimeService().getActivePlaytimeSeconds(player.getUniqueId());
 
-                // Join-Reminder nach konfigurierter Verzögerung senden
                 scheduleJoinReminder(player);
             });
         });
@@ -49,13 +44,11 @@ public class PlayerConnectionListener implements Listener {
         PlayerData data = plugin.getDatabaseManager().getCachedData(player.getUniqueId());
 
         if (data != null) {
-            // Netto-Session-Zeit zur lokalen und täglichen Spielzeit addieren
             long sessionSec = (System.currentTimeMillis() - data.getSessionStartTime()) / 1000L;
             long activeSec = Math.max(0, sessionSec - data.getTotalAfkSecondsInSession());
             data.addLocalPlaytimeSeconds(activeSec);
             data.addDailyPlaytimeSeconds(activeSec);
 
-            // Asynchron in SQLite sichern
             plugin.getDatabaseManager().savePlayerDataAsync(data);
         }
     }

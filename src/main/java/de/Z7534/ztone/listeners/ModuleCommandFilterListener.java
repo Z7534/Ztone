@@ -36,14 +36,12 @@ public class ModuleCommandFilterListener implements Listener {
 
         String pluginPrefix = plugin.getName().toLowerCase(Locale.ROOT) + ":";
 
-        // 2. Clan-System Module
         if (!cfg.isClansystemEnabled()) {
             registerDisabled(new String[]{
                     "clan", "clanadmin"
             }, de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&b&lᴄʟᴀɴꜱʏꜱᴛᴇᴍ &8>> &cDas Clan-System ist auf diesem Server deaktiviert."), pluginPrefix);
         }
 
-        // 3. PvPManager Module
         if (!cfg.isPvpmanagerEnabled()) {
             registerDisabled(new String[]{
                     "pvpmanager", "pmr", "pvpm", "pm", "pvp", "togglepvp", "pvptoggle", "pvpoverride", "pvpo",
@@ -52,63 +50,54 @@ public class ModuleCommandFilterListener implements Listener {
             }, "§cDas PvPManager-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 4. Claims Module
         if (!cfg.isClaimsEnabled()) {
             registerDisabled(new String[]{
                     "claim", "staffclaim"
             }, "§cDas Claims-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 5. StoneAttack Module
         if (!cfg.isStoneattackEnabled()) {
             registerDisabled(new String[]{
                     "stoneattack", "playerlimit", "plimit", "performance", "tps", "leaderboard"
             }, "§cDas StoneAttack-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 6. Stonelog Module
         if (!cfg.isStonelogEnabled()) {
             registerDisabled(new String[]{
                     "stonelog"
             }, "§cDas Stonelog-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 7. MapControl Module
         if (!cfg.isMapcontrolEnabled()) {
             registerDisabled(new String[]{
                     "mapcontrol"
             }, "§cDas MapControl-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 8. StoneVoice Module
         if (!cfg.isStonevoiceEnabled()) {
             registerDisabled(new String[]{
                     "adminjoinvoice"
             }, "§cDas StoneVoice-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 9. PlayRewards Module
         if (!cfg.isPlayrewardsEnabled()) {
             registerDisabled(new String[]{
                     "playrewards", "pr", "playreward"
             }, "§cDas PlayRewards-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 10. Deathchest Module
         if (!cfg.isDeathchestEnabled()) {
             registerDisabled(new String[]{
                     "deathchest"
             }, "§cDas Deathchest-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 11. ClearLag Module
         if (!cfg.isClearlagEnabled()) {
             registerDisabled(new String[]{
                     "clearlag"
             }, "§cDas ClearLag-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 12. StoneSit Module
         if (!cfg.isStonesitEnabled()) {
             registerDisabled(new String[]{
                     "sit", "gsit", "stonesit",
@@ -119,17 +108,14 @@ public class ModuleCommandFilterListener implements Listener {
             }, "§cDas StoneSit-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // 13. DragonEgg Module
         if (!cfg.isDragoneggEnabled()) {
             registerDisabled(new String[]{
                     "dragonegg"
             }, "§cDas DragonEgg-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
-        // Unregister disabled commands from Bukkit's CommandMap so Brigadier doesn't register them
         unregisterFromCommandMap();
 
-        // Update command suggestions for all connected players
         for (Player online : Bukkit.getOnlinePlayers()) {
             try {
                 online.updateCommands();
@@ -169,9 +155,6 @@ public class ModuleCommandFilterListener implements Listener {
         }
     }
 
-    /**
-     * Prevents disabled module commands from ever appearing in client-side chat tab suggestions.
-     */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onCommandSend(PlayerCommandSendEvent event) {
         if (!disabledCommands.isEmpty()) {
@@ -179,9 +162,6 @@ public class ModuleCommandFilterListener implements Listener {
         }
     }
 
-    /**
-     * Blocks execution if a player types a disabled module command manually.
-     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
         String msg = event.getMessage();

@@ -39,7 +39,6 @@ public class CombatLogPunishmentManager {
             player.setMetadata("combatlog_attacker", new FixedMetadataValue(plugin.getPlugin(), opponentId.toString()));
         }
 
-        // Run punishment commands (e.g. broadcast warning)
         for (String command : plugin.getConfigManager().config().getStringList("Combat Log Punishments.Commands On Combat Log")) {
             String parsed = command.replace("{player}", player.getName());
             Bukkit.getScheduler().runTask(plugin.getPlugin(), () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), parsed));
@@ -50,20 +49,16 @@ public class CombatLogPunishmentManager {
         boolean dropExperience = plugin.getConfigManager().config().getBoolean("Combat Log Punishments.Kill on Logout.Player Drops.Experience", true);
         boolean dropArmor = plugin.getConfigManager().config().getBoolean("Combat Log Punishments.Kill on Logout.Player Drops.Armor", true);
 
-        // Handle lightning strikes for combat log punishment
         boolean lightningEnabled = plugin.getConfigManager().config().getBoolean("Combat Log Punishments.Lightning Strike.Enabled", true);
         int lightningCount = plugin.getConfigManager().config().getInt("Combat Log Punishments.Lightning Strike.Count", 10);
-        // Note: Lightning color in Minecraft is always white, but we keep the config for future compatibility
         String lightningColor = plugin.getConfigManager().config().getString("Combat Log Punishments.Lightning Strike.Color", "WHITE");
 
         if (lightningEnabled) {
             Location location = player.getLocation();
             if (location.getWorld() != null) {
-                // Spawn multiple lightning bolts
                 for (int i = 0; i < lightningCount; i++) {
-                    // Small random offset to prevent all lightning from stacking exactly
-                    double offsetX = (Math.random() - 0.5) * 2.0; // -1 to 1
-                    double offsetZ = (Math.random() - 0.5) * 2.0; // -1 to 1
+                    double offsetX = (Math.random() - 0.5) * 2.0;
+                    double offsetZ = (Math.random() - 0.5) * 2.0;
                     Location strikeLocation = location.clone().add(offsetX, 0, offsetZ);
                     location.getWorld().strikeLightningEffect(strikeLocation);
                 }
@@ -75,7 +70,6 @@ public class CombatLogPunishmentManager {
                 || plugin.getPlugin().getDeathchest().isEnabledInWorld(player.getWorld()));
         if (killEnabled) {
             if (!deathchestActive) {
-                // Drop items based on config
                 Location location = player.getLocation();
                 if (location.getWorld() != null) {
                     if (dropInventory) {
@@ -93,7 +87,7 @@ public class CombatLogPunishmentManager {
                         }
                     }
                     ItemStack offHand = player.getInventory().getItemInOffHand();
-                    if (offHand != null && !offHand.getType().isAir() && dropInventory) { // offhand considered part of inventory drop
+                    if (offHand != null && !offHand.getType().isAir() && dropInventory) {
                         location.getWorld().dropItemNaturally(location, offHand);
                     }
 
@@ -111,7 +105,7 @@ public class CombatLogPunishmentManager {
                 player.setLevel(0);
                 player.setTotalExperience(0);
             }
-            player.setHealth(0.0); // This will trigger death event
+            player.setHealth(0.0);
         }
     }
 }

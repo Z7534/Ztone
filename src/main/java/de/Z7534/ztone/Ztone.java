@@ -43,7 +43,6 @@ public class Ztone extends JavaPlugin {
 
     private static Ztone instance;
 
-    // Clan-System Manager
     private ConfigManager configManager;
     private MessageManager messageManager;
     private DatabaseManager databaseManager;
@@ -57,10 +56,8 @@ public class Ztone extends JavaPlugin {
     private EconomyManager economyManager;
     private ClanTaxManager taxManager;
 
-    // Backup Manager
     private DatabaseBackupManager databaseBackupManager;
 
-    // Module / Unterplugins
     private Pvpmanager pvpManager;
     private Claims claims;
     private Stoneattack stoneattack;
@@ -73,7 +70,6 @@ public class Ztone extends JavaPlugin {
     private StoneSitModule stoneSit;
     private DragonEggModule dragonEgg;
 
-    // Command Filter für deaktivierte Module
     private ModuleCommandFilterListener moduleCommandFilterListener;
 
     private boolean initialized = false;
@@ -120,18 +116,15 @@ public class Ztone extends JavaPlugin {
 
         saveDefaultConfig();
 
-        // Alte messages.yml Dateien löschen und durch die neuen ersetzen
         refreshMessageFiles();
 
         this.configManager = new ConfigManager(this);
 
-        // Zentrale Datenbank für alle Module direkt zu Beginn verbinden
         this.databaseManager = new DatabaseManager(this);
         if (!databaseManager.connect()) {
             getLogger().severe("Konnte keine Verbindung zur zentralen Datenbank herstellen!");
         }
 
-        // Automatisches Datenbank-Backup initialisieren und starten (alle 5 Minuten)
         this.databaseBackupManager = new DatabaseBackupManager(this);
         this.databaseBackupManager.start();
 
@@ -165,8 +158,6 @@ public class Ztone extends JavaPlugin {
         getLogger().info("  - DragonEgg:   " + (dragoneggEnabled ? "§aAktiviert" : "§cDeaktiviert"));
         getLogger().info("----------------------------------------");
 
-
-        // 1. Clan-System Modul initialisieren
         if (clansystemEnabled) {
             try {
                 if (databaseManager == null || databaseManager.getDataSource() == null) {
@@ -237,7 +228,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 2. PvPManager Modul initialisieren
         if (pvpmanagerEnabled) {
             try {
                 this.pvpManager = new Pvpmanager(this);
@@ -248,7 +238,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 3. Claims Modul initialisieren
         if (claimsEnabled) {
             try {
                 this.claims = new Claims(this);
@@ -259,7 +248,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 4. StoneAttack Modul initialisieren
         if (stoneattackEnabled) {
             try {
                 this.stoneattack = new Stoneattack(this);
@@ -270,7 +258,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 5. Stonelog Modul initialisieren
         if (stonelogEnabled) {
             try {
                 this.stonelog = new Stonelog(this);
@@ -281,8 +268,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-
-        // 7. MapControl Modul initialisieren
         if (mapcontrolEnabled) {
             try {
                 this.mapControl = new MapControl(this);
@@ -293,7 +278,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 8. StoneVoice Modul initialisieren
         if (stonevoiceEnabled) {
             if (!Bukkit.getPluginManager().isPluginEnabled("voicechat")) {
                 getLogger().severe("StoneVoice-Modul wird übersprungen (benötigte Abhängigkeit fehlt: SimpleVoiceChat)!");
@@ -309,7 +293,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 9. PlayRewards Modul initialisieren
         if (playrewardsEnabled) {
             try {
                 this.playReward = new PlayReward(this);
@@ -320,7 +303,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 10. Deathchest Modul initialisieren
         if (deathchestEnabled) {
             try {
                 this.deathchest = new Deathchest(this);
@@ -331,7 +313,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 11. ClearLag Modul initialisieren
         if (clearlagEnabled) {
             try {
                 this.clearLag = new ClearLagModule(this);
@@ -342,7 +323,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 12. StoneSit Modul initialisieren
         if (stonesitEnabled) {
             try {
                 this.stoneSit = new StoneSitModule(this);
@@ -353,7 +333,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // 13. DragonEgg Modul initialisieren
         if (dragoneggEnabled) {
             try {
                 this.dragonEgg = new DragonEggModule(this);
@@ -364,7 +343,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        // Hauptbefehl /ztone registrieren
         PluginCommand ztoneCmd = getCommand("ztone");
         if (ztoneCmd != null) {
             ZtoneCommand ztoneExecutor = new ZtoneCommand(this);
@@ -372,7 +350,6 @@ public class Ztone extends JavaPlugin {
             ztoneCmd.setTabCompleter(ztoneExecutor);
         }
 
-        // Command-Filter registrieren, damit Befehle deaktivierter Module niemals als Vorschlag im Chat erscheinen
         this.moduleCommandFilterListener = new ModuleCommandFilterListener(this);
         Bukkit.getPluginManager().registerEvents(this.moduleCommandFilterListener, this);
 
@@ -488,7 +465,6 @@ public class Ztone extends JavaPlugin {
                 getLogger().warning("Fehler beim Deaktivieren von Stonelog: " + t.getMessage());
             }
         }
-
 
         if (pvpManager != null && configManager != null && configManager.isPvpmanagerEnabled()) {
             try {
@@ -674,10 +650,6 @@ public class Ztone extends JavaPlugin {
         return false;
     }
 
-    // ==========================================
-    // Externe API-Methoden für abhängige Plugins
-    // ==========================================
-
     public boolean isDimensionPvPEnabled(String dimension) {
         if (pvpManager != null && configManager != null && configManager.isPvpmanagerEnabled()) {
             return pvpManager.isDimensionPvPEnabled(dimension);
@@ -856,7 +828,6 @@ public class Ztone extends JavaPlugin {
         return stonelog;
     }
 
-
     public MapControl getMapControl() {
         return mapControl;
     }
@@ -910,10 +881,6 @@ public class Ztone extends JavaPlugin {
         return claims.getClaimManager().getClaimAt(loc) != null;
     }
 
-    /**
-     * Befördert einen Spieler sofort per SafeSpotFinder aus einem Claim hinaus,
-     * falls er darin steht und durch Bann, Combat Tag oder Drachenei nicht darin sein darf.
-     */
     public void evictFromClaimIfRestricted(Player player) {
         if (player == null || !player.isOnline()) return;
         if (claims != null && claims.getClaimManager() != null && claims.getBanEnforcer() != null) {
@@ -938,12 +905,7 @@ public class Ztone extends JavaPlugin {
         }
     }
 
-    /**
-     * Löscht beim Serverstart alte messages.yml Dateien auf dem Datenträger und
-     * stellt sicher, dass die aktuellen Nachrichten aus der JAR frisch bereitgestellt werden.
-     */
     private void refreshMessageFiles() {
-        // 1. Clansystem messages.yml
         resetMessageResource("clansystem/messages.yml", "clansystem/messages.yml");
         File legacyClanMessages = new File(getDataFolder(), "messages.yml");
         if (legacyClanMessages.exists() && !legacyClanMessages.isDirectory()) {
@@ -952,13 +914,10 @@ public class Ztone extends JavaPlugin {
             } catch (Exception ignored) {}
         }
 
-        // 2. Claims messages.yml
         resetMessageResource("claims/messages.yml", "claims/messages.yml");
 
-        // 3. StoneAttack messages.yml
         resetMessageResource("stoneattack/messages.yml", "stoneattack/messages.yml");
 
-        // 4. PvPManager Locale messages
         resetMessageResource("pvpmanager/locale/messages_de.properties", "pvpmanager/locale/messages_de.properties");
     }
 

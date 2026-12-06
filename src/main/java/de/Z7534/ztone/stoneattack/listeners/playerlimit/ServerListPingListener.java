@@ -6,12 +6,6 @@ import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-/**
- * Passt die im Multiplayer-Serverbrowser angezeigte Maximalzahl an
- * Spielern an das aktuell gesetzte Limit an (rein kosmetisch, hat
- * keinen Einfluss auf die tatsaechliche Durchsetzung, die passiert
- * ausschliesslich im PlayerLoginEvent).
- */
 public class ServerListPingListener implements Listener {
 
     private final Stoneattack plugin;

@@ -78,7 +78,6 @@ public class SQLiteStorage {
             boolean oldExists = false;
             boolean newExists = false;
             try (ResultSet rs = meta.getColumns(null, null, null, null)) {
-                // Check tables
             }
             try (ResultSet rs = meta.getTables(null, null, null, new String[]{"TABLE"})) {
                 while (rs.next()) {
@@ -197,6 +196,5 @@ public class SQLiteStorage {
     }
 
     public synchronized void close() {
-        // DataSource wird zentral in Ztone verwaltet
     }
 }

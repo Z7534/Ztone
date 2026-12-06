@@ -20,7 +20,6 @@ public final class VanishUtil {
     public static boolean isVanished(Player player) {
         if (player == null) return false;
 
-        // 1. Metadata checks (Standard, Essentials, SuperVanish, PremiumVanish, StoneSMPCore)
         try {
             if (player.hasMetadata("vanished")) {
                 for (MetadataValue val : player.getMetadata("vanished")) {
@@ -34,7 +33,6 @@ public final class VanishUtil {
             }
         } catch (Throwable ignored) {}
 
-        // 2. StoneSMPCore VanishManager via Reflection (de.stoneuniverse.stonesmpcore.managers.VanishManager)
         try {
             Class<?> vmClass = Class.forName("de.stoneuniverse.stonesmpcore.managers.VanishManager");
             Method m = vmClass.getMethod("isVanished", Player.class);
@@ -44,7 +42,6 @@ public final class VanishUtil {
             }
         } catch (Throwable ignored) {}
 
-        // 3. Alternative StoneSMPCore VanishManager via Reflection
         try {
             Class<?> vmClass = Class.forName("de.Z7534.stonesmp.core.vanish.VanishManager");
             Method m = vmClass.getMethod("isVanished", Player.class);
@@ -54,7 +51,6 @@ public final class VanishUtil {
             }
         } catch (Throwable ignored) {}
 
-        // 4. Alternative StoneAttack VanishManager via Reflection
         try {
             Class<?> vmClass = Class.forName("de.Z7534.stoneattack.vanish.VanishManager");
             Method m = vmClass.getMethod("isVanished", Player.class);

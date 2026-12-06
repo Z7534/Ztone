@@ -16,9 +16,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Manages active admin voice sessions.
- */
 public class AdminVoiceManager {
 
     private final StoneVoice plugin;
@@ -34,29 +31,22 @@ public class AdminVoiceManager {
         }
     }
 
-    /**
-     * Joins an admin to a voice group with specific flags.
-     */
     public void joinGroup(Player player, VoicechatConnection connection, Group group, boolean muted, boolean hidden, boolean fullMuted) {
         UUID uuid = player.getUniqueId();
 
-        // Clear any previous session
         stopSessionSilently(uuid, connection);
 
         AdminVoiceSession session = new AdminVoiceSession(uuid, group.getId(), group.getName(), muted, hidden, fullMuted);
         activeSessions.put(uuid, session);
 
         if (hidden) {
-            // In hidden mode, leave the voice group officially so no icon / player entry is visible in the client UI
             if (connection.isInGroup()) {
                 connection.setGroup(null);
             }
         } else {
-            // Join the group openly without password
             connection.setGroup(group);
         }
 
-        // Build nice status feedback
         List<Component> modeBadges = new ArrayList<>();
         if (hidden) {
             modeBadges.add(Component.text("Hidden", NamedTextColor.LIGHT_PURPLE));
@@ -109,9 +99,6 @@ public class AdminVoiceManager {
         }
     }
 
-    /**
-     * Leaves the current group / terminates admin session.
-     */
     public boolean leave(Player player, VoicechatConnection connection) {
         UUID uuid = player.getUniqueId();
         AdminVoiceSession session = activeSessions.remove(uuid);
@@ -133,9 +120,6 @@ public class AdminVoiceManager {
         }
     }
 
-    /**
-     * Silently stops an admin session without sending chat messages.
-     */
     public void stopSessionSilently(UUID playerUuid, VoicechatConnection connection) {
         AdminVoiceSession session = activeSessions.remove(playerUuid);
         if (session != null && !session.isHidden() && connection != null && connection.isInGroup()) {
@@ -151,9 +135,6 @@ public class AdminVoiceManager {
         return activeSessions.containsKey(playerUuid);
     }
 
-    /**
-     * Returns all hidden listeners currently listening to the given group.
-     */
     public Collection<AdminVoiceSession> getHiddenListenersForGroup(UUID groupId) {
         List<AdminVoiceSession> result = new ArrayList<>();
         for (AdminVoiceSession session : activeSessions.values()) {
@@ -164,9 +145,6 @@ public class AdminVoiceManager {
         return result;
     }
 
-    /**
-     * Called when a group is removed from SimpleVoiceChat.
-     */
     public void onGroupRemoved(UUID groupId) {
         for (AdminVoiceSession session : activeSessions.values()) {
             if (session.getTargetGroupId().equals(groupId)) {

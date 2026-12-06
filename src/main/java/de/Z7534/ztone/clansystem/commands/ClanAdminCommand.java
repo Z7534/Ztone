@@ -115,7 +115,6 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                 MessageManager.of("clan", clanName));
     }
 
-    
     private void handleWar(CommandSender sender, String[] args) {
         if (!sender.hasPermission("clansystem.admin.war") && !sender.hasPermission("clansystem.admin")) {
             plugin.getMessageManager().send(sender, "general.no-permission");

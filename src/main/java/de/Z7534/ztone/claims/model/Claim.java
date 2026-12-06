@@ -18,7 +18,7 @@ public final class Claim {
     private int visitorPermissionMask = ClaimPermission.NONE_MASK;
     private boolean clanTrustEnabled = false;
     private boolean allyTrustEnabled = false;
-    private boolean banAll = false; // Sperrt den Claim für ALLE Fremden (Nicht-Trusts)
+    private boolean banAll = false;
     private final Set<UUID> managers = new HashSet<>();
     private long createdAt;
 
@@ -126,13 +126,6 @@ public final class Claim {
         return trusted.containsKey(uuid);
     }
 
-    /**
-     * Der Besitzer kann nie von seinem eigenen Claim gebannt sein.
-     * Wenn banAll aktiv ist, sind alle Fremden gebannt, AUSSER:
-     * - Besitzer & Manager
-     * - Explizit getrustete Spieler
-     * - Clanmitglieder / Allierte (sofern Clan-/Ally-Trust aktiv ist)
-     */
     public boolean isBanned(UUID uuid) {
         if (uuid == null || isOwner(uuid) || isManager(uuid)) {
             return false;
@@ -162,8 +155,6 @@ public final class Claim {
     }
 
     public boolean hasPermission(UUID uuid, ClaimPermission permission) {
-        // Claim-weites PvP: Ist PvP in den Claim-Einstellungen ausgeschaltet,
-        // gilt das absolut für alle Spieler im Claim (auch Besitzer, Manager & Trusts).
         if (permission == ClaimPermission.PVP && !ClaimPermission.has(visitorPermissionMask, ClaimPermission.PVP)) {
             return false;
         }

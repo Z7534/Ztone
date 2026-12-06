@@ -9,13 +9,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Setzt den Combat-Glow.
- * <p>
- * Falls ProtocolLib vorhanden ist, wird die Paket-Interception aktiviert,
- * um Konflikte mit anderen Glow-Plugins zu vermeiden.
- * Ohne ProtocolLib laeuft der normale Bukkit Player#setGlowing(boolean) Mechanismus.
- */
 public class GlowManager {
 
     private final Pvpmanager plugin;
@@ -56,7 +49,6 @@ public class GlowManager {
             }
         } else {
             glowing.remove(uuid);
-            // Wenn Clan-Glow oder ein Trank-Effekt noch aktiv ist, Glow auf dem Server keinesfalls abschalten!
             boolean keepGlowing = false;
             try {
                 if (plugin.getPlugin().getGlowManager() != null

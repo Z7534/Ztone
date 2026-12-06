@@ -18,13 +18,10 @@ public class CombatLogListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         if (plugin.getCombatManager().isTagged(player.getUniqueId())) {
-            // Suppress the default left/quit message
             event.setQuitMessage(null);
-            // Mark player as combat logging for death message suppression
             player.setMetadata("combatlog_punishment", new org.bukkit.metadata.FixedMetadataValue(plugin.getPlugin(), true));
             plugin.getCombatLogPunishmentManager().handleLogout(player);
         }
-        // Nametag/BossBar aufraeumen, damit kein Team-Eintrag zurueckbleibt
         plugin.getDisplayManager().clearCombatDisplay(player);
     }
 }

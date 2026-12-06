@@ -95,11 +95,6 @@ public abstract class AbstractGUI implements InventoryHolder {
         }
     }
 
-    /**
-     * Registriert für einen Slot getrennte Aktionen für Links- und Rechtsklick.
-     * Ohne diese Überladung wird jeder Klick (egal ob links oder rechts) als
-     * "normaler" Klick behandelt - siehe {@link #handleClick(InventoryClickEvent)}.
-     */
     protected void setItem(int slot, ItemStack item, Runnable onLeftClick, Runnable onRightClick) {
         inventory.setItem(slot, item);
         if (onLeftClick != null) {

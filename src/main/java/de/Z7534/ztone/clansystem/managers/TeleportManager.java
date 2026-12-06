@@ -50,6 +50,8 @@ public class TeleportManager implements Listener {
 
     @EventHandler
     public void onMove(PlayerMoveEvent event) {
+        if (!event.hasChangedBlock()) return;
+
         if (pending.isEmpty()) {
             return;
         }

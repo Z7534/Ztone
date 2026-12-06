@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.16).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.17).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -36,6 +36,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 28. [Changelog v1.1.14](#27-changelog-v1114)
 29. [Changelog v1.1.15](#28-changelog-v1115)
 30. [Changelog v1.1.16](#29-changelog-v1116)
+31. [Changelog v1.1.17](#30-changelog-v1117)
 
 ---
 
@@ -43,7 +44,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 
 Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzwerke in einem einzigen Plugin:
 * **Clansystem:** Eigene Clans, Ränge mit detaillierten Rechten, Clankasse mit automatischem Steuersystem (zyklischer Einzug, Kassenstaffeln, 14 Tage Schonfrist) und Zinsen/Schulden (Schuldensperre bei Minus), Clan-Homes, Clan-Warps, Clankriege (12h Cooldown, Max. 1 Krieg, Settings-Toggle ab Level 7) und Allianzen. Einheitlicher Prefix und Small-Caps.
-* **Claims:** Chunk-basiertes Claiming mit interaktiver Karten-GUI, automatischem Claim-Merging für aneinandergrenzende Grundstücke, WorldGuard-Flag-Integration (/rg flag <region> claim allow/deny), granularen Schutzflags, Subclaims, Trusted- und Ban-System sowie Anti-Combat-Fluchtsperre.
+* **Claims:** Chunk-basiertes Claiming mit interaktiver Karten-GUI, Rechteck-/2-Ecken-Auswahl per Sneak+Klick, automatischem Claim-Merging für aneinandergrenzende Grundstücke, WorldGuard-Flag-Integration (/rg flag <region> claim allow/deny), granularen Schutzflags, Subclaims, Trusted- und Ban-System sowie Anti-Combat-Fluchtsperre.
 * **PvPManager:** Umfassender Combat-Tag, Spawn-/Respawn-Schutz, Anti-CombatLog, Anti-Kill-Abuse und strenge PvP-Hierarchie (Wildnis: Dimensions- & Spielerstatus; Claims: standardmäßig deaktiviert, außer bei Clankrieg oder Admin-Override).
 * **StoneAttack:** Modulare Dual-Mode-Leaderboards (Custom-Resourcepack-UI + automatischer Fallback) mit pixelgenauem 4-Spalten-Layout, dynamischer Höhenskalierung (3–12 Blöcke), automatischer Namens-Skalierung und Instant-Raycast-Buttons sowie dynamisches PlayerLimit und TPS/MSPT-Serverüberwachung.
 * **DeathChest:** Sichere Todeskisten mit Restart-Persistenz, Anti-Rollback, automatischer Hologramm-Bereinigung, Killer-Lock-Bypass, Echtzeit-Chatbenachrichtigung beim Plündern sowie welt-/dimensionsbasierter Deaktivierung (inkl. Multiverse-Core-Welten für Vanilla-Verhalten).
@@ -172,6 +173,14 @@ Ztone 1.1.3 führt ein vollautomatisches, konfigurierbares Steuersystem für Cla
 | `/claim list` | Listet alle eigenen Claims mit Koordinaten und Welt auf |
 | `/claim pay <Spieler> <Anzahl>` | Überträgt Claim-Blöcke/Slots an einen anderen Spieler |
 | `/claim settings` | Öffnet das Einstellungsmenü für Flags (PVP, Explosionen, Mobs etc.) |
+
+#### 📐 Claim-Auswahlmodus (Einzel-Chunks & 2-Ecken-Rechteck)
+* **Einzelne Chunks markieren:** Im Claim-Modus (`/claim` → *Claimen*) markiert ein normaler Links- oder Rechtsklick auf einen Block einzelne Chunks zum Claimen bzw. Freigeben (ohne die Ecken-Auswahl zu beeinflussen).
+* **2-Ecken-Auswahl (Sneak + Klick):**
+  * **1. Sneak + Klick:** Setzt **Ecke 1** (auf der Offhand-Claim-Karte und als Partikelgrenze türkis hervorgehoben).
+  * **2. Sneak + Klick:** Setzt **Ecke 2** und markiert automatisch alle freien Chunks im aufgespannten Rechteck.
+  * **Unabhängigkeit:** Normale Klicks *ohne* Sneaken davor, zwischen Ecke 1 & Ecke 2 oder danach markieren regulär einzelne Chunks und überschreiben Ecke 1 **nicht**.
+  * **Sofort-Prüfung belegter Chunks:** Befinden sich im Rechteck bereits geclaimte Chunks, werden diese übersprungen (nicht markiert), alle übrigen freien Chunks im Bereich werden regulär markiert und der Spieler wird **direkt beim Setzen von Ecke 2** im Chat informiert.
 
 ---
 
@@ -505,7 +514,7 @@ Alle Platzhalter erfordern das installierte Plugin **PlaceholderAPI**.
 # Kompilieren mit Gradle Shadow-Jar
 ./gradlew shadowJar
 ```
-Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.16.jar`.
+Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.17.jar`.
 
 ---
 
@@ -879,3 +888,34 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.16.jar
   * Persistente Speicherung in `deathchest/config.yml` unter `disabled-worlds` – bleibt über Server-Restarts und Reloads hinweg erhalten.
   * Unterstützt sowohl Standard-Dimensionen (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`) als auch sämtliche **Multiverse-Core**-Welten (v4 & v5, inkl. entladener Welten & Tab-Completion; `Multiverse-Core` als `softdepend` in `plugin.yml`).
   * In deaktivierten Welten gilt vollständiges Vanilla-Verhalten; auch `PvPManager` (`EntityDeathListener` & `CombatLogPunishmentManager`) fällt dort automatisch auf normale Drops zurück.
+
+---
+
+## 30. Changelog v1.1.17
+
+### ⚡ Performance-Optimierungen (Spark-Analyse)
+* **Keine Block-Snapshots mehr bei Inventar-Interaktionen (`getHolder(false)`):**
+  * Sämtliche `inventory.getHolder()`-Aufrufe (sowie `DoubleChest#getLeftSide(false)` / `getRightSide(false)` und `Block#getState(false)`) in `GUIListener` (Clansystem), `DeathChestManager` / `DeathChestListener`, `GuiListener` & `ProtectionListener` (Claims), `InventoryClickListener` (PlayRewards) und `ActionBlockListener` (PvPManager) wurden auf die snapshot-freie Paper-API umgestellt.
+  * Verhindert teure `CraftBlockEntityState.createSnapshot`-NBT-Kopien von Kisten, Fässern, Shulkerboxen und Brauständen auf dem Main-Thread.
+* **Config-Caching im `BorderHoppingManager`:**
+  * `BorderHoppingManager.isEnabled()` (sowie die zugehörigen `Vulnerable`- und `Push Back`-Werte) liest nicht mehr bei jedem `PlayerMoveEvent` live aus der `MemorySection`, sondern gibt direkt ein gecachtes Feld (`private boolean enabled;`) zurück.
+  * Automatische Aktualisierung des Caches beim Start sowie bei `/pvpmanager reload` und `/ztone reload`.
+* **Native WorldGuard-API statt Java-Reflection (`WorldGuardHook`):**
+  * `worldguard-bukkit` (`7.0.21`) als `compileOnly`-Dependency eingebunden.
+  * `WorldGuardHook.queryPvpState` (PvPManager, u. a. aufgerufen in `CombatListener.onDamageLowest`) sowie `claims.hook.WorldGuardHook` nutzen nun direkte, native WorldGuard-API-Aufrufe ohne `Method.invoke`- und Varargs-Array-Overhead (über eine gekapselte `Bridge`-Klasse weiterhin 100 % `softdepend`-sicher auf Servern ohne WorldGuard).
+* **Frühzeitiger Abbruch in allen `PlayerMoveEvent`-Listenern (`hasChangedBlock()`):**
+  * Alle `PlayerMoveEvent`-Handler (`BorderHoppingListener`, `TeleportManager`, `ActivityListener`, `AfkDetectionListener` und `SitListener`) prüfen direkt zu Beginn `if (!event.hasChangedBlock()) return;`, sodass reine Maus-/Kopfbewegungen sofort ohne unnötige Zonen-, Claim- oder Map-Abfragen verworfen werden.
+
+### 🏞️ Claims (2-Ecken-Rechteckauswahl per Sneak + Klick)
+* **Rechteck-Auswahl im Claim-Modus (`SelectionManager`, `SelectionListener`, `SelectionSession`):**
+  * **Sneak + Klick (1. Mal):** Markiert **Ecke 1** des Bereichs (visuell in Türkis durch Partikel im `ParticleManager` sowie auf der Offhand-`ClaimMapRenderer`-Karte hervorgehoben).
+  * **Sneak + Klick (2. Mal):** Markiert **Ecke 2** und wählt alle freien, gültigen Chunks innerhalb des Rechtecks zum Claimen aus.
+  * **Kein Einfluss auf Einzel-Markierungen:** Normale Klicks ohne Sneaken (vor, zwischen oder nach dem Setzen der Ecken) wählen Chunks weiterhin einzeln aus, ohne eine gesetzte Ecke 1 zurückzusetzen oder zu beeinflussen.
+  * **Direkte Meldung bei bereits geclaimten Chunks:** Bereits geclaimte Chunks innerhalb des Rechtecks werden beim Markieren automatisch ausgelassen (weder geclaimt noch zum Unclaimen vorgemerkt) und dem Spieler sofort beim Setzen von Ecke 2 im Chat gemeldet (ebenso geschützte Bereiche oder fehlende Claim-Slots).
+
+### 🧹 Codebase, Build & `plugin.yml` Cleanup
+* **Kommentarfreie Codebasis (`src/main/java`, `build.gradle.kts`, `plugin.yml`):**
+  * Sämtliche Kommentare aus allen Java-Quellcodedateien, den Gradle-Buildskripten und der `plugin.yml` wurden vollständig entfernt, während alle erklärenden Kommentare in den Konfigurations- und Nachrichtendateien (`config.yml`, `messages.yml` usw.) erhalten bleiben.
+* **SnakeYAML-Duplikate & Windows-Gradle-Clean behoben:**
+  * Doppelte Command- und Permission-Schlüssel (`claimnametags`, `claims.admin.nametags`, `claims.admin.nametags.bypass`, `claims.admin.bypass.sit`) in der `plugin.yml` bereinigt.
+  * Automatisches Entfernen von `dos:readonly`-Attributen auf Build-Verzeichnissen in `build.gradle.kts` verhindert `Unable to delete directory` bei `gradle clean` unter Windows.

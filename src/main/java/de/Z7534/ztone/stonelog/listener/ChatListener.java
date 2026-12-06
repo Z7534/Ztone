@@ -18,12 +18,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Loggt alle Chat-Nachrichten (Bild 2).
- */
 public class ChatListener implements Listener {
 
-    /** Gleiche Nachricht vom selben Spieler innerhalb dieser Zeit = Duplikat. */
     private static final long DEDUPE_MS = 1500L;
 
     private final Stonelog plugin;
@@ -33,7 +29,6 @@ public class ChatListener implements Listener {
         this.plugin = plugin;
     }
 
-    /** Registriert modernes und (falls vorhanden) altes Chat-Event. */
     public void register() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin.getPlugin());
         registerLegacyChatEvent();

@@ -40,9 +40,6 @@ public class PerformanceMonitorTask extends BukkitRunnable {
         boolean badMspt = mspt > msptThreshold;
         boolean bad = "AND".equalsIgnoreCase(mode) ? (badTps && badMspt) : (badTps || badMspt);
 
-        // Fuer die Entwarnung muessen BEIDE Werte wieder ueber der
-        // (staerkeren) Erholungsschwelle liegen - bewusst konservativ,
-        // damit die Meldung nicht flackert.
         boolean recovered = tps >= recoveryTps && mspt <= recoveryMspt;
 
         Map<String, String> placeholders = Map.of(

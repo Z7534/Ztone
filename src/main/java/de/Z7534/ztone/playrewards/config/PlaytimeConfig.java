@@ -55,7 +55,6 @@ public class PlaytimeConfig {
                 playtimeRewards.add(item);
             }
         }
-        // Nach benötigter Spielzeit aufsteigend sortieren
         playtimeRewards.sort(Comparator.comparingLong(RewardItem::getRequiredPlaytimeSeconds));
     }
 

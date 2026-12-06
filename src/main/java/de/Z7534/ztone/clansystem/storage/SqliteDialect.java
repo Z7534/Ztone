@@ -35,7 +35,6 @@ public class SqliteDialect implements SqlDialect {
             targetFile = new File(rawName);
         } else {
             if (!rawName.contains("/") && !rawName.contains("\\")) {
-                // Wenn kein Ordner angegeben ist, direkt im dataFolder (plugins/Ztone/clans.db) oder data/
                 File rootCandidate = new File(dataFolder, rawName);
                 File dataCandidate = new File(dataDir, rawName);
                 if (rootCandidate.exists()) {
@@ -54,7 +53,6 @@ public class SqliteDialect implements SqlDialect {
             targetFile.getParentFile().mkdirs();
         }
 
-        // Automatische Erkennung und Migration alter Speicherorte (wie vorher)
         File parentFolder = dataFolder.getParentFile();
         File[] candidates = new File[] {
                 new File(dataFolder, "clans.db"),

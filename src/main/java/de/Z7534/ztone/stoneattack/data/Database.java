@@ -14,25 +14,25 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
-/**
- * Anbindung fuer das StoneAttack Leaderboard.
- * Unterstuetzt standardmaessig die separate leaderboard.db wie vorher,
- * sowie zentrale MariaDB/MySQL.
- */
 public class Database {
 
     private final Stoneattack plugin;
     private HikariDataSource ownDataSource;
+    private boolean mariaDb = false;
 
     public Database(Stoneattack plugin) {
         this.plugin = plugin;
     }
 
+    public boolean isMariaDb() {
+        return mariaDb;
+    }
+
     public void connect() {
-        // Falls MariaDB in der zentralen Config konfiguriert ist, die zentrale Verbindung nutzen
         if (plugin.getPlugin().getDatabaseManager() != null &&
                 plugin.getPlugin().getDatabaseManager().getDialect() != null &&
                 plugin.getPlugin().getDatabaseManager().getDialect().type() == StorageType.MARIADB) {
+            this.mariaDb = true;
             ownDataSource = plugin.getPlugin().getDatabaseManager().getDataSource();
             if (ownDataSource == null) {
                 plugin.getLogger().warning("Zentrale MariaDB-Datenbank nicht verfuegbar - Tabellen fuer StoneAttack konnten nicht geprueft werden.");
@@ -42,7 +42,8 @@ public class Database {
             return;
         }
 
-        // Ansonsten SQLite: separate leaderboard.db wie vorher verwenden!
+        this.mariaDb = false;
+
         File dataDir = new File(plugin.getDataFolder(), "data");
         if (!dataDir.exists()) {
             dataDir.mkdirs();
@@ -50,7 +51,6 @@ public class Database {
 
         File targetFile = new File(dataDir, "leaderboard.db");
 
-        // Automatische Suche in alten Speicherorten und Unterordnern
         File parentFolder = plugin.getDataFolder().getParentFile();
         File[] candidates = new File[] {
                 new File(dataDir, "leaderboard.db"),
@@ -115,15 +115,57 @@ public class Database {
 
             try (Statement statement = connection.createStatement()) {
                 statement.execute("""
-                        CREATE TABLE IF NOT EXISTS stoneattack_snapshots (\n                            uuid TEXT NOT NULL,\n                            last_name TEXT NOT NULL,\n                            leaderboard_type TEXT NOT NULL,\n                            period TEXT NOT NULL,\n                            base_value REAL NOT NULL,\n                            period_start INTEGER NOT NULL,\n                            PRIMARY KEY (uuid, leaderboard_type, period)\n                        )\n                        """);
+                        CREATE TABLE IF NOT EXISTS stoneattack_snapshots (
+                            uuid VARCHAR(36) NOT NULL,
+                            last_name VARCHAR(64) NOT NULL,
+                            leaderboard_type VARCHAR(32) NOT NULL,
+                            period VARCHAR(16) NOT NULL,
+                            base_value DOUBLE NOT NULL,
+                            period_start BIGINT NOT NULL,
+                            PRIMARY KEY (uuid, leaderboard_type, period)
+                        )
+                        """);
 
                 statement.execute("""
-                        CREATE TABLE IF NOT EXISTS stoneattack_exclusions (\n                            uuid TEXT NOT NULL,\n                            leaderboard_type TEXT NOT NULL,\n                            PRIMARY KEY (uuid, leaderboard_type)\n                        )\n                        """);
+                        CREATE TABLE IF NOT EXISTS stoneattack_exclusions (
+                            uuid VARCHAR(36) NOT NULL,
+                            leaderboard_type VARCHAR(32) NOT NULL,
+                            PRIMARY KEY (uuid, leaderboard_type)
+                        )
+                        """);
 
                 statement.execute("""
-                        CREATE TABLE IF NOT EXISTS stoneattack_period_state (\n                            period TEXT PRIMARY KEY,\n                            period_start INTEGER NOT NULL\n                        )\n                        """);
+                        CREATE TABLE IF NOT EXISTS stoneattack_period_state (
+                            period VARCHAR(32) PRIMARY KEY,
+                            period_start BIGINT NOT NULL
+                        )
+                        """);
 
-                // Kompatibilitaets-Views entfernen, um Konflikte und Schreibfehler in SQLite zu verhindern
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS stoneattack_players (
+                            uuid VARCHAR(36) PRIMARY KEY,
+                            last_name VARCHAR(64) NOT NULL
+                        )
+                        """);
+
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS stoneattack_meta (
+                            meta_key VARCHAR(64) PRIMARY KEY,
+                            meta_value VARCHAR(255) NOT NULL
+                        )
+                        """);
+
+                statement.execute("""
+                        CREATE TABLE IF NOT EXISTS stoneattack_cached_values (
+                            uuid VARCHAR(36) NOT NULL,
+                            leaderboard_type VARCHAR(32) NOT NULL,
+                            period VARCHAR(16) NOT NULL,
+                            cached_value DOUBLE NOT NULL,
+                            period_start BIGINT NOT NULL,
+                            PRIMARY KEY (uuid, leaderboard_type, period)
+                        )
+                        """);
+
                 try {
                     statement.executeUpdate("DROP VIEW IF EXISTS snapshots;");
                     statement.executeUpdate("DROP VIEW IF EXISTS exclusions;");
@@ -177,7 +219,6 @@ public class Database {
 
     public void close() {
         if (ownDataSource != null && !ownDataSource.isClosed()) {
-            // Nur schliessen wenn es eine eigene DataSource ist (nicht die zentrale DataSource)
             if (plugin.getPlugin().getDatabaseManager() == null ||
                     ownDataSource != plugin.getPlugin().getDatabaseManager().getDataSource()) {
                 ownDataSource.close();

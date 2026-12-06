@@ -53,7 +53,6 @@ public class DragonEggListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         bypassManager.reset(player.getUniqueId());
-        // Clean up glowing
         player.setGlowing(false);
     }
 

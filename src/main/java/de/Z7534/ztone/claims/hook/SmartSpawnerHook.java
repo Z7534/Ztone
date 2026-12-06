@@ -21,13 +21,6 @@ import org.bukkit.plugin.PluginManager;
 import java.lang.reflect.Method;
 import java.util.logging.Level;
 
-/**
- * Dynamischer Hook fuer SmartSpawner (https://docs.smartspawner.site/developer-api/events).
- * <p>
- * Blockiert saemtliche Spawner-Aktionen (GUI oeffnen, Stacking, Abholen von EXP/Drops,
- * Platzieren, Abbauen etc.) auf fremden Claims, wenn der Spieler nicht ueber die
- * Berechtigung {@link ClaimPermission#SPAWNER} verfuegt.
- */
 public final class SmartSpawnerHook implements Listener {
 
     private final Plugin plugin;
@@ -71,7 +64,6 @@ public final class SmartSpawnerHook implements Listener {
                     registeredCount++;
                 }
             } catch (ClassNotFoundException ignored) {
-                // SmartSpawner nicht installiert oder Klasse existiert in dieser Version nicht
             } catch (Exception e) {
                 plugin.getLogger().log(Level.WARNING, "Fehler beim Registrieren von " + className + ": " + e.getMessage());
             }
@@ -107,7 +99,6 @@ public final class SmartSpawnerHook implements Listener {
                 return;
             }
 
-            // Kein Spieler (z. B. SpawnerExplodeEvent)
             if (loc != null) {
                 Claim claim = claimManager.getClaimAt(loc);
                 if (claim != null) {

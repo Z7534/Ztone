@@ -12,10 +12,6 @@ import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
-/**\
- * PlaceholderAPI-Erweiterung für das Claims-Modul.\
- * Identifier: {@code %claims_...%}\
- */
 public final class ClaimsPlaceholderExpansion extends PlaceholderExpansion {
 
     private final ClaimManager claimManager;

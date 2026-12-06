@@ -53,11 +53,9 @@ public class DatabaseManager {
     }
 
     public void close() {
-        // DataSource wird zentral in Ztone verwaltet
     }
 
     public void disconnect() {
-        // DataSource wird zentral in Ztone verwaltet
     }
 
     public Connection getConnection() throws SQLException {

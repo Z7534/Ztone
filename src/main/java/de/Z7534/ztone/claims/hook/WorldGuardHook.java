@@ -1,11 +1,18 @@
 package de.Z7534.ztone.claims.hook;
 
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.flags.Flag;
+import com.sk89q.worldguard.protection.flags.StateFlag;
+import com.sk89q.worldguard.protection.flags.registry.FlagRegistry;
+import com.sk89q.worldguard.protection.managers.RegionManager;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import com.sk89q.worldguard.protection.regions.RegionContainer;
 import de.Z7534.ztone.claims.model.ChunkPos;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.util.Map;
 
 public class WorldGuardHook {
@@ -13,20 +20,6 @@ public class WorldGuardHook {
     public static Object CLAIM_FLAG;
 
     private boolean available;
-    private volatile boolean reflectionResolved;
-    private Object worldGuardPlatform;
-    private Method getRegionContainerMethod;
-    private Method adaptWorldMethod;
-    private Method getManagerMethod;
-    private Method getRegionsMethod;
-    private Method getMinPointMethod;
-    private Method getMaxPointMethod;
-    private Method getPriorityMethod;
-    private Method getFlagMethod;
-    private Method getXMethod;
-    private Method getZMethod;
-    private Object allowState;
-    private Object denyState;
 
     public WorldGuardHook() {
         try {
@@ -39,36 +32,10 @@ public class WorldGuardHook {
 
     public static void registerClaimFlag() {
         try {
-            Class<?> wgClass = Class.forName("com.sk89q.worldguard.WorldGuard");
-            Object wg = wgClass.getMethod("getInstance").invoke(null);
-            Object registry = wgClass.getMethod("getFlagRegistry").invoke(wg);
-
-            Method getMethod = registry.getClass().getMethod("get", String.class);
-            Object existing = getMethod.invoke(registry, "claim");
-            if (existing != null) {
-                CLAIM_FLAG = existing;
-                return;
-            }
-
-            Class<?> stateFlagClass = Class.forName("com.sk89q.worldguard.protection.flags.StateFlag");
-            Constructor<?> constructor = stateFlagClass.getConstructor(String.class, boolean.class);
-            // Default true: ALLOW
-            Object flag = constructor.newInstance("claim", true);
-
-            Method registerMethod = registry.getClass().getMethod("register", Class.forName("com.sk89q.worldguard.protection.flags.Flag"));
-            registerMethod.invoke(registry, flag);
-            CLAIM_FLAG = flag;
-            Bukkit.getLogger().info("[Ztone] WorldGuard Custom-Flag 'claim' erfolgreich registriert (Default: ALLOW)!");
+            Class.forName("com.sk89q.worldguard.WorldGuard");
+            Bridge.registerClaimFlag();
         } catch (ClassNotFoundException ignored) {
-            // WorldGuard nicht auf dem Server installiert
         } catch (Throwable t) {
-            try {
-                Class<?> wgClass = Class.forName("com.sk89q.worldguard.WorldGuard");
-                Object wg = wgClass.getMethod("getInstance").invoke(null);
-                Object registry = wgClass.getMethod("getFlagRegistry").invoke(wg);
-                Method getMethod = registry.getClass().getMethod("get", String.class);
-                CLAIM_FLAG = getMethod.invoke(registry, "claim");
-            } catch (Throwable ignored) {}
             if (CLAIM_FLAG == null) {
                 Bukkit.getLogger().warning("[Ztone] Fehler beim Registrieren des WorldGuard-Flags 'claim': " + t.getMessage());
             }
@@ -79,92 +46,82 @@ public class WorldGuardHook {
         return available;
     }
 
-    private synchronized void resolveReflection() {
-        if (reflectionResolved || !available) {
-            return;
-        }
-        try {
-            Class<?> wgClass = Class.forName("com.sk89q.worldguard.WorldGuard");
-            Object wg = wgClass.getMethod("getInstance").invoke(null);
-            worldGuardPlatform = wgClass.getMethod("getPlatform").invoke(wg);
-            getRegionContainerMethod = worldGuardPlatform.getClass().getMethod("getRegionContainer");
-
-            Class<?> bukkitAdapter = Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter");
-            adaptWorldMethod = bukkitAdapter.getMethod("adapt", World.class);
-
-            Class<?> regionContainerClass = getRegionContainerMethod.getReturnType();
-            getManagerMethod = regionContainerClass.getMethod("get", Class.forName("com.sk89q.worldedit.world.World"));
-
-            Class<?> regionManagerClass = Class.forName("com.sk89q.worldguard.protection.managers.RegionManager");
-            getRegionsMethod = regionManagerClass.getMethod("getRegions");
-
-            Class<?> protectedRegionClass = Class.forName("com.sk89q.worldguard.protection.regions.ProtectedRegion");
-            getMinPointMethod = protectedRegionClass.getMethod("getMinimumPoint");
-            getMaxPointMethod = protectedRegionClass.getMethod("getMaximumPoint");
-            getPriorityMethod = protectedRegionClass.getMethod("getPriority");
-
-            Class<?> flagClass = Class.forName("com.sk89q.worldguard.protection.flags.Flag");
-            getFlagMethod = protectedRegionClass.getMethod("getFlag", flagClass);
-
-            Class<?> vectorClass = getMinPointMethod.getReturnType();
-            getXMethod = vectorClass.getMethod("getX");
-            getZMethod = vectorClass.getMethod("getZ");
-
-            Class<?> stateClass = Class.forName("com.sk89q.worldguard.protection.flags.StateFlag$State");
-            Method valueOf = stateClass.getMethod("valueOf", String.class);
-            allowState = valueOf.invoke(null, "ALLOW");
-            denyState = valueOf.invoke(null, "DENY");
-
-            if (CLAIM_FLAG == null) {
-                try {
-                    Object registry = wgClass.getMethod("getFlagRegistry").invoke(wg);
-                    Method getMethod = registry.getClass().getMethod("get", String.class);
-                    CLAIM_FLAG = getMethod.invoke(registry, "claim");
-                } catch (Throwable ignored) {}
-            }
-
-            reflectionResolved = true;
-        } catch (Throwable t) {
-            this.available = false;
-        }
-    }
-
-    /**
-     * Prüft, ob der angegebene Chunk durch eine WorldGuard-Region mit 'claim: DENY' geschützt ist.
-     * Standardmäßig ist claim auf ALLOW gesetzt (die alte pauschale Regionensperre ist entfernt).
-     * Nur Regionen, bei denen 'claim' explizit auf DENY gesetzt ist, blockieren das Claiming.
-     */
     public boolean isChunkInRegion(ChunkPos pos) {
         if (!available || pos == null) {
             return false;
         }
-        if (!reflectionResolved) {
-            resolveReflection();
-            if (!reflectionResolved) {
-                return false;
+        try {
+            return Bridge.isChunkInRegion(pos);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static final class Bridge {
+
+        private static StateFlag claimFlag;
+
+        private static void registerClaimFlag() {
+            FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
+            Flag<?> existing = registry.get("claim");
+            if (existing instanceof StateFlag sf) {
+                claimFlag = sf;
+                CLAIM_FLAG = sf;
+                return;
             }
-        }
-        if (CLAIM_FLAG == null) {
-            return false;
-        }
-        World world = Bukkit.getWorld(pos.world());
-        if (world == null) {
-            return false;
+
+            try {
+                StateFlag flag = new StateFlag("claim", true);
+                registry.register(flag);
+                claimFlag = flag;
+                CLAIM_FLAG = flag;
+                Bukkit.getLogger().info("[Ztone] WorldGuard Custom-Flag 'claim' erfolgreich registriert (Default: ALLOW)!");
+            } catch (Throwable t) {
+                Flag<?> fallback = registry.get("claim");
+                if (fallback instanceof StateFlag sf) {
+                    claimFlag = sf;
+                    CLAIM_FLAG = sf;
+                } else {
+                    throw t;
+                }
+            }
         }
 
-        try {
-            Object container = getRegionContainerMethod.invoke(worldGuardPlatform);
-            Object adaptedWorld = adaptWorldMethod.invoke(null, world);
-            if (container == null || adaptedWorld == null) {
+        private static StateFlag resolveFlag() {
+            if (claimFlag != null) {
+                return claimFlag;
+            }
+            if (CLAIM_FLAG instanceof StateFlag sf) {
+                claimFlag = sf;
+                return sf;
+            }
+            Flag<?> existing = WorldGuard.getInstance().getFlagRegistry().get("claim");
+            if (existing instanceof StateFlag sf) {
+                claimFlag = sf;
+                CLAIM_FLAG = sf;
+                return sf;
+            }
+            return null;
+        }
+
+        private static boolean isChunkInRegion(ChunkPos pos) {
+            StateFlag flag = resolveFlag();
+            if (flag == null) {
                 return false;
             }
-            Object regionManager = getManagerMethod.invoke(container, adaptedWorld);
+            World world = Bukkit.getWorld(pos.world());
+            if (world == null) {
+                return false;
+            }
+            RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
+            if (container == null) {
+                return false;
+            }
+            RegionManager regionManager = container.get(BukkitAdapter.adapt(world));
             if (regionManager == null) {
                 return false;
             }
-
-            @SuppressWarnings("unchecked")
-            Map<String, ?> regions = (Map<String, ?>) getRegionsMethod.invoke(regionManager);
+            Map<String, ProtectedRegion> regions = regionManager.getRegions();
             if (regions == null || regions.isEmpty()) {
                 return false;
             }
@@ -175,57 +132,53 @@ public class WorldGuardHook {
             int chunkMaxZ = chunkMinZ + 15;
 
             Integer highestPriority = null;
-            Object highestPriorityState = null;
+            StateFlag.State highestPriorityState = null;
 
-            for (Map.Entry<String, ?> entry : regions.entrySet()) {
+            for (Map.Entry<String, ProtectedRegion> entry : regions.entrySet()) {
                 String id = entry.getKey();
                 if ("__global__".equalsIgnoreCase(id)) {
                     continue;
                 }
 
-                Object region = entry.getValue();
+                ProtectedRegion region = entry.getValue();
                 if (region == null) {
                     continue;
                 }
-                Object min = getMinPointMethod.invoke(region);
-                Object max = getMaxPointMethod.invoke(region);
+                BlockVector3 min = region.getMinimumPoint();
+                BlockVector3 max = region.getMaximumPoint();
 
-                int regMinX = ((Number) getXMethod.invoke(min)).intValue();
-                int regMaxX = ((Number) getXMethod.invoke(max)).intValue();
-                int regMinZ = ((Number) getZMethod.invoke(min)).intValue();
-                int regMaxZ = ((Number) getZMethod.invoke(max)).intValue();
+                int regMinX = min.x();
+                int regMaxX = max.x();
+                int regMinZ = min.z();
+                int regMaxZ = max.z();
 
-                // 2D AABB Überschneidung mit dem Chunk prüfen
                 if (chunkMinX <= regMaxX && chunkMaxX >= regMinX && chunkMinZ <= regMaxZ && chunkMaxZ >= regMinZ) {
-                    Object state = getFlagMethod.invoke(region, CLAIM_FLAG);
+                    StateFlag.State state = region.getFlag(flag);
                     if (state != null) {
-                        int priority = ((Number) getPriorityMethod.invoke(region)).intValue();
+                        int priority = region.getPriority();
                         if (highestPriority == null || priority > highestPriority) {
                             highestPriority = priority;
                             highestPriorityState = state;
-                        } else if (priority == highestPriority && state == denyState) {
-                            highestPriorityState = denyState;
+                        } else if (priority == highestPriority && state == StateFlag.State.DENY) {
+                            highestPriorityState = StateFlag.State.DENY;
                         }
                     }
                 }
             }
 
             if (highestPriorityState != null) {
-                return highestPriorityState == denyState;
+                return highestPriorityState == StateFlag.State.DENY;
             }
 
-            // Falls keine schneidende Region das Flag gesetzt hat, prüfe __global__
-            Object globalRegion = regions.get("__global__");
+            ProtectedRegion globalRegion = regions.get("__global__");
             if (globalRegion != null) {
-                Object globalState = getFlagMethod.invoke(globalRegion, CLAIM_FLAG);
+                StateFlag.State globalState = globalRegion.getFlag(flag);
                 if (globalState != null) {
-                    return globalState == denyState;
+                    return globalState == StateFlag.State.DENY;
                 }
             }
 
             return false;
-        } catch (Throwable ignored) {
         }
-        return false;
     }
 }

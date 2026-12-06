@@ -49,7 +49,6 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
             return true;
         }
 
-        // /claimnametags <spieler> <claimnr> [on|off|toggle]
         if (args.length >= 2) {
             handleSpecificClaim(sender, args);
             return true;
@@ -128,10 +127,6 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
         }));
     }
 
-    /**
-     * "off" / "aus" / "hide" = Nametags auf dem Claim deaktivieren (disabled = true).
-     * "on" / "an" / "show"   = Nametags auf dem Claim wieder aktivieren (disabled = false).
-     */
     private boolean applyMode(long claimId, String mode) {
         if (mode.equals("off") || mode.equals("aus") || mode.equals("hide")) {
             ctx.nametags().setNametagDisabled(claimId, true);

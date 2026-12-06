@@ -14,22 +14,6 @@ import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * EINE PlaceholderAPI-Expansion (Identifier "stoneattack") fuer BEIDE
- * Module, die Platzhalter anbieten (PlaceholderAPI erlaubt pro
- * Identifier nur eine registrierte Expansion):
- *
- *  %stoneattack_playerlimit_max%
- *  %stoneattack_playerlimit_current%
- *  %stoneattack_playerlimit_free%
- *
- *  %stoneattack_leaderboard_<typ>_<zeitraum>_rank%          (eigene Platzierung, Betrachter noetig)
- *  %stoneattack_leaderboard_<typ>_<zeitraum>_value%         (eigener Wert, Betrachter noetig)
- *  %stoneattack_leaderboard_<typ>_<zeitraum>_top<N>_name%
- *  %stoneattack_leaderboard_<typ>_<zeitraum>_top<N>_value%
- *
- *  typ: playtime|kills|deaths|money, zeitraum: global|month|week
- */
 public class StoneattackPlaceholderExpansion extends PlaceholderExpansion {
 
     private final Stoneattack plugin;

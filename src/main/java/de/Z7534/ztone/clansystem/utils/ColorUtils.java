@@ -9,17 +9,8 @@ import java.util.regex.Pattern;
 
 public class ColorUtils {
 
-    /**
-     * Die 15 auswählbaren, benannten Farben aus dem Farb-Setting-GUI (Code -> Anzeigename).
-     * Wird sowohl von der normalen Farbauswahl als auch von der Gradient-Farbauswahl verwendet,
-     * damit an beiden Stellen garantiert dieselben Farben zur Auswahl stehen.
-     */
     public static final java.util.LinkedHashMap<String, String> NAMED_COLORS = new java.util.LinkedHashMap<>();
 
-    /**
-     * Hex-Entsprechung derselben 15 Farben (Code -> Hex), damit sie auch für den
-     * Gradient (der intern mit Hex-Werten rechnet) genutzt werden können.
-     */
     private static final java.util.LinkedHashMap<String, String> NAMED_COLOR_HEX = new java.util.LinkedHashMap<>();
 
     static {
@@ -55,20 +46,10 @@ public class ColorUtils {
         NAMED_COLOR_HEX.put("&f", "#FFFFFF");
     }
 
-    /**
-     * Liefert die Hex-Entsprechung einer der 15 benannten Farben (z.B. "&c" -> "#FF5555").
-     * Ist der Code unbekannt, wird Weiß zurückgegeben.
-     */
     public static String hexForNamedColor(String code) {
         return NAMED_COLOR_HEX.getOrDefault(code == null ? "" : code.toLowerCase(), "#FFFFFF");
     }
 
-    /**
-     * Ermittelt zu einem beliebigen Hex-Farbwert den am nächsten liegenden Code aus den 15
-     * benannten Farben (kleinster euklidischer Abstand im RGB-Raum). Wird z.B. genutzt, um
-     * im Gradient-Menü das Vorschau-Item farblich an die aktuell gewählte Start-/Endfarbe
-     * anzupassen, auch wenn intern mit Hex statt mit Farbcodes gearbeitet wird.
-     */
     public static String nearestNamedColorCode(String hex) {
         int[] target = parseHexToRgb(hex);
 
@@ -196,10 +177,6 @@ public class ColorUtils {
         return message != null && (message.contains("&k") || message.contains("&K"));
     }
 
-    /**
-     * Setzt oder entfernt die Fett-Formatierung (&l) auf einem Text, ohne
-     * andere vorhandene Formatierungen (z.B. &n, &m) oder Farbcodes zu verändern.
-     */
     public static String setBold(String message, boolean bold) {
         String base = message == null ? "" : message;
         String stripped = base.replace("&l", "").replace("&L", "");
@@ -211,11 +188,6 @@ public class ColorUtils {
         return "&l" + stripped;
     }
 
-    /**
-     * Extrahiert ausschließlich Formatierungscodes (fett, kursiv, unterstrichen,
-     * durchgestrichen, magisch) aus einem Text - keine Farbcodes. Wird benötigt,
-     * um Formatierungen zu erhalten, wenn ein Gradient über den Text gelegt wird.
-     */
     public static String extractFormatCodes(String message) {
         StringBuilder result = new StringBuilder();
         if (message == null || message.isEmpty()) {
@@ -230,17 +202,10 @@ public class ColorUtils {
         return result.toString();
     }
 
-    /**
-     * Prüft, ob ein String ein gültiger Hex-Farbcode ist (mit oder ohne '#'), z.B. "#FF00AA" oder "ff00aa".
-     */
     public static boolean isValidHex(String hex) {
         return hex != null && HEX_VALIDATION_PATTERN.matcher(hex.trim()).matches();
     }
 
-    /**
-     * Normalisiert einen Hex-Farbcode auf das Format "#RRGGBB" (Großbuchstaben, mit '#').
-     * Ist die Eingabe ungültig, wird Weiß ("#FFFFFF") zurückgegeben.
-     */
     public static String normalizeHex(String hex) {
         if (!isValidHex(hex)) {
             return "#FFFFFF";
@@ -252,18 +217,6 @@ public class ColorUtils {
         return trimmed.toUpperCase();
     }
 
-    /**
-     * Erzeugt einen Farbverlauf (Gradient) zwischen zwei Hex-Farben über den übergebenen,
-     * unformatierten Text. Jedes Zeichen bekommt seine eigene interpolierte Hex-Farbe im
-     * Minecraft-Format (&x&r&r&g&g&b&b), sodass der Text z.B. von Rot fließend nach Blau
-     * übergeht. Da Farbcodes in Minecraft jede vorherige Formatierung zurücksetzen, wird
-     * "extraFormatting" (z.B. "&l&n") nach jedem Farbcode erneut eingefügt.
-     *
-     * @param text            reiner Text ohne Farbcodes (z.B. Clan-Name oder Suffix-Text)
-     * @param startHex        Startfarbe, z.B. "#FF0000"
-     * @param endHex          Endfarbe, z.B. "#0000FF"
-     * @param extraFormatting zusätzliche Formatierungscodes, die pro Zeichen wiederholt werden (darf null sein)
-     */
     public static String applyGradient(String text, String startHex, String endHex, String extraFormatting) {
         if (text == null || text.isEmpty()) {
             return "";

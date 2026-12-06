@@ -36,9 +36,6 @@ public final class StoneSitPose {
     public static final int SWING_MAIN_HAND = 0;
     public static final int SWING_OFF_HAND = 3;
 
-    // =========================================================================
-    //        STATISCH GECACHTE MOJANG-NMS-HANDLES (PAPER 26.2, 0 OVERHEAD)
-    // =========================================================================
     private static final boolean NMS_AVAILABLE;
 
     private static Method CRAFT_SERVER_GET_SERVER;
@@ -231,7 +228,6 @@ public final class StoneSitPose {
             Class<?> nmsItemStackClass = Class.forName("net.minecraft.world.item.ItemStack");
             EMPTY_ITEM_STACK = nmsItemStackClass.getField("EMPTY").get(null);
 
-
             Class<?> pairClass = Class.forName("com.mojang.datafixers.util.Pair");
             PAIR_OF_METHOD = pairClass.getMethod("of", Object.class, Object.class);
 
@@ -338,9 +334,6 @@ public final class StoneSitPose {
         return NMS_AVAILABLE;
     }
 
-    // =========================================================================
-    //                          INSTANZ-FELDER
-    // =========================================================================
     private final Ztone plugin;
     private final StoneSitConfig config;
     private final Seat seat;
@@ -376,7 +369,6 @@ public final class StoneSitPose {
     private boolean sleepingIgnoredCache;
     private final int renderRangeSquared;
 
-    // Zähler für das Liegen als Bett-Schlaf (100 Ticks = 5 Sekunden wie in Vanilla-Betten)
     private int layTicks = 0;
 
     public StoneSitPose(Ztone plugin, StoneSitConfig config, Seat seat, PoseType poseType) throws Exception {
@@ -420,7 +412,6 @@ public final class StoneSitPose {
 
         this.direction = getCardinalDirection(seatLocation.getYaw());
 
-        // Fake-Bett-BlockState über Bukkit BlockData + CraftBlockData#getState erzeugen (nur für Lay & LegsUp!)
         if (poseType != PoseType.SPIN) {
             Bed fakeBedData = (Bed) Material.WHITE_BED.createBlockData();
             fakeBedData.setPart(Bed.Part.HEAD);
@@ -498,7 +489,6 @@ public final class StoneSitPose {
             setEquipmentVisibility(false);
 
             if (poseType != PoseType.SPIN) {
-                // Lay zählt als Schlafen im Bett (ohne Respawn-Punkt zu setzen!)
                 this.sleepingIgnoredCache = seatPlayer.isSleepingIgnored();
                 if (config.isPoseLayNightSkip() && !sleepingIgnoredCache) {
                     seatPlayer.setSleepingIgnored(true);
@@ -522,7 +512,6 @@ public final class StoneSitPose {
             packets.add(addNpcInfoPacket);
             packets.add(createNpcPacket);
 
-            // NPC direkt beim Spawnen mit der Rüstung und den Hand-Items des Spielers ausstatten!
             List<Object> npcEquipmentList = new ArrayList<>(EQUIPMENT_SLOT_VALUES.length);
             this.equipmentCache = new ArrayList<>(EQUIPMENT_SLOT_VALUES.length);
             for (Object slot : EQUIPMENT_SLOT_VALUES) {
@@ -556,7 +545,6 @@ public final class StoneSitPose {
                 addViewerPlayer(viewer);
             }
 
-            // Nametag für den liegenden Spieler selbst verstecken
             attachHideNameEntity(hideNameEntity, playerNpc);
             List<Object> selfPackets = new ArrayList<>(3);
             selfPackets.add(createAddEntityPacket(hideNameEntity));
@@ -577,7 +565,6 @@ public final class StoneSitPose {
             if (poseType != PoseType.SPIN) {
                 this.layTicks++;
 
-                // Phantome fernhalten, solange der Spieler liegt
                 if (config.isPoseLayRest() && layTicks % 100 == 0) {
                     seatPlayer.setStatistic(Statistic.TIME_SINCE_REST, 0);
                 }
@@ -647,11 +634,9 @@ public final class StoneSitPose {
 
     public void remove() {
         try {
-            // 1. Zuerst das Equipment des echten Spielers für alle Zuschauer & den Spieler selbst wiederherstellen!
             setEquipmentVisibility(true);
             seatPlayer.updateInventory();
 
-            // 2. Dann die Zuschauer über das Entfernen des NPCs informieren
             for (Player viewer : nearbyPlayers) {
                 removeViewerPlayer(viewer);
             }

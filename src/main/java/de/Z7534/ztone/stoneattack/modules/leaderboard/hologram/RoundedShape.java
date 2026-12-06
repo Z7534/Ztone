@@ -3,29 +3,11 @@ package de.Z7534.ztone.stoneattack.modules.leaderboard.hologram;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Zerlegt ein Rechteck mit abgerundeten Ecken in einfache Rechtecke für das
- * prozedurale Fallback-Rendering (Modus B ohne Resourcepack).
- *
- * Liefert für Modus B saubere, nicht überlappende Streifen für Hintergrund
- * und Akzentrahmen (#00e5ff), die für Spieler ohne Resourcepack angezeigt
- * und für Spieler mit geladenem Pack per {@code player.hideEntity} ausgeblendet werden.
- */
 public final class RoundedShape {
 
     private RoundedShape() {
     }
 
-    /**
-     * @param u0      linke Kante
-     * @param v0      untere Kante
-     * @param width   Gesamtbreite
-     * @param height  Gesamthöhe
-     * @param radius  Eckenradius
-     * @param steps   Stufen des Viertelkreises
-     * @param outline 0 = gefüllt. Größer 0 = nur ein Rahmen dieser Stärke.
-     * @return Rechtecke als {@code {u0, v0, breite, hoehe}}
-     */
     public static List<double[]> rects(double u0, double v0, double width, double height, double radius, int steps,
                                        double outline) {
         List<double[]> out = new ArrayList<>();

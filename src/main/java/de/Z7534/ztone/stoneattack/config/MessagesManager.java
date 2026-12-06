@@ -10,11 +10,6 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.io.File;
 import java.util.Map;
 
-/**
- * Laedt/haelt die messages.yml und stellt Hilfsmethoden zum direkten
- * Versenden fertig formatierter Nachrichten bereit. Jede Nachricht
- * kann optional den globalen "prefix" enthalten (%prefix%).
- */
 public class MessagesManager {
 
     private final Stoneattack plugin;

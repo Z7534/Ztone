@@ -45,7 +45,6 @@ public class CombatManager {
                 untag(player);
                 continue;
             }
-            // Force fly aus im Combat
             if (player.isFlying() || player.getAllowFlight()) {
                 player.setFlying(false);
                 player.setAllowFlight(false);
@@ -81,7 +80,6 @@ public class CombatManager {
             lastAttacker.put(player.getUniqueId(), opponent.getUniqueId());
         }
 
-        // Force fly aus im Combat!
         if (player.isFlying() || player.getAllowFlight()) {
             player.setFlying(false);
             player.setAllowFlight(false);
@@ -102,8 +100,6 @@ public class CombatManager {
             plugin.getDisplayManager().updateCombatDisplay(player, remaining);
         }
 
-        // Wenn der Spieler waehrend des Tagging in einem Claim steht, der nicht freigegeben ist:
-        // sofort sicher herausbefoerdern (Eviction)
         if (!wasTagged && plugin.getPlugin() != null) {
             plugin.getPlugin().evictFromClaimIfRestricted(player);
         }

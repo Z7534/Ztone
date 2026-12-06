@@ -61,7 +61,6 @@ public class GlowPacketHook {
             return;
         }
 
-        // Entity-ID direkt aus dem Paket lesen (thread-sicher, kein fehleranfaelliger World-Lookup auf Netty-Threads)
         List<Integer> integers = packet.getIntegers().getValues();
         if (integers == null || integers.isEmpty()) {
             return;
@@ -70,7 +69,6 @@ public class GlowPacketHook {
 
         Player target = glowManager.getPlayerByEntityId(entityId);
         if (target == null) {
-            // Kein bekannter Online-Spieler (z.B. Monster, Item, ArmorStand) -> ignorieren
             return;
         }
 
@@ -79,18 +77,14 @@ public class GlowPacketHook {
             return;
         }
 
-        // 1. Hat der Spieler einen externen Glow (Combat Tag im PvPManager oder Glowing-Potion-Effekt)?
-        // Falls ja: Der Spieler SOLL fuer alle sichtbar leuchten -> Bit keinesfalls entfernen!
         if (glowManager.isExternalGlowActive(target)) {
             return;
         }
 
-        // 2. Hat der Clan des Spielers Glow ueberhaupt aktiviert und freigeschaltet?
         if (!glowManager.isClanGlowActive(target)) {
             return;
         }
 
-        // 3. Pruefen, ob der Betrachter im selben Clan ist
         Clan targetClan = plugin.getClanManager().getClanByPlayer(target);
         if (targetClan == null) {
             return;
@@ -99,11 +93,9 @@ public class GlowPacketHook {
         Clan viewerClan = plugin.getClanManager().getClanByPlayer(viewer);
         boolean sameClan = viewerClan != null && viewerClan.getId() == targetClan.getId();
         if (sameClan) {
-            // Betrachter ist im selben Clan -> darf den Clan-Glow sehen!
             return;
         }
 
-        // Betrachter ist NICHT im selben Clan -> Glow-Bit (0x40) aus den Metadaten entfernen
         stripGlowBit(packet);
     }
 

@@ -26,9 +26,6 @@ public class RewardClaimService {
         this.plugin = plugin;
     }
 
-    /**
-     * Prüft den Klick-Cooldown gegen schnelles Doppelklicken oder Makros.
-     */
     public boolean checkCooldown(Player player) {
         long now = System.currentTimeMillis();
         long cooldownMs = plugin.getConfig().getLong("gui.click_cooldown_ms", 500);

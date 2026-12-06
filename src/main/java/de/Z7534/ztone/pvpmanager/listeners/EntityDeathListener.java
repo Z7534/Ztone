@@ -29,13 +29,11 @@ public class EntityDeathListener implements Listener {
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
 
-        // Check if this is a combat log punishment death
         boolean isCombatLogDeath = victim.hasMetadata("combatlog_punishment") &&
                 !victim.getMetadata("combatlog_punishment").isEmpty() &&
                 victim.getMetadata("combatlog_punishment").get(0).value() instanceof Boolean &&
                 (Boolean) victim.getMetadata("combatlog_punishment").get(0).value();
 
-        // Untag the victim since they're dead and can't be in combat anymore
         plugin.getCombatManager().untag(victim);
         plugin.getCombatManager().onOpponentDeath(victim.getUniqueId());
 
@@ -54,7 +52,6 @@ public class EntityDeathListener implements Listener {
             }
         }
 
-        // Suppress default death message for combat log punishments
         if (isCombatLogDeath) {
             event.setDeathMessage(null);
         }
@@ -79,7 +76,6 @@ public class EntityDeathListener implements Listener {
 
         plugin.getAntiKillAbuseManager().registerKillAndCheckAbuse(killer, victim);
 
-        // Remove the metadata after processing
         if (isCombatLogDeath) {
             victim.removeMetadata("combatlog_punishment", plugin.getPlugin());
         }
@@ -96,7 +92,6 @@ public class EntityDeathListener implements Listener {
             return;
         }
 
-        // Drop all items and register them for killer-only pickup
         List<ItemStack> drops = new ArrayList<>(event.getDrops());
         event.getDrops().clear();
 
@@ -107,7 +102,6 @@ public class EntityDeathListener implements Listener {
             }
         }
 
-        // Drop all experience and register for killer-only pickup
         int droppedExp = event.getDroppedExp();
         if (droppedExp > 0) {
             ExperienceOrb orb = victim.getWorld().spawn(victim.getLocation(), ExperienceOrb.class);

@@ -46,7 +46,6 @@ public class ClanTopGUI extends AbstractGUI {
 
         boolean clankasseEnabled = plugin.getConfigManager().isClankasseEnabled();
 
-        // Header info item
         List<String> headerLore = new ArrayList<>();
         if (mode == Mode.BALANCE) {
             headerLore.add("§7Die reichsten Clans des Servers,");
@@ -84,8 +83,7 @@ public class ClanTopGUI extends AbstractGUI {
                 ? plugin.getClanManager().getClansSortedByBalance()
                 : plugin.getClanManager().getClansSortedByPoints();
 
-        // Top 3 Podium slots: #2 at 12, #1 at 13, #3 at 14
-        int[] top3Slots = {13, 12, 14}; // index 0 is Rank 1, index 1 is Rank 2, index 2 is Rank 3
+        int[] top3Slots = {13, 12, 14};
         String[] medals = {"§6§l🥇 #1", "§f§l🥈 #2", "§6§l🥉 #3"};
 
         for (int i = 0; i < 3; i++) {
@@ -107,11 +105,10 @@ public class ClanTopGUI extends AbstractGUI {
             }
         }
 
-        // Ranks 4 to 10 in row 3 (slots 20 to 26)
         int[] ranks4to10Slots = {20, 21, 22, 23, 24, 25, 26};
         for (int i = 0; i < ranks4to10Slots.length; i++) {
             int slot = ranks4to10Slots[i];
-            int clanIdx = i + 3; // index 3 is rank 4
+            int clanIdx = i + 3;
             int rankNum = clanIdx + 1;
 
             if (clanIdx < sortedClans.size()) {
@@ -130,7 +127,6 @@ public class ClanTopGUI extends AbstractGUI {
             }
         }
 
-        // Own clan rank indicator at slot 31
         Clan ownClan = plugin.getClanManager().getClanByPlayer(player);
         if (ownClan != null) {
             int ownRank = 1;
@@ -159,7 +155,6 @@ public class ClanTopGUI extends AbstractGUI {
                     .build(), () -> new ClanMainGUI(plugin, player, ownClan).open());
         }
 
-        // Leaderboard mode switch buttons (Slots 47 & 51) when Clankasse is enabled
         if (clankasseEnabled) {
             boolean pointsActive = (mode == Mode.POINTS);
             setItem(47, new ItemBuilder(Material.NETHER_STAR)
@@ -194,7 +189,6 @@ public class ClanTopGUI extends AbstractGUI {
             });
         }
 
-        // Back / Close button at slot 49
         if (ownClan != null) {
             addBackButton(49, () -> new ClanMainGUI(plugin, player, ownClan).open());
         } else {

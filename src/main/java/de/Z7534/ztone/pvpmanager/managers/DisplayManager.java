@@ -21,16 +21,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
-/**
- * Zeigt Combat-Infos an (Nametag, ActionBar, BossBar).
- *
- * Nametag-Logik:
- *  - Ist TAB installiert und "Plugin Hooks.TAB.Show Above Player" aktiv, wird AUSSCHLIESSLICH die TAB-API benutzt.
- *    Bukkit-Scoreboard-Teams werden dann nicht angefasst, weil sich TAB und Bukkit-Teams sonst gegenseitig
- *    den Client-Zustand zerschiessen (Nametag bleibt haengen bis zum Rejoin).
- *  - Sonst wird pro Spieler ein eigenes Team "pm_<name>" registriert und am Ende des Combats wieder GELOESCHT
- *    (unregister). Das sendet dem Client ein vollstaendiges "Team entfernen" - zuverlaessiger als jeder Refresh-Trick.
- */
 public class DisplayManager {
 
     private static final String TEAM_PREFIX = "pm_";
@@ -38,9 +28,7 @@ public class DisplayManager {
     private final Pvpmanager plugin;
     private final Map<UUID, BossBar> activeBossBars = new ConcurrentHashMap<>();
 
-    /** Team, in dem der Spieler vor dem Combat war (z. B. von einem Rang-Plugin). */
     private final Map<UUID, String> previousTeams = new ConcurrentHashMap<>();
-    /** Spieler, bei denen aktuell ein TAB-Override gesetzt ist. */
     private final Set<UUID> tabOverrides = ConcurrentHashMap.newKeySet();
 
     private TabBridge tabBridge;
@@ -49,10 +37,6 @@ public class DisplayManager {
     public DisplayManager(Pvpmanager plugin) {
         this.plugin = plugin;
     }
-
-    // ------------------------------------------------------------------------------------------
-    //  Oeffentliche API
-    // ------------------------------------------------------------------------------------------
 
     public void updateCombatDisplay(Player player, long remainingSeconds) {
         ConfigurationSection displayCfg = plugin.getConfigManager().config()
@@ -66,7 +50,6 @@ public class DisplayManager {
             try {
                 applyNametag(player, displayCfg);
             } catch (Throwable throwable) {
-                // ActionBar/BossBar sollen trotzdem weiterlaufen, der Fehler soll aber sichtbar sein
                 logOnce("Nametag konnte nicht gesetzt werden", throwable);
             }
         }
@@ -92,10 +75,6 @@ public class DisplayManager {
         }
     }
 
-    /**
-     * Entfernt Reste aus dem Hauptscoreboard (z. B. nach einem Crash oder aus einer alten Plugin-Version,
-     * die in scoreboard.dat gespeichert wurden). Beim Start und beim Stoppen aufrufen.
-     */
     public void cleanupStaleTeams() {
         if (Bukkit.getScoreboardManager() == null) {
             return;
@@ -119,10 +98,6 @@ public class DisplayManager {
         activeBossBars.clear();
     }
 
-    // ------------------------------------------------------------------------------------------
-    //  Nametag: setzen
-    // ------------------------------------------------------------------------------------------
-
     private void applyNametag(Player player, ConfigurationSection displayCfg) {
         String configPrefix = ColorUtils.colorize(displayCfg.getString("Nametags.Prefix", "&4⚔ &c"));
         String configSuffix = ColorUtils.colorize(displayCfg.getString("Nametags.Suffix", ""));
@@ -136,9 +111,8 @@ public class DisplayManager {
                 return;
             }
             if (result == TabBridge.Result.PLAYER_NOT_READY) {
-                return; // TAB kennt den Spieler noch nicht - naechste Sekunde nochmal versuchen
+                return;
             }
-            // NO_NAMETAG_FEATURE: TAB verwaltet keine Nametags -> normale Scoreboard-Teams
         }
 
         applyBukkitTeam(player, configPrefix, configSuffix);
@@ -160,7 +134,7 @@ public class DisplayManager {
         try {
             return tabBridge.apply(player.getUniqueId(), prefix, suffix);
         } catch (Throwable throwable) {
-            tabBridge = null; // beim naechsten Mal neu aufloesen (z. B. nach /tab reload)
+            tabBridge = null;
             logOnce("TAB-Nametag konnte nicht gesetzt werden - nutze Scoreboard-Teams", throwable);
             return TabBridge.Result.NO_NAMETAG_FEATURE;
         }
@@ -172,13 +146,11 @@ public class DisplayManager {
         String entry = player.getName();
         String teamName = getTeamName(player);
 
-        // WICHTIG: Das Team muss existieren, sonst gibt getTeam() null zurueck
         Team team = scoreboard.getTeam(teamName);
         if (team == null) {
             team = scoreboard.registerNewTeam(teamName);
         }
 
-        // Fremdes Team (z. B. Rang-Plugin) merken, damit es am Ende wiederhergestellt wird
         Team existing = scoreboard.getEntryTeam(entry);
         if (existing != null && !existing.getName().equals(teamName)) {
             previousTeams.put(uuid, existing.getName());
@@ -193,7 +165,6 @@ public class DisplayManager {
             baseSuffix = previousTeam.getSuffix();
         }
 
-        // Rot, damit setGlowing(true) rot leuchtet
         team.setColor(ChatColor.RED);
         team.setPrefix(resolvePlaceholderApi(player, join(basePrefix, configPrefix)));
         team.setSuffix(resolvePlaceholderApi(player, join(baseSuffix, configSuffix)));
@@ -202,10 +173,6 @@ public class DisplayManager {
             team.addEntry(entry);
         }
     }
-
-    // ------------------------------------------------------------------------------------------
-    //  Nametag: entfernen
-    // ------------------------------------------------------------------------------------------
 
     private void removeNametag(Player player) {
         UUID uuid = player.getUniqueId();
@@ -229,14 +196,11 @@ public class DisplayManager {
         UUID uuid = player.getUniqueId();
         String entry = player.getName();
 
-        // Team komplett loeschen -> Client bekommt "Team entfernt" und muss den Nametag neu berechnen.
-        // Das entfernt auch den Eintrag des Spielers aus dem Team (und aus scoreboard.dat).
         Team combatTeam = scoreboard.getTeam(getTeamName(player));
         if (combatTeam != null) {
             combatTeam.unregister();
         }
 
-        // Vorheriges Team wiederherstellen (nur wenn wir den Spieler vorher daraus geholt haben)
         String previousName = previousTeams.remove(uuid);
         if (previousName != null && player.isOnline()) {
             Team previousTeam = scoreboard.getTeam(previousName);
@@ -245,10 +209,6 @@ public class DisplayManager {
             }
         }
     }
-
-    // ------------------------------------------------------------------------------------------
-    //  ActionBar / BossBar
-    // ------------------------------------------------------------------------------------------
 
     private void sendActionBar(Player player, ConfigurationSection displayCfg, long remainingSeconds) {
         int totalBars = displayCfg.getInt("Action Bar.Total Bars", 20);
@@ -288,10 +248,6 @@ public class DisplayManager {
         bar.setTitle(ColorUtils.colorize(message));
     }
 
-    // ------------------------------------------------------------------------------------------
-    //  Helfer
-    // ------------------------------------------------------------------------------------------
-
     private String getTeamName(Player player) {
         String name = player.getName();
         if (name.length() > 13) {
@@ -329,7 +285,6 @@ public class DisplayManager {
         }
     }
 
-    /** Loggt jeden Fehler nur einmal, damit die Konsole nicht im Sekundentakt zugespammt wird. */
     private void logOnce(String message, Throwable throwable) {
         if (errorLogged) {
             return;
@@ -342,13 +297,6 @@ public class DisplayManager {
         }
     }
 
-    // ------------------------------------------------------------------------------------------
-    //  TAB-Anbindung per Reflection (keine harte Abhaengigkeit)
-    //  Die Methoden werden am Interface aufgeloest, mit den ECHTEN Parametertypen (TabPlayer, String).
-    //  Die alte Version hat getMethod("setPrefix", Object.class, String.class) benutzt - das existiert nicht,
-    //  die NoSuchMethodException wurde von "catch (Throwable ignored)" verschluckt.
-    // ------------------------------------------------------------------------------------------
-
     private static final class TabBridge {
 
         enum Result { APPLIED, NO_NAMETAG_FEATURE, PLAYER_NOT_READY }
@@ -358,8 +306,8 @@ public class DisplayManager {
         private final Method getNameTagManager;
         private final Method setPrefix;
         private final Method setSuffix;
-        private final Method getOriginalRawPrefix; // optional
-        private final Method getOriginalRawSuffix; // optional
+        private final Method getOriginalRawPrefix;
+        private final Method getOriginalRawSuffix;
 
         private TabBridge(Object api, Method getPlayer, Method getNameTagManager,
                           Method setPrefix, Method setSuffix,
@@ -406,7 +354,6 @@ public class DisplayManager {
         }
 
         Result apply(UUID uuid, String prefix, String suffix) throws ReflectiveOperationException {
-            // Den Manager jedes Mal neu holen: nach /tab reload ist er ein neues Objekt
             Object manager = getNameTagManager.invoke(api);
             if (manager == null) {
                 return Result.NO_NAMETAG_FEATURE;
@@ -416,8 +363,6 @@ public class DisplayManager {
                 return Result.PLAYER_NOT_READY;
             }
 
-            // Rang-Prefix/-Suffix aus der TAB-Config beibehalten (kommt aus der Config, nicht aus dem Override,
-            // deshalb summiert sich nichts auf)
             String basePrefix = original(manager, getOriginalRawPrefix, tabPlayer);
             String baseSuffix = original(manager, getOriginalRawSuffix, tabPlayer);
 
@@ -432,7 +377,6 @@ public class DisplayManager {
             if (manager == null || tabPlayer == null) {
                 return;
             }
-            // null = Override entfernen, TAB nimmt wieder Prefix/Suffix aus der eigenen Config
             setPrefix.invoke(manager, tabPlayer, (String) null);
             setSuffix.invoke(manager, tabPlayer, (String) null);
         }

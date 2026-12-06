@@ -89,10 +89,6 @@ public final class SitListener implements Listener {
         this.blockInteractionRangeAttribute = Registry.ATTRIBUTE.get(NamespacedKey.minecraft("block_interaction_range"));
     }
 
-    // =========================================================================
-    //                        RECHTSKLICK AUF BLÖCKE (SIT)
-    // =========================================================================
-
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerInteractBlock(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK) {
@@ -138,7 +134,6 @@ public final class SitListener implements Listener {
             return;
         }
 
-        // Teppich-/Block-Kickschutz: Wenn auf diesem Block oder darüber ein geschützter Admin sitzt, nicht kicken!
         if (sitManager.isBlockWithSeat(clickedBlock)) {
             for (Seat s : sitManager.getSeatsByBlock(clickedBlock)) {
                 if (SitManager.isKickProtected(s.getEntity()) && !s.getEntity().equals(player)) {
@@ -232,10 +227,6 @@ public final class SitListener implements Listener {
             event.setCancelled(true);
         }
     }
-
-    // =========================================================================
-    //                 RECHTSKLICK AUF SPIELER & ENTITIES (SIT)
-    // =========================================================================
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerInteractAtEntity(PlayerInteractAtEntityEvent event) {
@@ -381,10 +372,6 @@ public final class SitListener implements Listener {
         }
     }
 
-    // =========================================================================
-    //                   ZENTRALE POSE-EVENTS (O(1) FAST-EXIT)
-    // =========================================================================
-
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPosePlayerInteract(PlayerInteractEvent event) {
         if (config.isPoseInteract() || sitManager.getAllPoses().isEmpty()) {
@@ -474,10 +461,6 @@ public final class SitListener implements Listener {
         }
     }
 
-    // =========================================================================
-    //             SNEAK-ABWURF MIT ADMIN-BYPASS (NICHT VOM KOPF KICKBAR)
-    // =========================================================================
-
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerToggleSneak(PlayerToggleSneakEvent event) {
         if (!config.isPlayerSitSneakEjects() || !event.isSneaking()) {
@@ -492,8 +475,6 @@ public final class SitListener implements Listener {
             return;
         }
 
-        // Admin-/Spieler-Schutz: Bei stonesit.bypass.sneakeject (global) oder
-        // stonesit.bypass.sneakeject.<spielername> (für diesen Kopf) kann nicht abgeworfen werden!
         if (sitManager.hasSneakEjectProtectedPassenger(player)) {
             List<Player> visibleProtected = sitManager.getVisibleSneakEjectProtectedPassengers(player);
             if (!visibleProtected.isEmpty()) {
@@ -507,10 +488,6 @@ public final class SitListener implements Listener {
 
         sitManager.stopPlayerSit(player, StopReason.KICKED, true, false);
     }
-
-    // =========================================================================
-    //                       MOUNT & DISMOUNT EVENTS
-    // =========================================================================
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityMount(EntityMountEvent event) {
@@ -554,7 +531,6 @@ public final class SitListener implements Listener {
             return;
         }
 
-        // Carrier-Teleport-Schutz: Während des Mit-Teleportierens nicht dismounten!
         if (sitManager.isCarrierTeleporting(player.getUniqueId()) || sitManager.isInternalTeleporting(player.getUniqueId())) {
             return;
         }
@@ -589,12 +565,10 @@ public final class SitListener implements Listener {
             return;
         }
 
-        // Programmatischer / interner Dismount darf nicht durch Kick-Schutz blockiert werden!
         if (sitManager.isInternalDismounting(player.getUniqueId())) {
             return;
         }
 
-        // KICK-SCHUTZ: Geschützte Spieler dürfen nur freiwillig durch Sneaken aufstehen
         if (sitManager.isPlayerProtectedOnStack(player, dismounted) && !player.isSneaking()) {
             event.setCancelled(true);
             return;
@@ -611,10 +585,6 @@ public final class SitListener implements Listener {
 
         sitManager.stopPlayerSit(player, StopReason.GET_UP, false, true);
     }
-
-    // =========================================================================
-    //               SPIELER-LEBENSZYKLUS (QUIT, DEATH, TP, DAMAGE)
-    // =========================================================================
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerQuit(PlayerQuitEvent event) {
@@ -648,14 +618,10 @@ public final class SitListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
-        Location from = event.getFrom();
+        if (!event.hasChangedBlock()) return;
+
         Location to = event.getTo();
         if (to == null) return;
-        if (from.getBlockX() == to.getBlockX()
-                && from.getBlockY() == to.getBlockY()
-                && from.getBlockZ() == to.getBlockZ()) {
-            return;
-        }
 
         Player player = event.getPlayer();
         if (sitManager.isPlayerInPlayerSitStack(player)) {
@@ -671,7 +637,6 @@ public final class SitListener implements Listener {
             return;
         }
 
-        // TELEPORT-SCHUTZ: Wenn auf diesem Spieler ein geschützter Admin sitzt, teleportiert sich der Admin mit und bleibt auf dem Kopf!
         Location to = event.getTo();
         if (to != null) {
             List<Player> protectedAdmins = sitManager.getProtectedPassengerChain(player);
@@ -701,7 +666,6 @@ public final class SitListener implements Listener {
         if (to == null) {
             return;
         }
-        // TELEPORT-SCHUTZ: Wenn auf dieser Entity ein geschützter Admin sitzt, teleportiert sich der Admin mit und bleibt darauf sitzen!
         List<Player> protectedAdmins = sitManager.getProtectedPassengerChain(entity);
         if (!protectedAdmins.isEmpty()) {
             sitManager.handleCarrierTeleport(entity, to);
@@ -743,7 +707,6 @@ public final class SitListener implements Listener {
         if (pose != null) {
             pose.playDamageAnimation();
         }
-        // KICK-SCHUTZ: Geschützte Admins dürfen durch Schaden NIEMALS gekickt werden!
         if (SitManager.isKickProtected(player)) {
             return;
         }
@@ -786,10 +749,6 @@ public final class SitListener implements Listener {
         config.sendMessage(player, "action-blocked-error");
         event.setCancelled(true);
     }
-
-    // =========================================================================
-    //                   BLOCK-EVENTS (BREAK, PISTON, EXPLODE)
-    // =========================================================================
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockFromTo(BlockFromToEvent event) {
@@ -926,7 +885,6 @@ public final class SitListener implements Listener {
     }
 
     private void handleBlockBreakLikeEvent(Cancellable event, Block block) {
-        // TEPPICH- & BLOCK-SCHUTZ: Wenn ein geschützter Admin auf diesem Block sitzt, Abbau verhindern
         if (sitManager.isBlockWithSeat(block)) {
             for (Seat seat : sitManager.getSeatsByBlock(block)) {
                 if (SitManager.isKickProtected(seat.getEntity())) {
@@ -952,7 +910,6 @@ public final class SitListener implements Listener {
             }
         }
 
-        // TEPPICH-UNTERGRUND-SCHUTZ: Wenn auf dem Block darüber ein Teppich mit geschütztem Admin liegt
         Block above = block.getRelative(BlockFace.UP);
         if (sitManager.isBlockWithSeat(above)) {
             for (Seat seat : sitManager.getSeatsByBlock(above)) {

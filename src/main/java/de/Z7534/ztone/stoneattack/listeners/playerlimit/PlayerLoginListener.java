@@ -8,13 +8,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerLoginEvent;
 
-/**
- * Die eigentliche Durchsetzung des Limits passiert bewusst im
- * PlayerLoginEvent (nicht PlayerJoinEvent): Nur hier kann der Join
- * noch sauber mit einem konfigurierbaren Grund abgelehnt werden,
- * BEVOR der Spieler tatsaechlich in die Welt geladen wird, und die
- * Bypass-Permission ist an dieser Stelle bereits verfuegbar.
- */
 public class PlayerLoginListener implements Listener {
 
     private final Stoneattack plugin;
@@ -27,9 +20,6 @@ public class PlayerLoginListener implements Listener {
     public void onLogin(PlayerLoginEvent event) {
         PlayerLimitModule module = plugin.getPlayerLimitModule();
         if (module == null || !module.isEnabled()) {
-            // Modul aus oder Limit deaktiviert (-1) -> Vanilla-Verhalten
-            // fuer den Join-full-Fall, aber wir tragen trotzdem in die
-            // Join-Reihenfolge ein, falls das Modul aktiv ist.
             if (module != null && event.getResult() == PlayerLoginEvent.Result.ALLOWED) {
                 module.canJoin(event.getPlayer());
             }
@@ -44,9 +34,6 @@ public class PlayerLoginListener implements Listener {
             return;
         }
 
-        // Erlaubt (Bypass ODER unter dem Limit) -> vorherige eventuelle
-        // Vanilla-"voll"-Entscheidung ausdruecklich ueberschreiben,
-        // damit der Bypass auch bei technisch vollem Server funktioniert.
         event.allow();
 
         if (!event.getPlayer().hasPermission("playerlimit.bypass")

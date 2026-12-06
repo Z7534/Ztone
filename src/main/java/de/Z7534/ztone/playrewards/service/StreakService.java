@@ -20,9 +20,6 @@ public class StreakService {
         this.plugin = plugin;
     }
 
-    /**
-     * Wird beim Server-Beitritt aufgerufen, um die Streak des Spielers zu prüfen.
-     */
     public void handlePlayerLogin(Player player) {
         PlayerData data = plugin.getDatabaseManager().getCachedData(player.getUniqueId());
         if (data == null) return;
@@ -30,7 +27,6 @@ public class StreakService {
         LocalDate today = TimeUtil.getTodayInBerlin();
         LocalDate lastLogin = data.getLastStreakDate();
 
-        // Überprüfung, ob ein neuer Tag für Daily Rewards angebrochen ist
         if (data.getLastDailyDate() == null || !data.getLastDailyDate().equals(today)) {
             data.setLastDailyDate(today);
             data.getClaimedDailyTiers().clear();
@@ -38,7 +34,6 @@ public class StreakService {
         }
 
         if (lastLogin == null) {
-            // Allererster Login
             data.setCurrentStreak(1);
             data.setLastStreakDate(today);
             data.setStreakClaimedToday(false);
@@ -47,17 +42,14 @@ public class StreakService {
 
         long daysBetween = ChronoUnit.DAYS.between(lastLogin, today);
         if (daysBetween == 0) {
-            // Am selben Tag wieder eingeloggt - Streak bleibt wie sie ist
             return;
         }
 
         if (daysBetween == 1) {
-            // Ein Tag später -> Streak kann heute erhöht/abgeholt werden
             data.setStreakClaimedToday(false);
             data.setLastStreakDate(today);
             data.setCurrentStreak(data.getCurrentStreak() + 1);
         } else if (daysBetween == 2) {
-            // Genau einen Tag verpasst -> Streak-Saver prüfen!
             if (player.hasPermission("playrewards.streak.saver") && data.getProtectionPointsLeft() > 0) {
                 data.setProtectionPointsLeft(data.getProtectionPointsLeft() - 1);
                 data.setLastStreakDate(today);
@@ -69,7 +61,6 @@ public class StreakService {
                         data.getCurrentStreak() + " Tagen</gold> gerettet! (Verbleibende Schutzpunkte: " +
                         data.getProtectionPointsLeft() + ")");
             } else {
-                // Streak verloren
                 data.setCurrentStreak(1);
                 data.setLastStreakDate(today);
                 data.setStreakClaimedToday(false);
@@ -79,7 +70,6 @@ public class StreakService {
                         "<red>Deine Streak wurde zurückgesetzt, da du mehr als einen Tag abwesend warst. Starte jetzt bei Tag 1!");
             }
         } else {
-            // Mehr als einen Tag verpasst
             data.setCurrentStreak(1);
             data.setLastStreakDate(today);
             data.setStreakClaimedToday(false);
@@ -87,15 +77,11 @@ public class StreakService {
         }
     }
 
-    /**
-     * Tägliche Überprüfung (z. B. periodischer Scheduler um 0:00 Uhr).
-     */
     public void checkMidnightResets() {
         LocalDate today = TimeUtil.getTodayInBerlin();
         if (!today.equals(lastCheckDate)) {
             lastCheckDate = today;
 
-            // Neuer Tag: Daily Belohnungen zurücksetzen
             for (PlayerData data : plugin.getDatabaseManager().getAllCachedData().values()) {
                 data.setLastDailyDate(today);
                 data.getClaimedDailyTiers().clear();
@@ -104,7 +90,6 @@ public class StreakService {
                 data.resetSessionStartTime();
             }
 
-            // Prüfen, ob heute Montag ist -> Streak-Saver Schutzpunkte resetten
             if (TimeUtil.isMondayToday()) {
                 int maxPoints = plugin.getConfig().getInt("streak_saver.max_protection_points", 1);
                 for (PlayerData data : plugin.getDatabaseManager().getAllCachedData().values()) {
@@ -115,9 +100,6 @@ public class StreakService {
         }
     }
 
-    /**
-     * Setzt die Streak eines Spielers manuell zurück (Admin-Kommando).
-     */
     public boolean resetStreak(UUID uuid) {
         PlayerData data = plugin.getDatabaseManager().getCachedData(uuid);
         if (data != null) {

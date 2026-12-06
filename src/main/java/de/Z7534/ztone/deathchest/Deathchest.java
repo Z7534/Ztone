@@ -33,7 +33,6 @@ public class Deathchest {
         this.deathChestManager.start();
 
         this.bypassManager = new DeathChestBypassManager();
-        // Spieler, die bereits online sind (Reload), erhalten ggf. ihren Auto-Join-Bypass
         for (Player online : Bukkit.getOnlinePlayers()) {
             bypassManager.handleJoin(online);
         }

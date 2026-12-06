@@ -2,7 +2,6 @@ package de.Z7534.ztone.playrewards.listener;
 
 import de.Z7534.ztone.playrewards.PlayReward;
 import de.Z7534.ztone.playrewards.model.PlayerData;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -31,16 +30,9 @@ public class AfkDetectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
-        Location from = event.getFrom();
-        Location to = event.getTo();
-        if (to == null) return;
+        if (!event.hasChangedBlock()) return;
 
-        // Prüfen, ob sich der Spieler tatsächlich von einem Block wegbewegt hat (nicht nur Sichtfeld)
-        if (from.getBlockX() != to.getBlockX() ||
-            from.getBlockY() != to.getBlockY() ||
-            from.getBlockZ() != to.getBlockZ()) {
-            registerActivity(event.getPlayer());
-        }
+        registerActivity(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

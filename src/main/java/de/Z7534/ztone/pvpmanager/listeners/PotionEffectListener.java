@@ -15,9 +15,5 @@ public class PotionEffectListener implements Listener {
 
     @EventHandler
     public void onPotionEffect(EntityPotionEffectEvent event) {
-        // Combat mode darf NUR bei Player vs Player ausgelöst werden.
-        // Potion PvP (Schaden/Schadstränke) wird exklusiv über PotionSplashEvent,
-        // AreaEffectCloudApplyEvent und EntityDamageByEntityEvent in CombatListener gehandhabt,
-        // damit PvE-Effekte (Hexen, Höhlenspinnen, Wither-Rosen, Essen) keinen Combat-Tag geben.
     }
 }

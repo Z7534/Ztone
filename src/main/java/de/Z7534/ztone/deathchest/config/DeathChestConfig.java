@@ -110,10 +110,6 @@ public class DeathChestConfig {
         return getMessage(key, Map.of());
     }
 
-    // =========================================================================
-    //             WELT- / DIMENSIONSBASIERTE DEAKTIVIERUNG (INKL. MV)
-    // =========================================================================
-
     public boolean isWorldDisabled(World world) {
         if (world == null || disabledWorlds.isEmpty()) {
             return false;
@@ -344,17 +340,12 @@ public class DeathChestConfig {
         return fallbackName;
     }
 
-    /**
-     * Ermittelt zusätzlich alle (auch entladene) Welten von Multiverse-Core (v4 & v5) per Reflection,
-     * ohne harte Compile-Abhängigkeit.
-     */
     private Set<String> discoverMultiverseWorldNames() {
         Set<String> names = new LinkedHashSet<>();
         Plugin mvPlugin = Bukkit.getPluginManager().getPlugin("Multiverse-Core");
         if (mvPlugin == null || !mvPlugin.isEnabled()) {
             return names;
         }
-        // Multiverse-Core 4 API
         try {
             Method getWorldManager = mvPlugin.getClass().getMethod("getMVWorldManager");
             Object worldManager = getWorldManager.invoke(mvPlugin);
@@ -364,7 +355,6 @@ public class DeathChestConfig {
             }
         } catch (Throwable ignored) {
         }
-        // Multiverse-Core 5 API
         try {
             Class<?> apiClass = Class.forName("org.mvplugins.multiverse.core.MultiverseCoreApi");
             Object api = apiClass.getMethod("get").invoke(null);

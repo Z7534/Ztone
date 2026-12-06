@@ -13,9 +13,6 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 
 import java.util.Map;
 
-/**
- * Loggt JEDEN von einem Spieler ausgefuehrten Befehl (Bild 1).
- */
 public class CommandListener implements Listener {
 
     private final Stonelog plugin;

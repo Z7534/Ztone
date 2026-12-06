@@ -36,7 +36,6 @@ public class PlayerListener implements Listener {
 
         if (plugin.getGlowManager() != null) {
             plugin.getGlowManager().onJoin(player);
-            // 2 Ticks Verzoegerung, damit der Client vollstaendig verbunden und das Entity-Tracking aktiv ist
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (player.isOnline()) {
                     plugin.getGlowManager().applyToPlayer(player);
@@ -64,7 +63,6 @@ public class PlayerListener implements Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
 
-        // Beim Respawn erhaelt der Spieler in Minecraft eine neue Entity-ID, Cache aktualisieren und verzoegert setzen
         if (plugin.getGlowManager() != null) {
             plugin.getGlowManager().onJoin(player);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -88,7 +86,6 @@ public class PlayerListener implements Listener {
         }
     }
     private void notifyIfInActiveWar(Player player) {
-        // 20 Ticks Verzoegerung, damit der Spieler vollstaendig geladen ist und Chat/Title sieht
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
             if (plugin.getClanManager() == null || plugin.getWarManager() == null) return;

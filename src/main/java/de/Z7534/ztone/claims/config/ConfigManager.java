@@ -162,7 +162,6 @@ public final class ConfigManager {
     }
 
     public String message(String key) {
-        // getString(key) ohne eigenen Default berücksichtigt die Fallback-Nachrichten (setDefaults).
         String value = messages.getString(key);
         if (value != null) {
             return value;

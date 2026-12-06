@@ -97,7 +97,6 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleBypass(CommandSender sender, String[] args) {
-        // /dragonegg bypass [on|off] [spieler]
         if (args.length >= 3) {
             if (!sender.hasPermission(DragonEggBypassManager.PERMISSION_OTHER)) {
                 sender.sendMessage(config.getMessage("no-permission"));

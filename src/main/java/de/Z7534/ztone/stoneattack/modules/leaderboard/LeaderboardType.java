@@ -1,6 +1,5 @@
 package de.Z7534.ztone.stoneattack.modules.leaderboard;
 
-/** Die vier unabhaengigen Leaderboard-Typen. */
 public enum LeaderboardType {
     PLAYTIME("playtime"),
     KILLS("kills"),

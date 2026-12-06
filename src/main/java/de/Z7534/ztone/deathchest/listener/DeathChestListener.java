@@ -58,7 +58,6 @@ public class DeathChestListener implements Listener {
     private final DeathChestBypassManager bypassManager;
     private final Map<UUID, ItemStack[]> activeChestSnapshots = new ConcurrentHashMap<>();
 
-
     public DeathChestListener(Ztone plugin, DeathChestManager deathChestManager, DeathChestConfig config,
                               DeathChestBypassManager bypassManager) {
         this.plugin = plugin;
@@ -69,7 +68,6 @@ public class DeathChestListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        // Bypass gilt nie ueber eine Session hinaus - ausser mit deathchest.bypass.join (Standard: false)
         if (bypassManager.handleJoin(event.getPlayer())) {
             event.getPlayer().sendMessage(config.getMessage("bypass-auto-join"));
         }
@@ -88,10 +86,9 @@ public class DeathChestListener implements Listener {
 
         Player victim = event.getEntity();
         if (config.isWorldDisabled(victim.getWorld())) {
-            return; // In dieser Welt/Dimension gilt Vanilla-Verhalten
+            return;
         }
 
-        // 1. Collect all drops / inventory items
         List<ItemStack> items = new ArrayList<>();
         if (!event.getDrops().isEmpty()) {
             for (ItemStack drop : event.getDrops()) {
@@ -115,10 +112,9 @@ public class DeathChestListener implements Listener {
         }
 
         if (items.isEmpty()) {
-            return; // No items to store
+            return;
         }
 
-        // Clear drops and inventory completely to prevent any duping
         event.getDrops().clear();
         try {
             event.getItemsToKeep().clear();
@@ -131,7 +127,6 @@ public class DeathChestListener implements Listener {
         victim.getInventory().setArmorContents(new ItemStack[4]);
         victim.getInventory().setItemInOffHand(null);
 
-        // 2. Identify killer (PvP or Combat-Log)
         Player killer = victim.getKiller();
         UUID killerUuid = null;
         String killerName = null;
@@ -174,7 +169,6 @@ public class DeathChestListener implements Listener {
             }
         }
 
-        // 3. Create DeathChest 1 tick later so block-destroying explosions (Creeper, TNT) have fully resolved
         final UUID fVictimUuid = victim.getUniqueId();
         final String fVictimName = victim.getName();
         final Location deathLoc = victim.getLocation().clone();
@@ -195,7 +189,6 @@ public class DeathChestListener implements Listener {
         DeathChestData chest = deathChestManager.getDeathChestAt(block);
         if (chest == null) return;
 
-        // Cancel interaction for BOTH hands so Minecraft never opens the block entity or triggers vanilla interactions
         event.setCancelled(true);
 
         if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
@@ -208,8 +201,6 @@ public class DeathChestListener implements Listener {
             boolean isKiller = player.getUniqueId().equals(chest.getKillerUuid());
             boolean bypassing = !isKiller && bypassManager.isActive(player);
             if (isKiller || bypassing) {
-                // Killer Claim-Override: Bypasses claim restrictions completely
-                // DeathChest-Bypass (/deathchest bypass): darf trotz Sperre hineinschauen und entnehmen
                 Inventory inv = chest.getInventory();
                 if (inv != null) {
                     if (bypassing) {
@@ -225,7 +216,6 @@ public class DeathChestListener implements Listener {
                     player.playSound(block.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.5f, 1.0f);
                 }
             } else {
-                // Locked for killer -> block other players
                 long rem = chest.getRemainingKillerLockSeconds();
                 player.sendMessage(config.getMessage("locked-for-killer", Map.of(
                         "killer", chest.getKillerName() != null ? chest.getKillerName() : "Killer",
@@ -236,7 +226,6 @@ public class DeathChestListener implements Listener {
             return;
         }
 
-        // Unlocked / Non-PvP death: Victim or any other player can open internal inventory
         Inventory inv = chest.getInventory();
         if (inv != null) {
             if (!player.getUniqueId().equals(chest.getVictimUuid())) {
@@ -250,15 +239,15 @@ public class DeathChestListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInventoryOpen(InventoryOpenEvent event) {
         Inventory inv = event.getInventory();
-        InventoryHolder holder = inv.getHolder();
+        InventoryHolder holder = inv.getHolder(false);
         if (holder instanceof Chest c) {
             if (deathChestManager.isDeathChest(c.getBlock())) {
                 event.setCancelled(true);
             }
         } else if (holder instanceof DoubleChest dc) {
-            if (dc.getLeftSide() instanceof Chest c && deathChestManager.isDeathChest(c.getBlock())) {
+            if (dc.getLeftSide(false) instanceof Chest c && deathChestManager.isDeathChest(c.getBlock())) {
                 event.setCancelled(true);
-            } else if (dc.getRightSide() instanceof Chest c && deathChestManager.isDeathChest(c.getBlock())) {
+            } else if (dc.getRightSide(false) instanceof Chest c && deathChestManager.isDeathChest(c.getBlock())) {
                 event.setCancelled(true);
             }
         }
@@ -272,7 +261,6 @@ public class DeathChestListener implements Listener {
 
         Player player = (Player) event.getWhoClicked();
 
-        // 1. Shift-click from bottom inventory into top chest
         if (event.isShiftClick()) {
             if (event.getRawSlot() >= topInv.getSize()) {
                 event.setCancelled(true);
@@ -281,7 +269,6 @@ public class DeathChestListener implements Listener {
             }
         }
 
-        // 2. Number key swap in top chest
         if (event.getClick() == ClickType.NUMBER_KEY) {
             if (event.getRawSlot() < topInv.getSize()) {
                 event.setCancelled(true);
@@ -290,7 +277,6 @@ public class DeathChestListener implements Listener {
             }
         }
 
-        // 3. Cursor place / swap into top chest
         if (event.getRawSlot() < topInv.getSize()) {
             ItemStack cursor = event.getCursor();
             if (cursor != null && !cursor.getType().isAir()) {
@@ -310,7 +296,6 @@ public class DeathChestListener implements Listener {
             }
         }
 
-        // Loot pickup sound when taking items from the chest
         if (event.getRawSlot() < topInv.getSize()) {
             ItemStack clickedItem = event.getCurrentItem();
             if (clickedItem != null && !clickedItem.getType().isAir()) {
@@ -323,7 +308,6 @@ public class DeathChestListener implements Listener {
             activeChestSnapshots.computeIfAbsent(chest.getId(), id -> cloneContents(topInv));
         }
 
-        // 4. Early-Cleanup check: If chest becomes empty after this click
         final UUID clickerUuid = player.getUniqueId();
         final String clickerName = player.getName();
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -388,7 +372,6 @@ public class DeathChestListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInventoryMoveItem(InventoryMoveItemEvent event) {
-        // Prevent hoppers and hopper minecarts from pulling or pushing items
         if (deathChestManager.getDeathChestByInventory(event.getSource()) != null
                 || deathChestManager.getDeathChestByInventory(event.getDestination()) != null) {
             event.setCancelled(true);

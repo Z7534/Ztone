@@ -29,9 +29,6 @@ public final class Database {
     private HikariDataSource ownDataSource;
     private Connection connection;
 
-    /**
-     * Alle Schreibzugriffe laufen nacheinander ueber einen einzigen Thread.
-     */
     private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Claims-DB-Writer");
         t.setDaemon(true);
@@ -56,7 +53,6 @@ public final class Database {
 
     public synchronized void connect() {
         try {
-            // Wenn MariaDB in der zentralen Konfiguration aktiv ist, die zentrale DataSource nutzen
             if (dbManager != null && dbManager.getDialect() != null && dbManager.getDialect().type() == StorageType.MARIADB) {
                 if (dbManager.getDataSource() == null) {
                     logger.severe("Zentraler DatabaseManager ist nicht bereit fuer Claims (MariaDB)!");
@@ -66,11 +62,9 @@ public final class Database {
                 return;
             }
 
-            // Ansonsten SQLite: separate claims.db wie vorher verwenden!
             File folder = (dataFolder != null) ? dataFolder : (dbManager != null ? dbManager.getPlugin().getDataFolder() : new File("."));
             File targetFile = new File(folder, dbFileName);
 
-            // Automatische Suche in alten Speicherorten und Unterordnern
             File parentFolder = folder.getParentFile();
             File[] candidates = new File[] {
                     new File(folder, "claims.db"),
@@ -259,7 +253,6 @@ public final class Database {
             st.execute("CREATE INDEX IF NOT EXISTS idx_claims_chunks_world ON claims_chunks(claim_id);");
             st.execute("CREATE INDEX IF NOT EXISTS idx_claims_owner ON claims_claims(owner_uuid);");
 
-            // Claims-Logs Tabellen
             boolean isMariaDB = dbManager != null && dbManager.getDialect() != null && dbManager.getDialect().type() == StorageType.MARIADB;
             String autoInc = isMariaDB ? "INT AUTO_INCREMENT PRIMARY KEY" : "INTEGER PRIMARY KEY AUTOINCREMENT";
 
@@ -291,7 +284,6 @@ public final class Database {
             } catch (SQLException ignored) {
             }
 
-            // Kompatibilitaets-Views entfernen, um Konflikte und Schreibfehler in SQLite zu verhindern
             try {
                 st.executeUpdate("DROP VIEW IF EXISTS players;");
                 st.executeUpdate("DROP VIEW IF EXISTS claims;");

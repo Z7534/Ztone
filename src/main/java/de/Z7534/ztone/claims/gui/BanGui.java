@@ -78,7 +78,6 @@ public final class BanGui extends Gui {
                 .model(ctx.config().itemModel("ban-add-player"))
                 .build());
 
-        // Button: Alle Fremden bannen / entbannen (Ban-All Toggle)
         boolean banAll = claim.isBanAll();
         inventory.setItem(SLOT_BAN_ALL, ItemBuilder.of(banAll ? Material.BARRIER : Material.SHIELD)
                 .name(Text.line(banAll ? "<red><bold>Alle Fremden gebannt (Aktiv)" : "<yellow><bold>Alle Fremden bannen"))

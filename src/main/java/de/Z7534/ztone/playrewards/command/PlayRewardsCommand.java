@@ -32,7 +32,6 @@ public class PlayRewardsCommand implements CommandExecutor {
                 return true;
             }
 
-            // Öffnet das 3er-Haupt-Menü (synchronisiert zuvor asynchron Spielzeit über den konfigurierten Placeholder)
             plugin.getPlaytimeService().getActivePlaytimeSeconds(player.getUniqueId()).thenAccept(sec -> {
                 Bukkit.getScheduler().runTask(plugin.getPlugin(), () -> {
                     if (player.isOnline()) {
@@ -46,7 +45,6 @@ public class PlayRewardsCommand implements CommandExecutor {
 
         String subCommand = args[0].toLowerCase();
 
-        // Admin-Befehl: /playrewards reload
         if (subCommand.equals("reload")) {
             if (!sender.hasPermission("playrewards.admin")) {
                 MessageUtil.sendMessage(sender, plugin.getPrefix(), "<red>Keine Rechte für diesen Befehl!");
@@ -57,7 +55,6 @@ public class PlayRewardsCommand implements CommandExecutor {
             return true;
         }
 
-        // Admin-Befehl: /playrewards sync [spieler]
         if (subCommand.equals("sync")) {
             if (!sender.hasPermission("playrewards.admin")) {
                 MessageUtil.sendMessage(sender, plugin.getPrefix(), "<red>Keine Rechte für diesen Befehl!");
@@ -91,7 +88,6 @@ public class PlayRewardsCommand implements CommandExecutor {
             return true;
         }
 
-        // Admin-Befehl: /playrewards setplaytime <spieler> <sekunden/stunden>
         if (subCommand.equals("setplaytime")) {
             if (!sender.hasPermission("playrewards.admin")) {
                 MessageUtil.sendMessage(sender, plugin.getPrefix(), "<red>Keine Rechte für diesen Befehl!");
@@ -133,7 +129,6 @@ public class PlayRewardsCommand implements CommandExecutor {
             return true;
         }
 
-        // Admin-Befehl: /playrewards resetstreak <spieler>
         if (subCommand.equals("resetstreak")) {
             if (!sender.hasPermission("playrewards.admin")) {
                 MessageUtil.sendMessage(sender, plugin.getPrefix(), "<red>Keine Rechte für diesen Befehl!");

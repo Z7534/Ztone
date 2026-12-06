@@ -66,7 +66,6 @@ public class ConfigManager {
     private FileConfiguration globalConfig;
     private FileConfiguration clanConfig;
 
-    // Modul-Aktivierung
     private boolean clansystemEnabled = true;
     private boolean clankasseEnabled = true;
     private boolean pvpmanagerEnabled = true;
@@ -81,7 +80,6 @@ public class ConfigManager {
     private boolean stonesitEnabled = true;
     private boolean dragoneggEnabled = true;
 
-    // Globale Datenbank-Einstellungen
     private StorageType storageType;
     private String dbFile;
     private String dbTablePrefix;
@@ -93,12 +91,10 @@ public class ConfigManager {
     private boolean mariaDbUseSsl;
     private int mariaDbPoolSize;
 
-    // Datenbank-Backup-Einstellungen
     private boolean backupEnabled = true;
     private int backupIntervalMinutes = 5;
     private int backupMaxCount = 50;
 
-    // Clan-spezifische Einstellungen (aus clansystem/config.yml)
     private int clanNameMinLength;
     private int clanNameMaxLength;
     private Pattern clanNamePattern;
@@ -129,7 +125,6 @@ public class ConfigManager {
     private final List<ClanRank> defaultRanks;
     private boolean chestLogging;
 
-    // Steuern (Taxes)
     private boolean taxesEnabled = true;
     private int taxesIntervalDays = 7;
     private int taxesGracePeriodDays = 14;

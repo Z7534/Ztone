@@ -19,12 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Zeigt ausschließlich ONLINE Spieler an (bewusst kein Offline-Suchfeld wie im
- * AddPlayerGui): Um zu prüfen, ob der Zielspieler genug freie Claim-Slots hat,
- * müssen seine aktuellen Berechtigungen (claims.start.<n>) ausgewertet werden -
- * das funktioniert bei Bukkit nur, wenn der Spieler online ist.
- */
 public final class TransferPlayerGui extends Gui {
 
     private static final int MAX_LISTED = 36;
@@ -160,9 +154,6 @@ public final class TransferPlayerGui extends Gui {
                         Text.line("<gray>Du verlierst danach alle Rechte an diesem Claim!")
                 ),
                 () -> {
-                    // Alles wird direkt vor der Ausführung erneut gegen den aktuellen
-                    // Stand geprüft (Fallback für: Claim inzwischen gelöscht, Spieler
-                    // ist offline gegangen, oder hat inzwischen keinen Platz mehr frei).
                     Claim fresh = ctx.claims().getOwned(player.getUniqueId(), current.id());
                     if (fresh == null) {
                         player.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("transfer-claim-gone")));

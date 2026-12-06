@@ -4,12 +4,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Haelt pro Spieler und pro Leaderboard-Typ eine eigene Auswahl
- * (Zeitraum + Seite). Wird beim Verlassen des Servers, Weltwechsel
- * oder Serverwechsel (Proxy) auf Standard (Global/Seite 1)
- * zurueckgesetzt bzw. komplett entfernt - nichts davon ist persistent.
- */
 public class PlayerSessionManager {
 
     private final Map<UUID, Map<LeaderboardType, PlayerSessionState>> sessions = new ConcurrentHashMap<>();
@@ -20,7 +14,6 @@ public class PlayerSessionManager {
                 .computeIfAbsent(type, t -> new PlayerSessionState());
     }
 
-    /** Weltwechsel: Spieler bleibt online, Auswahl wird nur zurueckgesetzt. */
     public void resetPlayer(UUID player) {
         Map<LeaderboardType, PlayerSessionState> map = sessions.get(player);
         if (map != null) {
@@ -28,7 +21,6 @@ public class PlayerSessionManager {
         }
     }
 
-    /** Quit/Serverwechsel: Eintrag komplett entfernen (Speicher freigeben). */
     public void forget(UUID player) {
         sessions.remove(player);
     }

@@ -18,6 +18,7 @@ public final class ParticleManager {
 
     private static final String PENDING_CLAIM_COLOR = "#FFA500";
     private static final String PENDING_UNCLAIM_COLOR = "#FF3333";
+    private static final String FIRST_CORNER_COLOR = "#00E5FF";
 
     public ParticleManager(ClaimManager claimManager, SelectionManager selectionManager, ConfigManager config) {
         this.claimManager = claimManager;
@@ -47,7 +48,6 @@ public final class ParticleManager {
                 String key = groupKey(pos, session);
 
                 for (ChunkPos neighbour : pos.neighbours()) {
-                    // Verhindere doppeltes Zeichnen derselben Kante: Nur zeichnen, wenn pos < neighbour
                     if (pos.x() > neighbour.x() || (pos.x() == neighbour.x() && pos.z() > neighbour.z())) {
                         continue;
                     }
@@ -56,7 +56,6 @@ public final class ParticleManager {
                     if (key == null && neighbourKey == null) continue;
                     if (key != null && key.equals(neighbourKey)) continue;
 
-                    // Kantenfarbe bestimmen: Entweder von pos oder von neighbour
                     String activeKey = key != null ? key : neighbourKey;
                     drawEdge(player, world, pos, neighbour, activeKey, drawFloor, drawFence);
                 }
@@ -68,6 +67,7 @@ public final class ParticleManager {
         if (session != null) {
             if (session.toClaim().contains(pos)) return "PENDING_CLAIM";
             if (session.toUnclaim().contains(pos)) return "PENDING_UNCLAIM";
+            if (pos.equals(session.firstCorner())) return "FIRST_CORNER";
         }
         Claim claim = claimManager.getClaimAt(pos);
         return claim != null ? ("CLAIM_" + claim.id()) : null;
@@ -91,7 +91,6 @@ public final class ParticleManager {
             xa = x0; za = z1; xb = x1; zb = z1;
         }
 
-        // Nicht geladene Chunks überspringen: Verhindert asynchrone Chunk-Lags
         int chunkX1 = xa >> 4;
         int chunkZ1 = za >> 4;
         if (!world.isChunkLoaded(chunkX1, chunkZ1)) {
@@ -113,7 +112,6 @@ public final class ParticleManager {
             int blockX = (int) Math.floor(x);
             int blockZ = (int) Math.floor(z);
 
-            // Nur alle 2-3 Punkte Höhe nachschlagen, sonst interpolieren (spart ~70% getHighestBlockYAt Aufrufe)
             int groundY;
             if (nether) {
                 groundY = viewer.getLocation().getBlockY() - 1;
@@ -136,6 +134,7 @@ public final class ParticleManager {
     private String colorFor(String key, Player viewer) {
         if (key.equals("PENDING_CLAIM")) return PENDING_CLAIM_COLOR;
         if (key.equals("PENDING_UNCLAIM")) return PENDING_UNCLAIM_COLOR;
+        if (key.equals("FIRST_CORNER")) return FIRST_CORNER_COLOR;
         if (key.startsWith("CLAIM_")) {
             long id = Long.parseLong(key.substring("CLAIM_".length()));
             Claim claim = claimManager.getById(id);
@@ -160,7 +159,6 @@ public final class ParticleManager {
     }
 
     private void spawn(Player viewer, double x, double y, double z, Particle.DustOptions dust) {
-        // Direkte Übergabe von Koordinaten vermeidet teure Location-Objekt-Allokationen pro Partikel
         viewer.spawnParticle(Particle.DUST, x, y, z, 1, 0.02, 0.02, 0.02, 0.0, dust);
     }
 }

@@ -60,12 +60,10 @@ public class PlaceholderAPIHook extends PlaceholderExpansion {
             case "playtime_hours":
             case "playtime_hour":
             case "hours":
-                // Reine Spielzeit in vollen Stunden als Zahl (z. B. 128)
                 return String.valueOf(TimeUtil.getHours(playtimeSeconds));
 
             case "playtime_days":
             case "days":
-                // Reine Spielzeit in vollen Tagen als Zahl
                 return String.valueOf(TimeUnit.SECONDS.toDays(playtimeSeconds));
 
             case "playtime_formatted":
@@ -73,7 +71,6 @@ public class PlaceholderAPIHook extends PlaceholderExpansion {
 
             case "playtime_days_formatted":
             case "playtime_detailed":
-                // Detailliert formatiert (z. B. "5 Tage, 8 Stunden, 24 Minuten")
                 return TimeUtil.formatDaysAndHours(playtimeSeconds);
 
             case "playtime_today":

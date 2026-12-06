@@ -23,9 +23,6 @@ public final class PlayerRepository {
         this.logger = logger;
     }
 
-    /**
-     * Reiht einen Schreibzugriff in die gemeinsame, geordnete Warteschlange ein.
-     */
     public void async(Runnable task) {
         db.runAsync(task);
     }

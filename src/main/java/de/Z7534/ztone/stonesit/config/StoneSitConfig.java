@@ -20,7 +20,6 @@ public final class StoneSitConfig {
     private File configFile;
     private FileConfiguration config;
 
-    // Allgemeine Optionen
     private boolean getUpDamage;
     private boolean getUpSneak;
     private boolean getUpReturn;
@@ -30,7 +29,6 @@ public final class StoneSitConfig {
     private boolean centerBlock;
     private boolean customMessage;
 
-    // Sit-Optionen
     private final Map<Material, Double> sitMaterials = new HashMap<>();
     private final Map<BlockData, Double> sitBlockData = new HashMap<>();
     private boolean bottomPartOnly;
@@ -38,7 +36,6 @@ public final class StoneSitConfig {
     private double sitMaxDistance;
     private double sitMaxDistanceSquared;
 
-    // Pose-Optionen (/lay & /legsup)
     private boolean poseInteract;
     private boolean poseLayRest;
     private boolean poseLaySnoringSounds;
@@ -46,7 +43,6 @@ public final class StoneSitConfig {
     private boolean poseLayNightSkip;
     private boolean poseLayWakeupMorning;
 
-    // PlayerSit-Optionen (auf Spielern sitzen)
     private boolean playerSitAllow;
     private boolean playerSitAllowNpc;
     private long playerSitMaxStack;
@@ -56,7 +52,6 @@ public final class StoneSitConfig {
     private double playerSitMaxDistance;
     private double playerSitMaxDistanceSquared;
 
-    // Regionen & Welten
     private boolean trustedRegionOnly;
     private final Set<String> worldBlacklist = new HashSet<>();
     private final Set<String> worldWhitelist = new HashSet<>();
@@ -64,7 +59,6 @@ public final class StoneSitConfig {
     private final List<BlockData> blockDataBlacklist = new ArrayList<>();
     private final Set<String> commandBlacklist = new HashSet<>();
 
-    // Nachrichten
     private String prefix;
     private final Map<String, String> rawMessages = new HashMap<>();
     private final Map<String, Component> parsedMessages = new HashMap<>();
@@ -89,14 +83,12 @@ public final class StoneSitConfig {
         this.centerBlock = config.getBoolean("options.center-block", true);
         this.customMessage = config.getBoolean("options.custom-message", true);
 
-        // Sit-Optionen
         fillSitMaterials();
         this.bottomPartOnly = config.getBoolean("options.sit.bottom-part-only", true);
         this.sitEmptyHandOnly = config.getBoolean("options.sit.empty-hand-only", true);
         this.sitMaxDistance = config.getDouble("options.sit.max-distance", 3.0d);
         this.sitMaxDistanceSquared = sitMaxDistance * sitMaxDistance;
 
-        // Pose-Optionen
         this.poseInteract = config.getBoolean("options.pose.interact", false);
         this.poseLayRest = config.getBoolean("options.pose.lay-rest", true);
         this.poseLaySnoringSounds = config.getBoolean("options.pose.lay-snoring-sounds", true);
@@ -104,7 +96,6 @@ public final class StoneSitConfig {
         this.poseLayNightSkip = config.getBoolean("options.pose.lay-night-skip", true);
         this.poseLayWakeupMorning = config.getBoolean("options.pose.lay-wakeup-morning", true);
 
-        // PlayerSit-Optionen
         this.playerSitAllow = config.getBoolean("options.playersit.allow", true);
         this.playerSitAllowNpc = config.getBoolean("options.playersit.allow-npc", false);
         this.playerSitMaxStack = config.getLong("options.playersit.max-stack", 0L);
@@ -114,7 +105,6 @@ public final class StoneSitConfig {
         this.playerSitMaxDistance = config.getDouble("options.playersit.max-distance", 3.0d);
         this.playerSitMaxDistanceSquared = playerSitMaxDistance * playerSitMaxDistance;
 
-        // Regionen & Welten
         this.trustedRegionOnly = config.getBoolean("options.region.trusted-region-only", false);
 
         this.worldBlacklist.clear();
@@ -286,7 +276,6 @@ public final class StoneSitConfig {
         }
     }
 
-    // Getter
     public FileConfiguration getConfig() { return config; }
 
     public boolean isGetUpDamage() { return getUpDamage; }

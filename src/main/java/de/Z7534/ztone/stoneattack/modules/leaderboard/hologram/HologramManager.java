@@ -37,21 +37,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Verwaltet alle Leaderboard-Hologramme mit intelligentem Dual-Mode-Rendering:
- *
- * 1. Modus A (Resourcepack aktiv):
- *    - Custom-Background ItemDisplay (CustomModelData: 1000) im perfekten 1:1 Blockraster (3.0 x 3.0 Blöcke).
- *    - 10 separat platzierte Textzeilen, exakt linksbündig auf die 10 Slots der PNG-Textur ausgerichtet.
- *    - Titel im Header über der Leuchtlinie, Du-Zeile im Footer, integriertes Controls-Deck für Pager und Modus-Buttons.
- *    - Custom-Button ItemDisplays (Idle: 1001, Hover: 1002, Active: 1003) im exakten 4:1 Seitenverhältnis.
- *    - TextDisplays mit garantiert transparentem Hintergrund.
- *
- * 2. Modus B (Fallback / Kein Resourcepack geladen / Bedrock):
- *    - ItemDisplays des Resourcepacks werden für diesen Spieler ausgeblendet.
- *    - Prozedurales Hintergrundsystem (#1c222b Hintergrund mit #00e5ff Akzentrahmen).
- *    - Dynamische Farb- und Skalierungs-Hover-Animation der Buttons.
- */
 public class HologramManager {
 
     private static final double LAYER_BORDER = 0.010;
@@ -177,10 +162,6 @@ public class HologramManager {
         return new HologramLayout(plugin.getConfigManager().get(), heightBlocks).effectiveHeight();
     }
 
-    // ------------------------------------------------------------
-    // Tick
-    // ------------------------------------------------------------
-
     private void tick() {
         double viewDistance = plugin.getConfigManager().get().getDouble("leaderboard.render.view-distance-blocks", 32);
         double maxDistanceSquared = viewDistance * viewDistance;
@@ -271,7 +252,7 @@ public class HologramManager {
 
                     for (Map.Entry<ClickBinding.Action, double[]> areaEntry : board.getButtonAreas().entrySet()) {
                         ClickBinding.Action action = areaEntry.getKey();
-                        double[] a = areaEntry.getValue(); // {u0, v0, w, h}
+                        double[] a = areaEntry.getValue();
                         double margin = (action == inst.hoveredButton) ? HOVER_STICKY_MARGIN : 0.0;
 
                         if (u >= a[0] - margin && u <= a[0] + a[2] + margin
@@ -303,10 +284,6 @@ public class HologramManager {
         render(player, type, board, instance, false);
     }
 
-    // ------------------------------------------------------------
-    // Geteilter Teil: Hintergrund & Klickflächen
-    // ------------------------------------------------------------
-
     private void addBackgroundPiece(HologramBoard board, Location loc, int model, String key,
                                     float widthBlocks, float heightBlocks) {
         ItemDisplay piece = factory.spawnBackgroundDisplay(loc, Material.PAPER, model, key, widthBlocks, heightBlocks);
@@ -319,12 +296,6 @@ public class HologramManager {
         HologramLayout l = new HologramLayout(cfg, heightBlocks);
         HologramBoard board = new HologramBoard(type, l, f);
 
-        // 1. Modus A: Custom-Background ItemDisplay (CustomModelData 1000 / stoneattack:leaderboard_bg)
-        // Exakt auf 3.0 x 3.0 Blöcke skaliert (1:1 Blockraster) mit flacher Z-Achse (0.05f)
-        // Z-Offset: -0.020f hinter der Text-Ebene (LAYER_CONTENT - 0.020)
-        // Modularer Aufbau: Kopf (inkl. Reihe 1-3) + N Reihen + Fueller + Fuss.
-        // Jedes Stueck wird 1:1 im 256-px-pro-Block-Raster platziert, damit jede
-        // Text-Reihe exakt in ihrem Textur-Slot sitzt - bei jeder Board-Hoehe.
         double bgLayer = LAYER_CONTENT - 0.020;
         float bgWidth = (float) HologramLayout.BACKGROUND_WIDTH;
 
@@ -348,9 +319,7 @@ public class HologramManager {
                 positionStore.getModelBgFooter(), positionStore.getModelBgFooterKey(),
                 bgWidth, (float) l.bgFooterHeight());
 
-        // 2. Modus B: Fallback für Spieler ohne Resourcepack (Dunkelgrau #1c222b)
-        // Nur exakt 1 TextDisplay für Fallback - keine prozeduralen Multi-Slice-Segmente!
-        int colorDarkGrey = Color.fromARGB(220, 24, 28, 36).asARGB(); // #181c24
+        int colorDarkGrey = Color.fromARGB(220, 24, 28, 36).asARGB();
         TextDisplay fallbackPanel = factory.spawnRect(
                 f.at(0, l.panelCenter, LAYER_BODY),
                 l.width, l.panelHeight, colorDarkGrey, false
@@ -358,7 +327,6 @@ public class HologramManager {
         board.getFallbackEntities().add(fallbackPanel);
         board.getEntities().add(fallbackPanel);
 
-        // 3. Klickflächen (Interaction-Entities sauber und exakt auf den Buttons positioniert)
         interaction(board, f, type, ClickBinding.Action.ARROW_LEFT,
                 l.arrowLeftCenter() - HologramLayout.ARROW_WIDTH / 2.0, l.pagerBottom,
                 HologramLayout.ARROW_WIDTH, HologramLayout.ARROW_HEIGHT);
@@ -394,27 +362,20 @@ public class HologramManager {
         board.getButtonAreas().put(action, new double[]{u0, v0, width, height});
     }
 
-    // ------------------------------------------------------------
-    // Teil pro Spieler (TextDisplays & Button-ItemDisplays)
-    // ------------------------------------------------------------
-
     private HologramInstance spawnViewerPart(Player viewer, BoardFrame f, HologramLayout l) {
         FileConfiguration cfg = plugin.getConfigManager().get();
         HologramInstance instance = new HologramInstance();
 
-        // 1. Titel im Header (über der Leuchtlinie auf der Hintergrund-Textur)
         instance.title = factory.spawnText(
                 f.at(0, l.textPivot(l.titleCenter, l.textScale), LAYER_CONTENT),
                 viewer, false, l.textScale, TextDisplay.TextAlignment.CENTER);
         factory.setBackground(instance.title, 0);
         instance.title.setLineWidth(2000);
 
-        // 2. 4-Spalten-Displays pro Slot (Rang, Name, Arrow, Wert)
         for (int i = 0; i < l.perPage; i++) {
             double rowY = l.slotCenter(i);
             double pivot = l.textPivot(rowY, l.rowTextScale);
 
-            // Spalte 1: Rang-Badge
             TextDisplay rowDisplay = factory.spawnText(
                     f.at(HologramLayout.COL_RANK_LEFT + 0.08, pivot, LAYER_CONTENT),
                     viewer, false, l.rowTextScale, TextDisplay.TextAlignment.CENTER);
@@ -422,7 +383,6 @@ public class HologramManager {
             rowDisplay.setLineWidth(2000);
             instance.rowDisplays.add(rowDisplay);
 
-            // Spalte 2: Spielername (eigenes Display für dynamische Größenskalierung)
             TextDisplay nameDisplay = factory.spawnText(
                     f.at(HologramLayout.COL_NAME_LEFT + 0.44, pivot, LAYER_CONTENT),
                     viewer, false, l.rowTextScale, TextDisplay.TextAlignment.CENTER);
@@ -430,7 +390,6 @@ public class HologramManager {
             nameDisplay.setLineWidth(2000);
             instance.rowNameDisplays.add(nameDisplay);
 
-            // Spalte 3: Trennpfeil »
             TextDisplay arrowDisplay = factory.spawnText(
                     f.at(HologramLayout.COL_ARROW_CENTER, pivot, LAYER_CONTENT),
                     viewer, false, l.rowTextScale, TextDisplay.TextAlignment.CENTER);
@@ -438,7 +397,6 @@ public class HologramManager {
             arrowDisplay.setLineWidth(2000);
             instance.rowArrowDisplays.add(arrowDisplay);
 
-            // Spalte 4: Wert & Icon
             TextDisplay valueDisplay = factory.spawnText(
                     f.at(HologramLayout.COL_VAL_RIGHT - 0.40, pivot, LAYER_CONTENT),
                     viewer, false, l.rowTextScale, TextDisplay.TextAlignment.CENTER);
@@ -447,7 +405,6 @@ public class HologramManager {
             instance.rowValueDisplays.add(valueDisplay);
         }
 
-        // 3. "Du"-Zeile im Footerbereich des Panels (identische 4 Spalten)
         double selfPivot = l.textPivot(l.selfCenter, l.selfTextScale);
         instance.self = factory.spawnText(
                 f.at(HologramLayout.COL_RANK_LEFT + 0.08, selfPivot, LAYER_CONTENT),
@@ -473,7 +430,6 @@ public class HologramManager {
         factory.setBackground(instance.selfValue, 0);
         instance.selfValue.setLineWidth(2000);
 
-        // 4. Seitenanzeige
         if (cfg.getBoolean("leaderboard.show-page-indicator", true)) {
             instance.pager = factory.spawnText(
                     f.at(0, l.textPivot(l.pagerCenter, l.pagerTextScale), LAYER_CONTENT),
@@ -482,7 +438,6 @@ public class HologramManager {
             instance.pager.setLineWidth(2000);
         }
 
-        // 5. Pfeile
         double leftArrowCenter = l.arrowLeftCenter();
         double rightArrowCenter = l.arrowRightCenter();
         double arrowPivot = l.textPivot(l.pagerCenter, l.arrowTextScale);
@@ -504,7 +459,6 @@ public class HologramManager {
         instance.labels.put(ClickBinding.Action.ARROW_RIGHT,
                 new HoverLabel(instance.arrowRight, l.arrowTextScale, l.centerOffset(), 1.0));
 
-        // Pfeil-ItemDisplays für Modus A (Resourcepack): LAYER_CONTENT - 0.010f (+0.010f vor Background)
         int btnIdle = positionStore.getModelButtonIdle();
         String btnIdleKey = positionStore.getModelButtonIdleKey();
         ItemDisplay arrowLeftDisplay = factory.spawnItem(
@@ -519,7 +473,6 @@ public class HologramManager {
                 (float) HologramLayout.ARROW_WIDTH, (float) HologramLayout.ARROW_HEIGHT, 0.05f);
         instance.buttonItemDisplays.put(ClickBinding.Action.ARROW_RIGHT, arrowRightDisplay);
 
-        // 6. Modus-Buttons mit exaktem 4:1 Seitenverhältnis (0.852 x 0.211 Blöcke)
         double modePivot = l.textPivot(l.modeCenter, l.buttonTextScale);
         for (int i = 0; i < MODE_PERIODS.length; i++) {
             TimePeriod period = MODE_PERIODS[i];
@@ -547,16 +500,13 @@ public class HologramManager {
         return instance;
     }
 
-    // ------------------------------------------------------------
-    // Inhalt aktualisieren
-    // ------------------------------------------------------------
-
     private void render(Player viewer, LeaderboardType type, HologramBoard board, HologramInstance instance,
                         boolean force) {
         FileConfiguration cfg = plugin.getConfigManager().get();
         HologramLayout l = board.getLayout();
         int perPage = l.perPage;
-        int maxRank = cfg.getInt("leaderboard.max-rank", 50);
+        int rawMaxRank = cfg.getInt("leaderboard.max-rank", 50);
+        int maxRank = rawMaxRank <= 0 ? Integer.MAX_VALUE : rawMaxRank;
 
         PlayerSessionState session = sessionManager.getState(viewer.getUniqueId(), type);
         TimePeriod period = session.getPeriod();
@@ -570,7 +520,6 @@ public class HologramManager {
 
         boolean hasResourcePack = tracker != null && tracker.hasResourcePack(viewer);
 
-        // Dual-Mode Sichtbarkeits-Umschaltung
         if (hasResourcePack) {
             for (ItemDisplay piece : board.getPackBackgrounds()) {
                 viewer.showEntity(plugin.getPlugin(), piece);
@@ -600,14 +549,12 @@ public class HologramManager {
         }
         instance.renderKey = key;
 
-        // 1. Titel im Headerbereich (ohne eckige Klammern [ ])
         String periodName = cfg.getString("leaderboard.period-names." + period.key(), period.key());
         String titleTemplate = cfg.getString("leaderboard.titles." + type.key(), type.key());
         titleTemplate = titleTemplate.replace("[%period%]", "%period%").replace("[ %period% ]", "%period%").replace("[", "").replace("]", "");
         factory.setText(instance.title, styled(viewer, ColorUtil.parse(titleTemplate, Map.of("period", periodName))));
         factory.setBackground(instance.title, 0);
 
-        // 2. Einträge der aktuellen Seite auf die Slots verteilen (4 exakt ausgerichtete Spalten)
         List<LeaderboardEntry> pageEntries = cache.getPage(type, period, page, perPage);
         BoardFrame f = board.getFrame();
 
@@ -635,7 +582,6 @@ public class HologramManager {
             if (i < pageEntries.size() && rank <= maxRank) {
                 LeaderboardEntry entry = pageEntries.get(i);
 
-                // Spalte 1: Rang-Badge (Linksbündig bündig bei COL_RANK_LEFT)
                 String rankBadge;
                 if (rank == 1) {
                     rankBadge = "<gradient:#FFE259:#FFA751><b>➊</b></gradient>";
@@ -653,7 +599,6 @@ public class HologramManager {
                 factory.setText(rankDisplay, styled(viewer, ColorUtil.parse(rankBadge)));
                 factory.setBackground(rankDisplay, 0);
 
-                // Spalte 2: Spielername (Linksbündig bündig bei COL_NAME_LEFT, skaliert bei Überlänge)
                 String playerName = entry.name();
                 if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
                     try {
@@ -682,12 +627,10 @@ public class HologramManager {
                 factory.setText(nameDisplay, styled(viewer, ColorUtil.parse("<white><b>" + playerName + "</b></white>")));
                 factory.setBackground(nameDisplay, 0);
 
-                // Spalte 3: Trennpfeil » (Fix bei COL_ARROW_CENTER zentriert)
                 arrowDisplay.teleport(f.at(HologramLayout.COL_ARROW_CENTER, pivot, LAYER_CONTENT));
                 factory.setText(arrowDisplay, ColorUtil.parse("<gray>»</gray>"));
                 factory.setBackground(arrowDisplay, 0);
 
-                // Spalte 4: Wert & Icon (Rechtsbündig bündig an COL_VAL_RIGHT)
                 String formattedVal = entry.formattedValue();
                 String valMeasure = useSmallCaps ? SmallCaps.convert(formattedVal, convertUpper) : formattedVal;
                 int valPixels = FormatUtil.getStringPixelWidth(valMeasure);
@@ -734,7 +677,6 @@ public class HologramManager {
             }
         }
 
-        // 3. "Du"-Zeile im Footerbereich (exakt selbe 4 Spalten)
         LeaderboardEntry own = cache.getEntry(type, period, viewer.getUniqueId());
         int ownRank = cache.getRank(type, period, viewer.getUniqueId());
         double selfPivot = l.textPivot(l.selfCenter, l.selfTextScale);
@@ -799,7 +741,6 @@ public class HologramManager {
             factory.setText(instance.selfValue, Component.empty());
         }
 
-        // 4. Seitenanzeige
         if (instance.pager != null) {
             factory.setText(instance.pager, styled(viewer, ColorUtil.parse(
                     cfg.getString("leaderboard.page-indicator-format", "<gray>Seite %page%/%max_page%</gray>"),
@@ -807,7 +748,6 @@ public class HologramManager {
             factory.setBackground(instance.pager, 0);
         }
 
-        // 5. Pfeile
         factory.setText(instance.arrowLeft, arrowLabel(cfg, "arrow-left", "\\u276E", page <= 1));
         factory.setText(instance.arrowRight, arrowLabel(cfg, "arrow-right", "\\u276F", page >= maxPage));
 
@@ -860,18 +800,10 @@ public class HologramManager {
         return SmallCaps.apply(component, cfg.getBoolean("leaderboard.small-caps.convert-uppercase", true));
     }
 
-    // ------------------------------------------------------------
-    // Klicks
-    // ------------------------------------------------------------
-
     public boolean isTrackedEntity(int entityId) {
         return clickBindings.containsKey(entityId);
     }
 
-    /**
-     * Prüft per Raycast, ob der Spieler gerade einen Button auf einem Board anschaut,
-     * und löst den Klick sofort aus (auch aus bis zu 8 Blöcken Entfernung).
-     */
     public boolean tryRaycastClick(Player clicker) {
         if (clicker == null || !clicker.isOnline()) {
             return false;
@@ -980,10 +912,6 @@ public class HologramManager {
             animator.update(clicker, board.getFrame(), board, instance, binding.getAction());
         }
     }
-
-    // ------------------------------------------------------------
-    // Despawnen
-    // ------------------------------------------------------------
 
     public void removeBoard(LeaderboardType type) {
         for (Map<LeaderboardType, HologramInstance> map : viewerInstances.values()) {

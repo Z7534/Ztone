@@ -1199,7 +1199,6 @@ public class DatabaseManager {
         }, dbExecutor);
     }
 
-
     public CompletableFuture<Void> addWarKill(int warId, UUID killerUuid, UUID victimUuid, int killerClanId, int points) {
         return CompletableFuture.runAsync(() -> {
             String sql = "INSERT INTO " + tablePrefix + "war_kills (war_id, killer_uuid, victim_uuid, killer_clan_id, points, timestamp) VALUES (?, ?, ?, ?, ?, ?)";
@@ -1479,7 +1478,6 @@ public class DatabaseManager {
 
     public void startBackupTask() {
         stopBackupTask();
-        // 5 Minuten = 300 Sekunden * 20 Ticks = 6000L Ticks
         backupTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::performBackup, 6000L, 6000L);
         plugin.getLogger().info("Automatischer 5-Minuten Datenbank-Backup-Task gestartet.");
     }
@@ -1506,7 +1504,6 @@ public class DatabaseManager {
                 runDir.mkdirs();
             }
 
-            // 1. Clan-Datenbank sichern (Hot-Backup via VACUUM INTO)
             if (dialect != null && dialect.type() == StorageType.SQLITE && dataSource != null && !dataSource.isClosed()) {
                 try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {
                     stmt.execute("PRAGMA wal_checkpoint(PASSIVE)");
@@ -1521,14 +1518,12 @@ public class DatabaseManager {
                 }
             }
 
-            // 2. Claims, Leaderboard und alle weiteren .db Dateien mitsichern
             copyDbWithWal(new File(pluginDir, "claims.db"), new File(runDir, "claims.db"));
             copyDbWithWal(new File(pluginDir, "data/claims.db"), new File(runDir, "claims.db"));
             copyDbWithWal(new File(pluginDir, "leaderboard.db"), new File(runDir, "leaderboard.db"));
             copyDbWithWal(new File(pluginDir, "data/leaderboard.db"), new File(runDir, "leaderboard.db"));
             copyDbWithWal(new File(pluginDir, "ztone.db"), new File(runDir, "ztone.db"));
 
-            // 3. Alte Backups bereinigen (maximal 50 Backups aufbewahren)
             pruneBackups(backupsDir, 50);
 
             plugin.getLogger().info("Automatisches Datenbank-Backup erstellt: backups/" + runDir.getName());

@@ -23,10 +23,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
 
     private final ClaimsContext ctx;
 
-    /**
-     * Offene Pay-Bestätigungen: Spieler muss /claim pay <spieler> <anzahl> mit
-     * denselben Angaben innerhalb von confirm-seconds erneut ausführen.
-     */
     private final Map<UUID, PendingPayment> pendingPayments = new HashMap<>();
 
     private record PendingPayment(UUID targetUuid, String targetName, int amount, long expiresAtMillis) {
@@ -71,13 +67,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    /**
-     * Neuer, übersichtlicher Ban/Unban-Befehl:
-     * <ul>
-     *     <li>{@code /claim ban <spieler|*|alle> [hier|alle|#nr|<claimname>]}</li>
-     *     <li>{@code /claim unban <spieler|*|alle> [hier|alle|#nr|<claimname>]}</li>
-     * </ul>
-     */
     private void handleBanUnban(Player player, String[] args) {
         String action = args[0].toLowerCase(Locale.ROOT);
         if (args.length < 2) {
@@ -107,7 +96,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
             }
             targets.add(current);
         } else {
-            // Spezifischer Claim (#nr oder Name)
             Claim resolvedClaim = resolveClaim(player, scope);
             if (resolvedClaim == null) {
                 player.sendMessage(Text.line(ctx.config().prefix() + "<red>Claim '" + scope + "' nicht gefunden oder du hast dort keine Rechte!"));
@@ -116,7 +104,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
             targets.add(resolvedClaim);
         }
 
-        // Fall A: Alle Fremden bannen / entbannen
         if (isAllStrangers) {
             boolean banState = action.equals("ban");
             for (Claim c : targets) {
@@ -138,7 +125,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        // Fall B: Einzelnen Spieler bannen / entbannen
         ctx.lookup().resolve(targetInput).thenAccept(resultOpt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (!player.isOnline()) return;
             if (resultOpt.isEmpty()) {
@@ -184,7 +170,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
 
     private Claim resolveClaim(Player player, String input) {
         List<Claim> owned = ctx.claims().claimsOf(player.getUniqueId());
-        // 1. Per Index "#1", "#2" oder "1", "2"
         String numStr = input.startsWith("#") ? input.substring(1) : input;
         try {
             int idx = Integer.parseInt(numStr);
@@ -193,7 +178,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
             }
         } catch (NumberFormatException ignored) {}
 
-        // 2. Per Exakter Name oder Teilname
         for (Claim c : owned) {
             if (c.name().equalsIgnoreCase(input)) {
                 return c;
@@ -366,7 +350,6 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
             Set<String> bannedNames = new LinkedHashSet<>();
             bannedNames.add("*");
             bannedNames.add("alle");
-            // Gespeicherte Namen von gebannten Spielern vorschlagen
             Claim here = ctx.claims().getClaimAt(player.getLocation());
             Set<UUID> checkUuids = new HashSet<>();
             if (here != null && here.isOwnerOrManager(player.getUniqueId())) {

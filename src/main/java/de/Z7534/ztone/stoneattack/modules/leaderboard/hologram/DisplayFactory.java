@@ -27,9 +27,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * Erzeugt die Hologramm-Bausteine (TextDisplay / ItemDisplay / Interaction) über die Paper-API.
- */
 public class DisplayFactory {
 
     public static final String ENTITY_TAG = "stoneattack_hologram";
@@ -41,10 +38,6 @@ public class DisplayFactory {
     public DisplayFactory(Stoneattack plugin) {
         this.plugin = plugin;
     }
-
-    // ----------------------------------------------------------------
-    // Spawnen
-    // ----------------------------------------------------------------
 
     private <T extends Entity> T spawn(Location loc, Class<T> type, Player viewer, boolean visibleByDefault,
                                        Consumer<T> init) {
@@ -78,17 +71,10 @@ public class DisplayFactory {
         return (float) Math.max(1.0, blocks / 64.0);
     }
 
-    /**
-     * Ein Text-Display mit garantiert 100% transparentem Hintergrund (Color.fromARGB(0, 0, 0, 0)),
-     * damit niemals graue Vanilla-Boxen vor oder hinter Custom-PNG-Texturen erscheinen.
-     */
     public TextDisplay spawnText(Location loc, Player viewer, boolean visibleByDefault, float scale) {
         return spawnText(loc, viewer, visibleByDefault, scale, TextDisplay.TextAlignment.CENTER);
     }
 
-    /**
-     * Ein Text-Display mit expliziter Textausrichtung (LEFT für Eintragszeilen, CENTER für Titel/Buttons).
-     */
     public TextDisplay spawnText(Location loc, Player viewer, boolean visibleByDefault, float scale, TextDisplay.TextAlignment alignment) {
         boolean shadow = plugin.getConfigManager().get().getBoolean("leaderboard.render.text-shadow", true);
         return spawn(loc, TextDisplay.class, viewer, visibleByDefault, d -> {
@@ -102,9 +88,6 @@ public class DisplayFactory {
         });
     }
 
-    /**
-     * Ein Item-Display für Custom-Model-Data (z. B. Custom-Textur Buttons oder Hintergründe).
-     */
     public ItemDisplay spawnItem(Location loc, Player viewer, boolean visibleByDefault,
                                  Material mat, int customModelData, String itemModelKey,
                                  float scaleX, float scaleY, float scaleZ) {
@@ -125,7 +108,6 @@ public class DisplayFactory {
         return spawnBackgroundDisplay(loc, mat, customModelData, itemModelKey, 3.0f, 3.0f);
     }
 
-    /** Ein Hintergrund-Stueck mit exakter Breite/Hoehe in Bloecken (flache Z-Achse). */
     public ItemDisplay spawnBackgroundDisplay(Location loc, Material mat, int customModelData, String itemModelKey,
                                               float widthBlocks, float heightBlocks) {
         return spawn(loc, ItemDisplay.class, null, true, d -> {
@@ -170,9 +152,6 @@ public class DisplayFactory {
         }
     }
 
-    /**
-     * Ein prozedurales Rechteck für den Fallback-Modus ohne Resourcepack.
-     */
     public TextDisplay spawnRect(Location loc, double widthBlocks, double heightBlocks, int argbColor,
                                  boolean visibleByDefault) {
         float scaleX = (float) (widthBlocks * 40.0);
@@ -196,10 +175,6 @@ public class DisplayFactory {
             i.setResponsive(true);
         });
     }
-
-    // ----------------------------------------------------------------
-    // Laufende Updates
-    // ----------------------------------------------------------------
 
     public void setItemModel(ItemDisplay display, int customModelData, String itemModelKey) {
         setItemModel(display, Material.PAPER, customModelData, itemModelKey);
@@ -269,9 +244,6 @@ public class DisplayFactory {
         display.setTransformation(transformation);
     }
 
-    /**
-     * Sanfte Skalierungs- & Z-Offset-Animation auf einem ItemDisplay mit flacher Z-Achse (0.05f).
-     */
     public void applyScaleAndOffset(ItemDisplay display, float baseWidth, float baseHeight, float baseDepth,
                                     float scaleFactor, float offsetX, float offsetY, float offsetZ,
                                     int interpolationDuration) {
@@ -286,10 +258,6 @@ public class DisplayFactory {
         );
         transform(display, t, interpolationDuration);
     }
-
-    // ----------------------------------------------------------------
-    // Aufraeumen
-    // ----------------------------------------------------------------
 
     public void destroy(Entity entity) {
         if (entity == null) {
@@ -318,10 +286,6 @@ public class DisplayFactory {
         lastState.clear();
     }
 
-    /**
-     * Bereinigt restlos alle verwaisten Hologramm-Entities auf dem Server
-     * (auch nach Reloads, Abstürzen oder /kill).
-     */
     public void purgeStaleEntities() {
         try {
             for (World world : plugin.getServer().getWorlds()) {

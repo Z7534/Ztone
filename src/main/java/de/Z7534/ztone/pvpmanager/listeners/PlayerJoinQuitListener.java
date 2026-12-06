@@ -27,7 +27,6 @@ public class PlayerJoinQuitListener implements Listener {
 
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        // Dimensionswechsel veraendert nicht mehr ungefragt den persoenlichen PvP-Status des Spielers
     }
 
     @EventHandler
@@ -49,7 +48,6 @@ public class PlayerJoinQuitListener implements Listener {
                 || player.hasPermission(Permissions.EXEMPT)) {
             return;
         }
-        // Grant spawn protection (default 15 seconds)
         plugin.getRespawnProtectionManager().giveProtection(player);
     }
 }

@@ -12,15 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Modul 1: Dynamisches Spielerlimit + Join-Reihenfolge.
- *
- * Wichtig: Das Limit wird NICHT ueber server.properties (max-players)
- * gesteuert. Stattdessen entscheidet dieses Modul in JEDEM
- * PlayerLoginEvent selbst, ob ein Spieler reinkommt - unabhaengig vom
- * Vanilla-Wert. Dadurch funktioniert der Bypass zuverlaessig auch bei
- * "vollem" Server, ohne fragile Reflection auf interne Server-Felder.
- */
 public class PlayerLimitModule {
 
     private final Stoneattack plugin;
@@ -39,8 +30,6 @@ public class PlayerLimitModule {
         this.logger = new JoinOrderLogger(plugin);
         loadState();
 
-        // Bereits online befindliche Spieler (z. B. nach /stoneattack reload)
-        // in die Reihenfolge einsortieren, sofern noch nicht enthalten.
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (!p.hasPermission("playerlimit.bypass") && !joinOrder.contains(p.getUniqueId())) {
                 joinOrder.add(p.getUniqueId(), p.getName());
@@ -52,11 +41,8 @@ public class PlayerLimitModule {
         if (logger != null) {
             logger.shutdown();
         }
-        // Das Limit wird bei jedem /playerlimit set|off sofort in die config.yml
-        // geschrieben - hier ist nichts mehr zu speichern.
     }
 
-    /** Liest das Limit erneut aus der config.yml (z. B. nach /stoneattack reload oder manueller Aenderung). */
     public void reload() {
         this.limit = plugin.getConfigManager().get().getInt(CONFIG_PATH, -1);
     }
@@ -87,11 +73,6 @@ public class PlayerLimitModule {
         persistLimit();
     }
 
-    /**
-     * Wird aus dem PlayerLoginEvent aufgerufen. Entscheidet, ob der
-     * Spieler reinkommen darf, und traegt ihn ggf. in die Join-
-     * Reihenfolge ein.
-     */
     public boolean canJoin(Player player) {
         if (player.hasPermission("playerlimit.bypass")) {
             return true;
@@ -111,12 +92,6 @@ public class PlayerLimitModule {
         joinOrder.remove(player.getUniqueId());
     }
 
-    /**
-     * Berechnet, welche Spieler aufgrund eines neuen (kleineren)
-     * Limits gekickt werden muessen: die zuletzt gejointen Nicht-
-     * Bypass-Spieler, "von hinten nach vorne". Bypass-Spieler werden
-     * niemals eingerechnet.
-     */
     public List<Player> calculatePlayersToKick(int newLimit) {
         int online = Bukkit.getOnlinePlayers().size();
         int kicksNeeded = online - newLimit;
@@ -143,20 +118,9 @@ public class PlayerLimitModule {
         return joinOrder.positionOf(player.getUniqueId());
     }
 
-    // ----------------------------------------------------------------
-    // Persistenz des Limits
-    //
-    // Das per /playerlimit set|off gesetzte Limit wird direkt als
-    // "playerlimit.default-limit" in die config.yml geschrieben. Damit ist
-    // es gleichzeitig der neue Standardwert und bleibt nach jedem Neustart
-    // erhalten (und ist in der config.yml sichtbar/editierbar).
-    // ----------------------------------------------------------------
-
     private void loadState() {
         File legacy = new File(plugin.getDataFolder(), "playerlimit-state.yml");
         if (legacy.exists()) {
-            // Migration: aeltere Versionen haben das Limit in einer eigenen Datei
-            // gespeichert. Diesen Wert einmalig in die config.yml uebernehmen.
             YamlConfiguration yaml = YamlConfiguration.loadConfiguration(legacy);
             this.limit = yaml.getInt("limit", plugin.getConfigManager().get().getInt(CONFIG_PATH, -1));
             persistLimit();

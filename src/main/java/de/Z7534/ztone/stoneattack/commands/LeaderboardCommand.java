@@ -27,9 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Befehl /leaderboard zum Platzieren, Verschieben, Hoehe einstellen und Verwalten.
- */
 public class LeaderboardCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
@@ -410,7 +407,9 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleReload(CommandSender sender, LeaderboardModule module) {
-        module.getHologramManager().reload();
+        plugin.getConfigManager().reload();
+        plugin.getMessagesManager().reload();
+        module.reload();
         plugin.getMessagesManager().send(sender, "leaderboard.reload-success");
     }
 
@@ -421,11 +420,10 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
         String periodArg = args[1].toLowerCase();
         if (periodArg.equals("all")) {
-            module.getPeriodResetManager().manualReset(TimePeriod.WEEK);
-            module.getPeriodResetManager().manualReset(TimePeriod.MONTH);
-            module.getCache().forceRefresh();
-            module.getHologramManager().reload();
-            plugin.getMessagesManager().send(sender, "leaderboard.reset-all-success");
+            module.getCache().resetPeriodsAsync(List.of(TimePeriod.WEEK, TimePeriod.MONTH), () -> {
+                module.getHologramManager().reload();
+                plugin.getMessagesManager().send(sender, "leaderboard.reset-success", Map.of("period", "week & month"));
+            });
             return;
         }
         TimePeriod period = null;
@@ -438,10 +436,11 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ColorUtil.parse("<red>Gueltige Zeitraeume: woche, monat, all</red>"));
             return;
         }
-        module.getPeriodResetManager().manualReset(period);
-        module.getCache().forceRefresh();
-        module.getHologramManager().reload();
-        plugin.getMessagesManager().send(sender, "leaderboard.reset-type-success", Map.of("leaderboard", period.key()));
+        TimePeriod targetPeriod = period;
+        module.getCache().resetPeriodsAsync(List.of(targetPeriod), () -> {
+            module.getHologramManager().reload();
+            plugin.getMessagesManager().send(sender, "leaderboard.reset-success", Map.of("period", targetPeriod.key()));
+        });
     }
 
     private void sendHelp(CommandSender sender) {
@@ -474,7 +473,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
                     List<String> list = List.of("all", "woche", "monat");
                     yield StringUtil.copyPartialMatches(args[1], list, new ArrayList<>());
                 }
-                case "removeplayer", "addplayer" -> null; // Online-Spieler
+                case "removeplayer", "addplayer" -> null;
                 default -> List.of();
             };
         }
@@ -490,7 +489,6 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3 && (sub.equals("removeplayer") || sub.equals("addplayer"))) {
             return StringUtil.copyPartialMatches(args[2], TYPES, new ArrayList<>());
         }
-        // Richtung als letztes Argument: place <lb> <welt> <x> <y> <z> <dir>  bzw. move <lb> [<welt>] <x> <y> <z> <dir>
         if ((sub.equals("place") && args.length == 7)
                 || (sub.equals("move") && (args.length == 6 || args.length == 7))) {
             return StringUtil.copyPartialMatches(args[args.length - 1], FACINGS, new ArrayList<>());

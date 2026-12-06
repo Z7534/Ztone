@@ -11,11 +11,6 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Rein informatives, taeglich rotierendes Logging der Join-
- * Reihenfolge. Laeuft komplett async, damit der Main-Thread nie
- * auf Datei-I/O wartet.
- */
 public class JoinOrderLogger {
 
     private final Stoneattack plugin;

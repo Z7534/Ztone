@@ -2,10 +2,6 @@ package de.Z7534.ztone.stonelog.util;
 
 import org.bukkit.World;
 
-/**
- * Liefert statt des technischen Weltnamens ("world_nether", "lobby_end", ...)
- * nur die Dimension: Overworld, Nether oder End.
- */
 public final class DimensionUtil {
 
     private DimensionUtil() {

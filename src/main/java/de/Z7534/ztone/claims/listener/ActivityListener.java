@@ -29,7 +29,6 @@ import java.util.UUID;
 
 public final class ActivityListener implements Listener {
 
-    /** Mindestabstand zwischen zwei Hinweisen pro Spieler. */
     private static final long MESSAGE_COOLDOWN_MS = 2000L;
 
     private final JavaPlugin plugin;
@@ -76,7 +75,6 @@ public final class ActivityListener implements Listener {
         claimManager.getOrCreatePlayerData(player.getUniqueId(), player.getName());
         activityManager.recordActivity(player.getUniqueId());
         activityManager.checkEntryHint(player);
-        // Prüfen, ob der Spieler in einem Claim steht, aus dem er gebannt/ausgeschlossen ist
         Bukkit.getScheduler().runTask(plugin, () -> {
             evictIfRestricted(player);
             if (nametagManager != null && player.isOnline()) {
@@ -87,7 +85,6 @@ public final class ActivityListener implements Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
-        // Nach dem Respawn direkt prüfen (1 Tick später)
         Player player = e.getPlayer();
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline()) {
@@ -129,23 +126,21 @@ public final class ActivityListener implements Listener {
 
     @EventHandler
     public void onMove(PlayerMoveEvent e) {
+        if (!e.hasChangedBlock()) return;
+
         Location from = e.getFrom();
         Location to = e.getTo();
         if (to == null) return;
 
-        if (from.getBlockX() != to.getBlockX()
-                || from.getBlockY() != to.getBlockY()
-                || from.getBlockZ() != to.getBlockZ()) {
-            activityManager.recordActivity(e.getPlayer().getUniqueId());
-            if (enforceBan(e)) {
-                return;
-            }
-            if (enforceCombat(e)) {
-                return;
-            }
-            if (enforceDragonEgg(e)) {
-                return;
-            }
+        activityManager.recordActivity(e.getPlayer().getUniqueId());
+        if (enforceBan(e)) {
+            return;
+        }
+        if (enforceCombat(e)) {
+            return;
+        }
+        if (enforceDragonEgg(e)) {
+            return;
         }
 
         if ((from.getBlockX() >> 4) != (to.getBlockX() >> 4)
@@ -157,12 +152,6 @@ public final class ActivityListener implements Listener {
         }
     }
 
-    /**
-     * Fängt jeden Teleport ab (Befehle, Homes, Warps, Enderperlen, Chorus-Früchte etc.).
-     * Wenn das Ziel in einem für den Spieler blockierten Claim liegt (Bann, Combat Tag, Drachenei),
-     * wird der Teleport nicht stur abgebrochen oder der Spieler im Claim gelassen,
-     * sondern direkt auf einen sicheren Platz per SafeSpotFinder umgeleitet.
-     */
     @EventHandler(priority = EventPriority.LOW)
     public void onTeleport(PlayerTeleportEvent e) {
         Player player = e.getPlayer();
@@ -191,7 +180,6 @@ public final class ActivityListener implements Listener {
         boolean eggBlocked = isDragonEggBlocked(player);
 
         if (banned || combatBlocked || eggBlocked) {
-            // Umleiten an einen sicheren Platz außerhalb des Ziel-Claims
             Optional<Location> safeSpot = banEnforcer.findSafeSpotOutside(to, claim);
             if (safeSpot.isPresent()) {
                 e.setTo(safeSpot.get());

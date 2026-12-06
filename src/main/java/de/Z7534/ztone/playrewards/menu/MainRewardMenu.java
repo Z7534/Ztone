@@ -24,11 +24,10 @@ public class MainRewardMenu implements InventoryHolder {
 
     public static final String TITLE = "<gradient:#FFAA00:#FF5500><bold>Belohnungs-Zentrum</bold></gradient>";
 
-    // Wunderschöne Player Heads für die Hauptmenü-Kategorien (minecraft-heads.com)
-    public static final String HEAD_DAILY = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOThjOGY4MmNjZjhkMmFjYjc5MDA4ZTE3ODM0MDAyZThkYzU2ZTczMmVhODljYzFkYjNiZGU0MjA2NjU4ZWY3ZCJ9fX0="; // Goldenes Geschenk
-    public static final String HEAD_STREAK = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzFiNzUzNjhkYjlhNzYzMzJkYzZkOWU1YzAwZTIzMmZkNDIzOGNhMWEzMDE5ZTdiNTIxZjE0ZmZjODMzMGU3YiJ9fX0="; // Feuerball / Flamme
-    public static final String HEAD_PLAYTIME = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzgxZGNkYjVhMDE3MzhiN2JjYzc0YTNjNWU3ZWQwMThhYjgyMTFkYTJhNTBlMWI2ZWRkNGQwYzgwNzUyNDJkMSJ9fX0="; // Goldene Uhr
-    public static final String HEAD_CLAIM_ALL = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTcyNmQ5ZDA2MzJlNDBiZGE1YmNmNjU4MzliYTJjYzk4YTg3YmQ2MTljNTNhZGYwMDMxMGQ2ZmM3MWYwNDJiNSJ9fX0="; // Rotes Geschenkpaket mit Goldschleife
+    public static final String HEAD_DAILY = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOThjOGY4MmNjZjhkMmFjYjc5MDA4ZTE3ODM0MDAyZThkYzU2ZTczMmVhODljYzFkYjNiZGU0MjA2NjU4ZWY3ZCJ9fX0=";
+    public static final String HEAD_STREAK = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzFiNzUzNjhkYjlhNzYzMzJkYzZkOWU1YzAwZTIzMmZkNDIzOGNhMWEzMDE5ZTdiNTIxZjE0ZmZjODMzMGU3YiJ9fX0=";
+    public static final String HEAD_PLAYTIME = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzgxZGNkYjVhMDE3MzhiN2JjYzc0YTNjNWU3ZWQwMThhYjgyMTFkYTJhNTBlMWI2ZWRkNGQwYzgwNzUyNDJkMSJ9fX0=";
+    public static final String HEAD_CLAIM_ALL = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTcyNmQ5ZDA2MzJlNDBiZGE1YmNmNjU4MzliYTJjYzk4YTg3YmQ2MTljNTNhZGYwMDMxMGQ2ZmM3MWYwNDJiNSJ9fX0=";
 
     private final PlayReward plugin;
     private final Player player;
@@ -62,7 +61,6 @@ public class MainRewardMenu implements InventoryHolder {
         String dailyFormatConfig = plugin.getConfig().getString("gui.overview.daily_playtime_format", "<gray>Gespielte Zeit heute: <yellow><bold>%time%</bold></yellow>");
         String dailyPlaytimeLine = dailyFormatConfig.replace("%time%", formattedDaily);
 
-        // Slot 4: Spieler-Kopf mit Gesamt-Übersicht (Stunden, formatierte Tage & heute)
         ItemStack profileHead = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta headMeta = (SkullMeta) profileHead.getItemMeta();
         if (headMeta != null) {
@@ -83,7 +81,6 @@ public class MainRewardMenu implements InventoryHolder {
         }
         inventory.setItem(4, profileHead);
 
-        // Slot 11: Daily Rewards (Wunderschöner Geschenk-Kopf)
         ItemStack dailyItem = HeadUtil.createHeadFromBase64(HEAD_DAILY);
         ItemMeta dailyMeta = dailyItem.getItemMeta();
         if (dailyMeta != null) {
@@ -106,7 +103,6 @@ public class MainRewardMenu implements InventoryHolder {
         }
         inventory.setItem(11, dailyItem);
 
-        // Slot 13: Claim All Rewards (Direkt in der Mitte des Hauptmenüs)
         ItemStack claimAllItem = HeadUtil.createHeadFromBase64(HEAD_CLAIM_ALL);
         ItemMeta claimAllMeta = claimAllItem.getItemMeta();
         if (claimAllMeta != null) {
@@ -133,7 +129,6 @@ public class MainRewardMenu implements InventoryHolder {
         }
         inventory.setItem(13, claimAllItem);
 
-        // Slot 15: Playtime Rewards (Wunderschöner goldener Uhr-Kopf)
         ItemStack playtimeItem = HeadUtil.createHeadFromBase64(HEAD_PLAYTIME);
         ItemMeta playtimeMeta = playtimeItem.getItemMeta();
         if (playtimeMeta != null) {
@@ -156,7 +151,6 @@ public class MainRewardMenu implements InventoryHolder {
         }
         inventory.setItem(15, playtimeItem);
 
-        // Slot 22: Streak Rewards (Einen Slot nach unten gesetzt, zentriert in Zeile 3 mit Feuerball-Kopf)
         ItemStack streakItem = HeadUtil.createHeadFromBase64(HEAD_STREAK);
         ItemMeta streakMeta = streakItem.getItemMeta();
         if (streakMeta != null) {

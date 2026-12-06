@@ -12,11 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Farbauswahl für die Gradient-Start- bzw. Endfarbe. Anders als früher gibt es hier
- * KEINE freie Hex-Eingabe mehr per Chat, sondern nur eine Auswahl aus genau den 15
- * Farben, die auch im normalen Farb-Setting-GUI (ClanColorGUI) zur Verfügung stehen.
- */
 public class ClanGradientColorGUI extends AbstractGUI {
 
     private final Clan clan;

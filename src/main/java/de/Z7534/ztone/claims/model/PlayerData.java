@@ -21,11 +21,6 @@ public final class PlayerData {
         this.lastSeen = System.currentTimeMillis();
     }
 
-    /**
-     * Unabhängige Kopie des aktuellen Stands. Wird für asynchrone Speichervorgänge
-     * benutzt, damit der Datenbank-Thread nicht auf dem lebenden Objekt liest,
-     * während der Server-Thread es gerade verändert.
-     */
     public PlayerData copy() {
         PlayerData c = new PlayerData(uuid, name);
         c.bonusClaimSlots = bonusClaimSlots;

@@ -52,14 +52,12 @@ public final class SpinCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // Toggle: Wenn der Spieler bereits spinnt -> Aufstehen
         StoneSitPose currentPose = sitManager.getPoseByPlayer(player);
         if (currentPose != null && currentPose.getPoseType() == PoseType.SPIN) {
             sitManager.removePose(currentPose, StopReason.GET_UP);
             return true;
         }
 
-        // Wenn der Spieler bereits normal sitzt oder eine andere Pose hat -> zuerst aufstehen
         if (sitManager.isEntitySitting(player)) {
             Seat seat = sitManager.getSeatByEntity(player);
             if (seat != null) {

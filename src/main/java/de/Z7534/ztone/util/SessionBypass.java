@@ -6,17 +6,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Wiederverwendbarer, rein sessionbasierter Bypass (wie der Claim-Bypass).
- * <p>
- * Die Basis-Permission erlaubt nur, den Bypass selbst ein- und auszuschalten. Aktiv ist er erst
- * nach dem Befehl. Der Zustand liegt bewusst nur im Arbeitsspeicher und wird beim Beitritt und beim
- * Verlassen des Servers zurückgesetzt. Mit der Auto-Join-Permission wird er beim Beitritt automatisch
- * aktiviert (diese Permission ist standardmäßig {@code false}, auch nicht für OPs).
- * <p>
- * Wird der Bypass von einem Admin explizit für einen anderen Spieler aktiviert, gilt er auch ohne
- * die Basis-Permission bis zum Verlassen des Servers.
- */
 public class SessionBypass {
 
     private final String permission;
@@ -73,9 +62,6 @@ public class SessionBypass {
         }
     }
 
-    /**
-     * Schaltet den Bypass um und liefert den neuen Zustand zurück.
-     */
     public boolean toggle(Player player) {
         UUID uuid = player.getUniqueId();
         if (active.remove(uuid)) {
@@ -86,11 +72,6 @@ public class SessionBypass {
         return true;
     }
 
-    /**
-     * Beim Beitritt: Zustand zurücksetzen und ggf. per Auto-Join-Permission aktivieren.
-     *
-     * @return true, wenn der Bypass automatisch aktiviert wurde
-     */
     public boolean handleJoin(Player player) {
         reset(player.getUniqueId());
         if (autoJoinPermission != null && player.hasPermission(autoJoinPermission)) {

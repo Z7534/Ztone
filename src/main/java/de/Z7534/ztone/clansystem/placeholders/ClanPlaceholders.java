@@ -56,7 +56,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
     public String onRequest(OfflinePlayer offlinePlayer, @NotNull String params) {
         String lower = params.toLowerCase();
 
-        // PvP & Dimensions-Platzhalter
         if (lower.equals("dimension_pvp") || lower.equals("world_pvp")) {
             if (offlinePlayer instanceof Player player) {
                 return String.valueOf(plugin.isDimensionPvPEnabled(player.getWorld()));
@@ -98,7 +97,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
         Clan clan = plugin.getClanManager() != null ? plugin.getClanManager().getClanByPlayer(offlinePlayer.getUniqueId()) : null;
 
         return switch (lower) {
-            // Suffix mit Farbe (Standard bei ohne _raw)
             case "clan_suffix", "suffix", "clan_tag", "tag",
                  "suffix_colored", "clan_suffix_colored", "tag_colored", "clan_tag_colored" -> {
                 if (clan == null || clan.getSuffix() == null || clan.getSuffix().isEmpty()) {
@@ -107,7 +105,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
                 yield ColorUtils.translateColors(clan.getColoredSuffix());
             }
 
-            // Suffix mit Farbe & Klammern [&r...&8] 
             case "suffix_formatted", "clan_suffix_formatted", "tag_formatted", "clan_tag_formatted" -> {
                 if (clan == null || clan.getSuffix() == null || clan.getSuffix().isEmpty()) {
                     yield "";
@@ -115,7 +112,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
                 yield ColorUtils.translateColors("&8[&r" + clan.getColoredSuffix() + "&8] ");
             }
 
-            // Suffix als reiner Rohtext (nur bei expliziter _raw Angabe)
             case "clan_suffix_raw", "suffix_raw", "clan_tag_raw", "tag_raw" -> {
                 if (clan == null || clan.getSuffix() == null) {
                     yield "";
@@ -123,7 +119,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
                 yield clan.getSuffix();
             }
 
-            // Clan-Name mit Farbe (Standard bei ohne _raw)
             case "clan_name", "name", "clan",
                  "clan_name_colored", "name_colored", "clan_colored" -> {
                 if (clan == null) {
@@ -132,7 +127,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
                 yield ColorUtils.translateColors(clan.getColoredName());
             }
 
-            // Clan-Name als reiner Rohtext (nur bei expliziter _raw Angabe)
             case "clan_name_raw", "name_raw", "clan_raw" -> {
                 if (clan == null) {
                     yield "";
@@ -147,7 +141,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
                 yield clan != null ? String.valueOf(clan.getPoints()) : "0";
             }
 
-            // Rang mit Farbe (Standard)
             case "clan_rank", "rank", "clan_rank_colored", "rank_colored" -> {
                 if (clan == null) {
                     yield "";
@@ -156,7 +149,6 @@ public class ClanPlaceholders extends PlaceholderExpansion {
                 yield member != null ? ColorUtils.translateColors(member.getDisplayRankName()) : "";
             }
 
-            // Rang als Rohtext (nur bei explizitem _raw)
             case "clan_rank_raw", "rank_raw" -> {
                 if (clan == null) {
                     yield "";

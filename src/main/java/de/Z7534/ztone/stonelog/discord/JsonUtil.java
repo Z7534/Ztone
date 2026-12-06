@@ -2,12 +2,6 @@ package de.Z7534.ztone.stonelog.discord;
 
 import java.util.List;
 
-/**
- * Baut das JSON-Payload fuer Discord-Webhooks manuell zusammen.
- * Bewusst ohne externe JSON-Library, damit Stonelog keine zusaetzlichen
- * Abhaengigkeiten in die Server-Jar mitbringen muss.
- * Unterstuetzt Batching von bis zu 10 Embeds in einem einzigen HTTP-Request.
- */
 public class JsonUtil {
 
     public static String buildPayload(String username, String avatarUrl, Embed embed) {
@@ -23,7 +17,6 @@ public class JsonUtil {
 
         if (username != null && !username.isBlank()) {
             String sanitized = username.trim();
-            // Discord API: username must be between 1 and 80 characters
             if (sanitized.length() > 80) {
                 sanitized = sanitized.substring(0, 77) + "...";
             }

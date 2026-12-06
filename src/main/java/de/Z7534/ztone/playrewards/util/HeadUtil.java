@@ -15,10 +15,6 @@ public final class HeadUtil {
 
     private HeadUtil() {}
 
-    /**
-     * Erstellt einen Spielerkopf mit einer Textur von minecraft-heads.com.
-     * Unterstützt direkte Base64-Strings, Texture-URLs oder Texture-Hashes.
-     */
     public static ItemStack createHeadFromBase64(String textureInput) {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         if (textureInput == null || textureInput.trim().isEmpty()) {
@@ -28,12 +24,10 @@ public final class HeadUtil {
         String raw = textureInput.trim();
         String base64Value = raw;
 
-        // Falls eine reine URL übergeben wurde
         if (raw.startsWith("http://") || raw.startsWith("https://")) {
             String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + raw + "\"}}}";
             base64Value = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
         } else if (raw.matches("^[0-9a-fA-F]{64}$")) {
-            // Falls ein reiner 64-stelliger Minecraft-Texture-Hash übergeben wurde
             String url = "http://textures.minecraft.net/texture/" + raw;
             String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + url + "\"}}}";
             base64Value = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
@@ -47,7 +41,6 @@ public final class HeadUtil {
                 meta.setPlayerProfile(profile);
                 head.setItemMeta(meta);
             } catch (Exception ignored) {
-                // Fallback, falls die Textur ungültig ist
             }
         }
         return head;

@@ -65,8 +65,6 @@ public class ActionBlockListener implements Listener {
             return;
         }
 
-        // Only command-based / plugin-based teleports are blocked (e.g. /tp, /tpa, /home, /spawn)
-        // Enderpearls, chorus fruits, nether/end portals etc. remain explicitly allowed!
         PlayerTeleportEvent.TeleportCause cause = event.getCause();
         if (cause == PlayerTeleportEvent.TeleportCause.COMMAND || cause == PlayerTeleportEvent.TeleportCause.PLUGIN) {
             event.setCancelled(true);
@@ -85,7 +83,7 @@ public class ActionBlockListener implements Listener {
         }
 
         Material mat = event.getClickedBlock().getType();
-        if (mat == Material.ENDER_CHEST || event.getClickedBlock().getState() instanceof Container) {
+        if (mat == Material.ENDER_CHEST || event.getClickedBlock().getState(false) instanceof Container) {
             event.setCancelled(true);
             plugin.getMessageDispatcher().send(player, "Container_Blocked_InCombat");
         }
@@ -102,7 +100,7 @@ public class ActionBlockListener implements Listener {
 
         InventoryType type = event.getInventory().getType();
         boolean isContainer = CONTAINER_TYPES.contains(type)
-                || (event.getInventory().getHolder() instanceof Container);
+                || (event.getInventory().getHolder(false) instanceof Container);
 
         if (isContainer) {
             event.setCancelled(true);
@@ -131,7 +129,6 @@ public class ActionBlockListener implements Listener {
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
         if (plugin.getCombatManager().isTagged(player.getUniqueId())) {
-            // Alle Befehle im Kampf blockieren!
             event.setCancelled(true);
             plugin.getMessageDispatcher().send(player, "Command_Denied_InCombat");
         }

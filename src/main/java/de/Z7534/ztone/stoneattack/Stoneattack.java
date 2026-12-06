@@ -37,7 +37,7 @@ public class Stoneattack {
     private PlayerLimitModule playerLimitModule;
     private PerformanceModule performanceModule;
     private LeaderboardModule leaderboardModule;
-    private Economy economy;
+    private volatile Economy economy;
 
     public Stoneattack(Ztone plugin) {
         this.plugin = plugin;
@@ -86,7 +86,7 @@ public class Stoneattack {
 
         if (configManager.get().getBoolean("module.leaderboard", true)) {
             if (economy == null) {
-                getLogger().severe(messagesManager.raw("leaderboard.money-unavailable-console"));
+                getLogger().warning(messagesManager.raw("leaderboard.money-unavailable-console"));
             }
             leaderboardModule = new LeaderboardModule(this);
             leaderboardModule.enable();
@@ -206,6 +206,9 @@ public class Stoneattack {
     }
 
     public Economy getEconomy() {
+        if (economy == null) {
+            setupEconomy();
+        }
         return economy;
     }
 
