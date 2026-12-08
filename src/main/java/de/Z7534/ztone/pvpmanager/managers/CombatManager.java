@@ -49,6 +49,9 @@ public class CombatManager {
                 player.setFlying(false);
                 player.setAllowFlight(false);
             }
+            if (plugin.getBorderHoppingManager() != null) {
+                plugin.getBorderHoppingManager().evictIfStuckInClaim(player);
+            }
             plugin.getDisplayManager().updateCombatDisplay(player, (endTime - now) / 1000);
             plugin.getGlowManager().reassert(player);
         }
@@ -111,6 +114,9 @@ public class CombatManager {
         boolean wasTagged = isTagged(player.getUniqueId());
         tagEndsAt.remove(player.getUniqueId());
         opponents.remove(player.getUniqueId());
+        if (plugin.getBorderHoppingManager() != null) {
+            plugin.getBorderHoppingManager().cleanup(player.getUniqueId());
+        }
         plugin.getGlowManager().setGlowing(player, false);
         plugin.getDisplayManager().clearCombatDisplay(player);
 

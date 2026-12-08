@@ -160,6 +160,11 @@ public final class SitManager {
             return null;
         }
 
+        Seat existingSeat = getSeatByEntity(entity);
+        if (existingSeat != null) {
+            removeSeat(existingSeat, StopReason.SWITCH, false);
+        }
+
         if (entity instanceof Player player) {
             StoneSitPose pose = getPoseByPlayer(player);
             if (pose != null) {
@@ -225,7 +230,20 @@ public final class SitManager {
     }
 
     public void moveSeat(Seat seat, BlockFace blockDirection) {
-        if (seat.getEntity() instanceof Player player) {
+        if (seat == null || blockDirection == null) {
+            return;
+        }
+        LivingEntity entity = seat.getEntity();
+        if (entity == null || !entity.isValid() || seats.get(entity.getUniqueId()) != seat) {
+            removeSeatFromBlockMap(seat);
+            return;
+        }
+        Entity seatEntity = seat.getSeatEntity();
+        if (seatEntity == null || !seatEntity.isValid()) {
+            removeSeat(seat, StopReason.ENVIRONMENT, false);
+            return;
+        }
+        if (entity instanceof Player player) {
             PlayerMoveEvent playerMoveEvent = new PlayerMoveEvent(
                     player,
                     player.getLocation(),
@@ -237,15 +255,19 @@ public final class SitManager {
             }
         }
         Block nextBlock = seat.getBlock().getRelative(blockDirection);
-        double sitBlockDataHeightOffset = getSitBlockDataHeightOffset(seat.getBlock().getBlockData());
         Location newSeatLocation = seat.getLocation().add(
                 blockDirection.getModX(),
-                blockDirection.getModY() + (nextBlock.getBlockData() instanceof Stairs ? STAIR_Y_OFFSET : 0d) + sitBlockDataHeightOffset,
+                blockDirection.getModY(),
                 blockDirection.getModZ()
         );
+        removeSeatFromBlockMap(seat);
         seat.setBlock(nextBlock);
+        blockSeats.computeIfAbsent(nextBlock, b -> new HashSet<>()).add(seat);
         seat.setLocation(newSeatLocation);
-        setEntityLocation(seat.getSeatEntity(), newSeatLocation);
+        setEntityLocation(seatEntity, newSeatLocation);
+        if (!seatEntity.isValid() || !seatEntity.getPassengers().contains(entity)) {
+            removeSeat(seat, StopReason.ENVIRONMENT, false);
+        }
     }
 
     public boolean removeSeat(Seat seat, StopReason stopReason) {
@@ -262,22 +284,23 @@ public final class SitManager {
             return false;
         }
 
-        seats.remove(entity.getUniqueId());
-
-        Set<Seat> blockSeatList = blockSeats.get(seat.getBlock());
-        if (blockSeatList != null) {
-            blockSeatList.remove(seat);
-            if (blockSeatList.isEmpty()) {
-                blockSeats.remove(seat.getBlock());
+        boolean wasActive = false;
+        if (entity != null) {
+            Seat currentSeat = seats.get(entity.getUniqueId());
+            if (currentSeat == seat) {
+                seats.remove(entity.getUniqueId());
+                wasActive = true;
             }
         }
 
-        if (useSafeDismount) {
+        removeSeatFromBlockMap(seat);
+
+        if (wasActive && useSafeDismount) {
             handleSafeSeatDismount(seat);
         }
 
         Entity seatEntity = seat.getSeatEntity();
-        if (seatEntity != null) {
+        if (seatEntity != null && seatEntity.isValid()) {
             if (!stopReason.isUsingEntityTask() || !plugin.isEnabled()) {
                 seatEntity.remove();
             } else {
@@ -285,6 +308,29 @@ public final class SitManager {
             }
         }
         return true;
+    }
+
+    private void removeSeatFromBlockMap(Seat seat) {
+        boolean removed = false;
+        Block seatBlock = seat.getBlock();
+        if (seatBlock != null) {
+            Set<Seat> blockSeatList = blockSeats.get(seatBlock);
+            if (blockSeatList != null) {
+                removed = blockSeatList.remove(seat);
+                if (blockSeatList.isEmpty()) {
+                    blockSeats.remove(seatBlock);
+                }
+            }
+        }
+        if (!removed) {
+            Iterator<Map.Entry<Block, Set<Seat>>> iterator = blockSeats.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Set<Seat> set = iterator.next().getValue();
+                if (set.remove(seat) && set.isEmpty()) {
+                    iterator.remove();
+                }
+            }
+        }
     }
 
     public void handleSafeSeatDismount(Seat seat) {
@@ -538,24 +584,27 @@ public final class SitManager {
 
         Seat seat = pose.getSeat();
 
-        poses.remove(player.getUniqueId());
-        Set<StoneSitPose> blockPoseList = blockPoses.get(seat.getBlock());
-        if (blockPoseList != null) {
-            blockPoseList.remove(pose);
-            if (blockPoseList.isEmpty()) {
-                blockPoses.remove(seat.getBlock());
+        boolean wasActive = false;
+        if (player != null) {
+            StoneSitPose currentPose = poses.get(player.getUniqueId());
+            if (currentPose == pose) {
+                poses.remove(player.getUniqueId());
+                wasActive = true;
             }
         }
 
-        player.removeScoreboardTag(POSE_TAG);
-        if (useSafeDismount) {
-            handleSafeSeatDismount(seat);
+        removePoseFromBlockMap(pose);
+
+        if (wasActive) {
+            player.removeScoreboardTag(POSE_TAG);
+            if (useSafeDismount) {
+                handleSafeSeatDismount(seat);
+            }
+            pose.remove();
         }
 
-        pose.remove();
-
         Entity seatEntity = seat.getSeatEntity();
-        if (seatEntity != null) {
+        if (seatEntity != null && seatEntity.isValid()) {
             if (!stopReason.isUsingEntityTask() || !plugin.isEnabled()) {
                 seatEntity.remove();
             } else {
@@ -565,6 +614,29 @@ public final class SitManager {
 
         stopPoseTaskIfIdle();
         return true;
+    }
+
+    private void removePoseFromBlockMap(StoneSitPose pose) {
+        boolean removed = false;
+        Block poseBlock = pose.getSeat().getBlock();
+        if (poseBlock != null) {
+            Set<StoneSitPose> blockPoseList = blockPoses.get(poseBlock);
+            if (blockPoseList != null) {
+                removed = blockPoseList.remove(pose);
+                if (blockPoseList.isEmpty()) {
+                    blockPoses.remove(poseBlock);
+                }
+            }
+        }
+        if (!removed) {
+            Iterator<Map.Entry<Block, Set<StoneSitPose>>> iterator = blockPoses.entrySet().iterator();
+            while (iterator.hasNext()) {
+                Set<StoneSitPose> set = iterator.next().getValue();
+                if (set.remove(pose) && set.isEmpty()) {
+                    iterator.remove();
+                }
+            }
+        }
     }
 
     private void ensurePoseTaskRunning() {

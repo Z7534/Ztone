@@ -133,10 +133,10 @@ public final class ActivityListener implements Listener {
         if (to == null) return;
 
         activityManager.recordActivity(e.getPlayer().getUniqueId());
-        if (enforceBan(e)) {
+        if (enforceCombat(e)) {
             return;
         }
-        if (enforceCombat(e)) {
+        if (enforceBan(e)) {
             return;
         }
         if (enforceDragonEgg(e)) {
@@ -180,11 +180,29 @@ public final class ActivityListener implements Listener {
         boolean eggBlocked = isDragonEggBlocked(player);
 
         if (banned || combatBlocked || eggBlocked) {
+            PlayerTeleportEvent.TeleportCause cause = e.getCause();
+            String causeName = cause.name();
+            boolean isMobilityTeleport = cause == PlayerTeleportEvent.TeleportCause.ENDER_PEARL
+                    || "CHORUS_FRUIT".equals(causeName)
+                    || "CONSUMABLE_EFFECT".equals(causeName);
+
+            if (combatBlocked && !banned && !eggBlocked && isMobilityTeleport) {
+                Claim fromClaim = claimManager.getClaimAt(e.getFrom());
+                if (fromClaim == null || !isCombatBlocked(player, fromClaim)) {
+                    e.setCancelled(true);
+                    sendCombatMessage(player);
+                    return;
+                }
+            }
+
             Optional<Location> safeSpot = banEnforcer.findSafeSpotOutside(to, claim);
             if (safeSpot.isPresent()) {
                 e.setTo(safeSpot.get());
             } else {
                 e.setTo(to.getWorld().getSpawnLocation());
+            }
+            if (player.isGliding()) {
+                player.setGliding(false);
             }
 
             if (banned) {
@@ -251,8 +269,15 @@ public final class ActivityListener implements Listener {
         Claim target = claimManager.getClaimAt(e.getTo());
         if (target == null || !isCombatBlocked(player, target)) return false;
 
+        de.Z7534.ztone.Ztone ztone = de.Z7534.ztone.Ztone.getInstance();
+        if (ztone != null && ztone.getPvpManager() != null
+                && ztone.getPvpManager().getBorderHoppingManager() != null) {
+            var borderMgr = ztone.getPvpManager().getBorderHoppingManager();
+            return borderMgr.handleMove(e, true, borderMgr.isEnabled());
+        }
+
         Claim origin = claimManager.getClaimAt(e.getFrom());
-        if (origin == target) {
+        if (origin != null && isCombatBlocked(player, origin)) {
             stopElytraGliding(player, null, null);
             e.setCancelled(true);
             evictIfRestricted(player);
@@ -314,11 +339,17 @@ public final class ActivityListener implements Listener {
         boolean combatBlocked = isCombatBlocked(player, claim);
         boolean eggBlocked = isDragonEggBlocked(player);
 
-        if (banned) {
-            banEnforcer.evict(player, claim);
-        } else if (combatBlocked) {
+        if (combatBlocked) {
+            de.Z7534.ztone.Ztone ztone = de.Z7534.ztone.Ztone.getInstance();
+            if (ztone != null && ztone.getPvpManager() != null
+                    && ztone.getPvpManager().getBorderHoppingManager() != null) {
+                ztone.getPvpManager().getBorderHoppingManager().evictAndPushFromClaim(player, claim);
+                return;
+            }
             banEnforcer.evict(player, claim);
             sendCombatMessage(player);
+        } else if (banned) {
+            banEnforcer.evict(player, claim);
         } else if (eggBlocked) {
             banEnforcer.evict(player, claim);
             sendEggMessage(player);

@@ -195,6 +195,10 @@ Anti Border Hopping:
     Enabled: true
     # How much force for the pushback (Minimum 0.1 and Maximum 4)
     Force: 1.2
+    # Target distance in blocks to launch combat-tagged players away from claims/safezones
+    Target Blocks: 10.0
+    # Duration in milliseconds to prevent re-gliding with Elytra after pushback
+    Glide Lock Millis: 750
     # Block attempts to enter a safe zone with enderpearls while tagged
     Block EnderPearl: true
     # Shows a text hologram when the player gets pushed back (MC 1.19.4+)

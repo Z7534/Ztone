@@ -898,7 +898,13 @@ public class Ztone extends JavaPlugin {
                         && pvpManager.getCombatManager().isTagged(player.getUniqueId())
                         && (pvpClaimBypass == null || !pvpClaimBypass.isPlayerBypassed(player));
 
-                if (banned || eggBlocked || combatBlocked) {
+                if (combatBlocked) {
+                    if (pvpManager.getBorderHoppingManager() != null) {
+                        pvpManager.getBorderHoppingManager().evictAndPushFromClaim(player, claim);
+                    } else {
+                        claims.getBanEnforcer().evict(player, claim);
+                    }
+                } else if (banned || eggBlocked) {
                     claims.getBanEnforcer().evict(player, claim);
                 }
             }

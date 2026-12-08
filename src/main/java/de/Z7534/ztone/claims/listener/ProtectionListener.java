@@ -1161,26 +1161,37 @@ public final class ProtectionListener implements Listener {
                            passengerInCombat = true;
                         }
 
-                        if (passengerInCombat && (this.pvpClaimBypass == null || !this.pvpClaimBypass.isClaimBypassed(toClaim.id()))) {
-                           List<Entity> passengers = new ArrayList(vehicle.getPassengers());
-                           vehicle.eject();
-                           vehicle.teleport(from);
+                         if (passengerInCombat && (this.pvpClaimBypass == null || !this.pvpClaimBypass.isClaimBypassed(toClaim.id()))) {
+                            List<Entity> passengers = new ArrayList(vehicle.getPassengers());
+                            vehicle.eject();
+                            vehicle.teleport(from);
+                            var borderMgr = pvpMgr.getBorderHoppingManager();
 
-                           for(Entity passenger : passengers) {
-                              passenger.teleport(from);
-                              if (passenger instanceof Player) {
-                                 Player p = (Player)passenger;
-                                 String msg = this.config.message("cannot-enter-combat");
-                                 if (msg == null || msg.isBlank() || msg.equals("cannot-enter-combat")) {
-                                    msg = "<red>ᴅᴜ ʙɪꜱᴛ ɪᴍ ᴋᴀᴍᴘꜰ! ᴅᴜ ᴋᴀɴɴꜱᴛ ᴋᴇɪɴᴇ ᴄʟᴀɪᴍꜱ ʙᴇᴛʀᴇᴛᴇɴ.</red>";
-                                 }
+                            for(Entity passenger : passengers) {
+                               if (passenger instanceof Player p) {
+                                  if (borderMgr != null) {
+                                     borderMgr.safeTeleport(p, from);
+                                  } else {
+                                     p.teleport(from);
+                                  }
+                                  if (pvpMgr.getCombatManager().isTagged(p.getUniqueId()) && !this.bypass.isActive(p) && !pvpMgr.getOverrideManager().isOverriding(p.getUniqueId()) && (this.pvpClaimBypass == null || !this.pvpClaimBypass.isPlayerBypassed(p))) {
+                                     if (borderMgr != null) {
+                                        borderMgr.launchPlayerAwayFromClaim(p, from, to);
+                                     } else {
+                                        String msg = this.config.message("cannot-enter-combat");
+                                        if (msg == null || msg.isBlank() || msg.equals("cannot-enter-combat")) {
+                                       msg = "<red>ᴅᴜ ʙɪꜱᴛ ɪᴍ ᴋᴀᴍᴘꜰ! ᴅᴜ ᴋᴀɴɴꜱᴛ ᴋᴇɪɴᴇ ᴄʟᴀɪᴍꜱ ʙᴇᴛʀᴇᴛᴇɴ.</red>";
+                                        }
+                                        p.sendMessage(Text.line(this.config.prefix() + msg));
+                                     }
+                                  }
+                               } else {
+                                  passenger.teleport(from);
+                               }
+                            }
 
-                                 p.sendMessage(Text.line(this.config.prefix() + msg));
-                              }
-                           }
-
-                           return;
-                        }
+                            return;
+                         }
                         break;
                      }
                   }

@@ -1,5 +1,6 @@
 package de.Z7534.ztone.claims.manager;
 
+import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.claims.config.ConfigManager;
 import de.Z7534.ztone.claims.model.ChunkPos;
 import de.Z7534.ztone.claims.model.Claim;
@@ -75,22 +76,28 @@ public final class BanEnforcer {
         }
         online.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
         try {
-            var stoneSit = de.Z7534.ztone.Ztone.getInstance().getStoneSit();
+            var stoneSit = Ztone.getInstance().getStoneSit();
             if (stoneSit != null && stoneSit.getSitManager() != null) {
                 stoneSit.getSitManager().stopAllForPlayer(online, de.Z7534.ztone.stonesit.model.StopReason.PLUGIN);
             }
         } catch (Throwable ignored) {}
 
-        safeSpotFinder.findSafeSpot(online.getLocation(), claim, config.banSafeSpotRadius())
-                .ifPresentOrElse(loc -> {
-                    online.teleport(loc);
-                    online.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
-                    online.setGliding(false);
-                }, () -> {
-                    online.teleport(online.getWorld().getSpawnLocation());
-                    online.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
-                    online.setGliding(false);
-                });
+        Location target = safeSpotFinder.findSafeSpot(online.getLocation(), claim, config.banSafeSpotRadius())
+                .orElseGet(() -> online.getWorld().getSpawnLocation());
+
+        teleportBypassingCombat(online, target);
+        online.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+        online.setGliding(false);
         online.sendMessage(Text.line(config.prefix() + config.message("banned-teleported")));
+    }
+
+    private void teleportBypassingCombat(Player player, Location target) {
+        Ztone ztone = Ztone.getInstance();
+        if (ztone != null && ztone.getPvpManager() != null
+                && ztone.getPvpManager().getBorderHoppingManager() != null) {
+            ztone.getPvpManager().getBorderHoppingManager().safeTeleport(player, target);
+            return;
+        }
+        player.teleport(target);
     }
 }

@@ -20,6 +20,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -786,21 +787,27 @@ public final class SitListener implements Listener {
         if (sitManager.getAllSeats().isEmpty() && sitManager.getAllPoses().isEmpty()) {
             return;
         }
-        Set<Seat> moveList = new HashSet<>();
-        Set<StoneSitPose> breakPoses = new HashSet<>();
-        for (Block block : blocks) {
-            moveList.addAll(sitManager.getSeatsByBlock(block));
-            if (config.isGetUpBreak()) {
-                breakPoses.addAll(sitManager.getPosesByBlock(block));
+        Set<Block> affectedBlocks = new HashSet<>(blocks);
+        Block pistonBlock = event.getBlock();
+        if (pistonBlock.getBlockData() instanceof Directional directional) {
+            BlockFace pistonFacing = directional.getFacing();
+            if (event instanceof BlockPistonExtendEvent && pistonFacing == BlockFace.UP) {
+                affectedBlocks.add(pistonBlock);
+            } else if (event instanceof BlockPistonRetractEvent) {
+                affectedBlocks.add(pistonBlock.getRelative(pistonFacing));
             }
         }
-        for (Seat seat : moveList) {
-            sitManager.moveSeat(seat, event.getDirection());
+
+        Set<Seat> affectedSeats = new HashSet<>();
+        Set<StoneSitPose> affectedPoses = new HashSet<>();
+        for (Block block : affectedBlocks) {
+            affectedSeats.addAll(sitManager.getSeatsByBlock(block));
+            affectedPoses.addAll(sitManager.getPosesByBlock(block));
         }
-        for (StoneSitPose pose : breakPoses) {
-            if (SitManager.isKickProtected(pose.getPlayer())) {
-                continue;
-            }
+        for (Seat seat : affectedSeats) {
+            sitManager.removeSeat(seat, StopReason.BLOCK_BREAK);
+        }
+        for (StoneSitPose pose : affectedPoses) {
             sitManager.removePose(pose, StopReason.BLOCK_BREAK);
         }
     }

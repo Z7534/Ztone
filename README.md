@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.17).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.18).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -37,6 +37,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 29. [Changelog v1.1.15](#28-changelog-v1115)
 30. [Changelog v1.1.16](#29-changelog-v1116)
 31. [Changelog v1.1.17](#30-changelog-v1117)
+32. [Changelog v1.1.18](#31-changelog-v1118)
 
 ---
 
@@ -227,14 +228,15 @@ Ztone 1.1.3 ersetzt die alte pauschale Regionenblockade durch ein natives WorldG
 
 ---
 
-### 🔹 Combat-Sperre für Claims (Anti-Combat-Flucht)
+### 🔹 Combat-Sperre für Claims (Anti-Combat-Flucht & ~10-Block-Pushback)
 > [!IMPORTANT]
-> **Claim-Eintrittsverbot im Kampf:**  
-> Spieler mit aktivem Combat-Tag können fremde oder geschützte Claims **nicht betreten**.  
-> Jeder Versuch (Laufen, Springen, Teleportation, Enderperlen, Reittiere) wird mit einer Rollback-Aktion abgewehrt und Reittiere werden abgeworfen (Verhalten analog zum Claim-Bann).  
+> **Claim-Eintrittsverbot & Wegschleudern im Kampf:**  
+> Spieler mit aktivem Combat-Tag können fremde oder geschützte Claims **nicht betreten** und bleiben nicht an der Grenze hängen.  
+> Jeder Versuch (Laufen, Sprinten, Elytra-Gleiten/Feuerwerk, Boote, Minecarts, Reittiere, Enderperlen, Chorusfrüchte) wird zuverlässig abgewehrt: Der Spieler wird sauber **~10 Blöcke vom Claim weggeschleudert** (konfigurierbar über `Anti Border Hopping.Push Back.Target Blocks` in `pvpmanager/config.yml`), aktives Elytra-Gleiten sowie angeheftete Boost-Feuerwerksraketen werden gestoppt (inkl. kurzer Glide-Sperre über `Glide Lock Millis`), und Fahrzeuge/Reittiere werfen getaggte Insassen vor der Grenze ab.  
+> Befindet sich ein Spieler beim Taggen bereits im Claim, wird er automatisch an den nächsten freien Rand befördert und weggeschleudert.  
 > **Ausnahmen:**  
 > 1. Claims, auf denen Admins PvP per `/claimspvpoverride` freigeschaltet haben.  
-> 2. Admins mit aktivem Bypass (`claims.admin.bypass` oder `/pvpoverride`).
+> 2. Admins mit aktivem Bypass (`claims.admin.bypass`, `/pvpoverride` oder `/claimspvpoverride player`).
 
 ---
 
@@ -514,7 +516,7 @@ Alle Platzhalter erfordern das installierte Plugin **PlaceholderAPI**.
 # Kompilieren mit Gradle Shadow-Jar
 ./gradlew shadowJar
 ```
-Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.17.jar`.
+Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.18.jar`.
 
 ---
 
@@ -919,3 +921,24 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.17.jar
 * **SnakeYAML-Duplikate & Windows-Gradle-Clean behoben:**
   * Doppelte Command- und Permission-Schlüssel (`claimnametags`, `claims.admin.nametags`, `claims.admin.nametags.bypass`, `claims.admin.bypass.sit`) in der `plugin.yml` bereinigt.
   * Automatisches Entfernen von `dos:readonly`-Attributen auf Build-Verzeichnissen in `build.gradle.kts` verhindert `Unable to delete directory` bei `gradle clean` unter Windows.
+
+---
+
+## 31. Changelog v1.1.18
+
+### ⚔️ PvPManager & Claims (Anti-Border-Hopping ~10-Block-Pushback & Elytra-Schutz)
+* **Versionierung:** Plugin, Build-System (`gradle.properties`, `plugin.yml`) und Dokumentation auf Version `1.1.18` angehoben.
+* **Zuverlässiges ~10-Blöcke Wegschleudern ohne Hängenbleiben (`BorderHoppingManager`, `BorderHoppingListener`, `ActivityListener`):**
+  * Combat-getaggte Spieler, die in geschützte Claims oder WorldGuard-Safezones laufen/fliegen, werden nicht mehr an der Grenze festgehalten, sondern gezielt **~10 Blöcke vom Claim weggeschleudert** (konfigurierbar über `Anti Border Hopping.Push Back.Target Blocks`, Standard: `10.0`).
+  * **Next-Tick-Velocity:** Der Abstoß-Impuls wird 1 Tick nach `event.setTo(...)`/Teleport angewendet, damit Paper/Minecraft die Velocity nicht durch das Positions-Reset-Paket schluckt.
+  * **Geometrische Auswärts-Richtung:** Ermittelt die horizontale Normale direkt aus den überquerten Chunk-Grenzen und bewertet 16 Kandidatenwinkel, um Spieler weder schräg entlang der Claim-Wand noch in benachbarte Claims oder Ecken zu schleudern.
+  * **Situative Physik:** Abgestimmte Impulse für Boden/Sprint-Jump, Wasser und Luft/Elytra inklusive Fallschaden-Reset (`setFallDistance(0)`).
+* **Elytra- & Feuerwerks-Handling:**
+  * Aktives Gleiten wird beim Grenz-Kontakt sofort beendet und angeheftete Boost-Feuerwerksraketen werden entfernt.
+  * Eine kurze, konfigurierbare Glide-Sperre (`Anti Border Hopping.Push Back.Glide Lock Millis`, Standard: `750` ms) verhindert direktes Weiter-Gleiten (`EntityToggleGlideEvent`) sowie Feuerwerks-Boosts (`PlayerElytraBoostEvent`, ohne die Rakete zu verbrauchen).
+  * Optionales automatisches Ablegen der Elytra über `Anti Border Hopping.Push Back.Remove Elytra` (`false` als Standard) wird nun aktiv umgesetzt.
+* **Anti-Stuck, Fahrzeuge, Reittiere & Teleports:**
+  * **Combat-Teleport-Bypass-Fix:** Interne Claim-Evictions (`BorderHoppingManager.safeTeleport`, `BanEnforcer`, `Ztone.evictFromClaimIfRestricted`) umgehen nun sauber die Combat-Teleport-Sperre des `ActionBlockListener`, sodass Spieler beim Taggen im Claim oder im 1-Sekunden-`CombatManager`-Tick nie im Claim hängen bleiben können.
+  * **Nearest-Border-Eviction:** Bereits im Claim befindliche getaggte Spieler werden an die nächste freie Stelle außerhalb des Claims (bis 4 Chunks Radius, sonst `SafeSpotFinder`-Fallback) gesetzt und von dort ~10 Blöcke weggeschleudert.
+  * **Reittiere & Fahrzeuge:** Reittiere (Pferd, Kamel, Happy Ghast etc. via `EntityMoveEvent`) sowie Boote/Minecarts (`ProtectionListener.onVehicleMove`) werfen getaggte Spieler vor der Claim-Grenze ab und schleudern sie ebenfalls weg.
+  * **Priorität & Mobilität:** `enforceCombat` läuft in `ActivityListener` nun vor `enforceBan` (kein Festkleben an `banAll`-Claims im Kampf); Enderperlen und Chorusfrüchte von außen in Claims werden im Kampf direkt abgebrochen.
