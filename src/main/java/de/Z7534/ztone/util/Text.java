@@ -1,6 +1,5 @@
-package de.Z7534.ztone.claims.util;
+package de.Z7534.ztone.util;
 
-import de.Z7534.ztone.util.SmallCapsUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;

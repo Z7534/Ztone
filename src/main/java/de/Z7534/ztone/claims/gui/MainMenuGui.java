@@ -3,7 +3,7 @@ package de.Z7534.ztone.claims.gui;
 import de.Z7534.ztone.claims.ClaimsContext;
 import de.Z7534.ztone.claims.model.PlayerData;
 import de.Z7534.ztone.claims.util.ItemBuilder;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;

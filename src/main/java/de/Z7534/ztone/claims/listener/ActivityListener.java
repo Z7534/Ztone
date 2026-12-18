@@ -11,7 +11,7 @@ import de.Z7534.ztone.claims.manager.ClaimNametagManager;
 import de.Z7534.ztone.claims.manager.PvPClaimBypassManager;
 import de.Z7534.ztone.claims.manager.SelectionManager;
 import de.Z7534.ztone.claims.model.Claim;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

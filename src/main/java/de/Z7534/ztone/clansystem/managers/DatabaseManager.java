@@ -77,7 +77,6 @@ public class DatabaseManager {
             }
 
             plugin.getLogger().info("Datenbankverbindung hergestellt! (" + dialect.type() + ")");
-            startBackupTask();
             return true;
 
         } catch (Exception e) {
@@ -105,7 +104,6 @@ public class DatabaseManager {
     }
 
     public void disconnect() {
-        stopBackupTask();
         if (dbExecutor != null && !dbExecutor.isShutdown()) {
             dbExecutor.shutdown();
             try {
@@ -1475,101 +1473,6 @@ public class DatabaseManager {
 
     public SqlDialect getDialect() {
         return dialect;
-    }
-
-    public void startBackupTask() {
-        stopBackupTask();
-        backupTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::performBackup, 6000L, 6000L);
-        plugin.getLogger().info("Automatischer 5-Minuten Datenbank-Backup-Task gestartet.");
-    }
-
-    public void stopBackupTask() {
-        if (backupTask != null) {
-            backupTask.cancel();
-            backupTask = null;
-        }
-    }
-
-    public void performBackup() {
-        try {
-            File pluginDir = plugin.getDataFolder();
-            File backupsDir = new File(pluginDir, "backups");
-            if (!backupsDir.exists()) {
-                backupsDir.mkdirs();
-            }
-
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss");
-            String timestamp = sdf.format(new Date());
-            File runDir = new File(backupsDir, "backup_" + timestamp);
-            if (!runDir.exists()) {
-                runDir.mkdirs();
-            }
-
-            if (dialect != null && dialect.type() == StorageType.SQLITE && dataSource != null && !dataSource.isClosed()) {
-                try (Connection conn = dataSource.getConnection(); Statement stmt = conn.createStatement()) {
-                    stmt.execute("PRAGMA wal_checkpoint(PASSIVE)");
-                    File clanBackup = new File(runDir, "clans.db");
-                    String escapedPath = clanBackup.getAbsolutePath().replace("\\", "/").replace("'", "''");
-                    stmt.execute("VACUUM INTO '" + escapedPath + "'");
-                } catch (Exception e) {
-                    plugin.getLogger().warning("VACUUM INTO fehlgeschlagen, erstelle Datei-Backup: " + e.getMessage());
-                    copyDbWithWal(new File(pluginDir, "clans.db"), new File(runDir, "clans.db"));
-                    copyDbWithWal(new File(pluginDir, "data/clans.db"), new File(runDir, "clans.db"));
-                    copyDbWithWal(new File(pluginDir, "ztone.db"), new File(runDir, "ztone.db"));
-                }
-            }
-
-            copyDbWithWal(new File(pluginDir, "claims.db"), new File(runDir, "claims.db"));
-            copyDbWithWal(new File(pluginDir, "data/claims.db"), new File(runDir, "claims.db"));
-            copyDbWithWal(new File(pluginDir, "leaderboard.db"), new File(runDir, "leaderboard.db"));
-            copyDbWithWal(new File(pluginDir, "data/leaderboard.db"), new File(runDir, "leaderboard.db"));
-            copyDbWithWal(new File(pluginDir, "ztone.db"), new File(runDir, "ztone.db"));
-
-            pruneBackups(backupsDir, 50);
-
-            plugin.getLogger().info("Automatisches Datenbank-Backup erstellt: backups/" + runDir.getName());
-        } catch (Throwable t) {
-            plugin.getLogger().warning("Fehler beim automatischen Datenbank-Backup: " + t.getMessage());
-        }
-    }
-
-    private void copyDbWithWal(File source, File target) {
-        if (!source.exists() || source.length() == 0) return;
-        try {
-            if (target.getParentFile() != null) target.getParentFile().mkdirs();
-            Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            File wal = new File(source.getAbsolutePath() + "-wal");
-            if (wal.exists()) {
-                Files.copy(wal.toPath(), new File(target.getAbsolutePath() + "-wal").toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            File shm = new File(source.getAbsolutePath() + "-shm");
-            if (shm.exists()) {
-                Files.copy(shm.toPath(), new File(target.getAbsolutePath() + "-shm").toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (Exception ignored) {}
-    }
-
-    private void pruneBackups(File backupsDir, int maxKeep) {
-        File[] dirs = backupsDir.listFiles(f -> f.isDirectory() && f.getName().startsWith("backup_"));
-        if (dirs != null && dirs.length > maxKeep) {
-            Arrays.sort(dirs, Comparator.comparing(File::getName));
-            int toDelete = dirs.length - maxKeep;
-            for (int i = 0; i < toDelete; i++) {
-                deleteDirRecursively(dirs[i]);
-            }
-        }
-    }
-
-    private void deleteDirRecursively(File file) {
-        if (file.isDirectory()) {
-            File[] files = file.listFiles();
-            if (files != null) {
-                for (File child : files) {
-                    deleteDirRecursively(child);
-                }
-            }
-        }
-        file.delete();
     }
 
     public String getMetadata(String key, String defaultValue) {

@@ -1,7 +1,7 @@
 package de.Z7534.ztone.dragonegg.command;
 
 import de.Z7534.ztone.Ztone;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.dragonegg.config.DragonEggConfig;
 import de.Z7534.ztone.dragonegg.manager.DragonEggBypassManager;
 import de.Z7534.ztone.dragonegg.manager.DragonEggManager;

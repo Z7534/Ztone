@@ -8,7 +8,7 @@ import de.Z7534.ztone.claims.manager.ClaimManager;
 import de.Z7534.ztone.claims.manager.PlayerLookupService;
 import de.Z7534.ztone.claims.model.SelectionSession;
 import de.Z7534.ztone.claims.model.Claim;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;

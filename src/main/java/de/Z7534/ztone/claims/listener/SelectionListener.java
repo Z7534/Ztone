@@ -7,7 +7,7 @@ import de.Z7534.ztone.claims.manager.ClaimMapManager;
 import de.Z7534.ztone.claims.manager.SelectionManager;
 import de.Z7534.ztone.claims.model.ChunkPos;
 import de.Z7534.ztone.claims.model.SelectionSession;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

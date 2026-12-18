@@ -8,7 +8,7 @@ import de.Z7534.ztone.claims.manager.PvPClaimBypassManager;
 import de.Z7534.ztone.claims.model.Claim;
 import de.Z7534.ztone.claims.model.ClaimPermission;
 import de.Z7534.ztone.claims.model.PlayerData;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.pvpmanager.Pvpmanager;
 import io.papermc.paper.event.player.PlayerInsertLecternBookEvent;
 import java.util.ArrayList;

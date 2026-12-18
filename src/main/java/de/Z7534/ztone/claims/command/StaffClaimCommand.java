@@ -9,7 +9,7 @@ import de.Z7534.ztone.claims.model.Claim;
 import de.Z7534.ztone.claims.model.ClaimLogEntry;
 import de.Z7534.ztone.claims.model.ClaimPermission;
 import de.Z7534.ztone.claims.model.PlayerData;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;

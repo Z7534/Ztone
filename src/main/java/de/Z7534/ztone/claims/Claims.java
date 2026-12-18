@@ -43,7 +43,8 @@ public final class Claims {
         this.configManager = new ConfigManager(plugin);
         this.configManager.load();
 
-        database = new Database(plugin.getLogger(), plugin.getDataFolder(), plugin.getDatabaseManager(), configManager.databaseFile());
+        database = new Database(plugin.getLogger(), plugin.getDataFolder(), plugin.getDatabaseManager(),
+                configManager.databaseFile(), configManager.autoMigrateLegacyDb());
         database.connect();
         if (!database.isConnected()) {
             plugin.getLogger().severe("Datenbank nicht verfuegbar - Claims-Modul wird deaktiviert.");

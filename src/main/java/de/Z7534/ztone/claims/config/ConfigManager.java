@@ -33,6 +33,10 @@ public final class ConfigManager {
         return cfg.getString("database.file", "claims.db");
     }
 
+    public boolean autoMigrateLegacyDb() {
+        return cfg.getBoolean("database.auto-migrate-legacy-db", false);
+    }
+
     public boolean spawnProtectionEnabled() {
         return cfg.getBoolean("spawn-protection.enabled", true);
     }

@@ -3,7 +3,7 @@ package de.Z7534.ztone.claims.manager;
 import de.Z7534.ztone.claims.config.ConfigManager;
 import de.Z7534.ztone.claims.model.Claim;
 import de.Z7534.ztone.claims.model.PlayerData;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;

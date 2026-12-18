@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.19).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.21).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -39,6 +39,8 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 31. [Changelog v1.1.17](#30-changelog-v1117)
 32. [Changelog v1.1.18](#31-changelog-v1118)
 33. [Changelog v1.1.19](#32-changelog-v1119)
+34. [Changelog v1.1.20](#33-changelog-v1120)
+35. [Changelog v1.1.21](#34-changelog-v1121)
 
 ---
 
@@ -517,7 +519,7 @@ Alle Platzhalter erfordern das installierte Plugin **PlaceholderAPI**.
 # Kompilieren mit Gradle Shadow-Jar
 ./gradlew shadowJar
 ```
-Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.19.jar`.
+Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar`.
 
 ---
 
@@ -963,3 +965,27 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.19.jar
 * **Einheitlich englische Commands (Nachrichten bleiben auf Deutsch):** DE/EN-Subcommand-Doppelungen bereinigt (`ClaimCommand`, `ClaimNametagCommand`, `PvPClaimBypassCommand`, `StaffClaimCommand`, `DeathChestCommand`/`Config`, `DragonEggCommand`, `MapControlCommand`, `LeaderboardCommand`, `StoneattackCommand`, `SitCommand`).
 * **Dead-Code-Cleanup:** Ungenutzte/doppelte Klassen entfernt (`claims/util/VanishUtil`, `stoneattack/util/SmallCaps`, `pvpmanager/utils/UpdateChecker`, `RoundedShape`), `BypassManager` auf `SessionBypass` gestrafft, 10 ungenutzte `ThirdPartyHook`-Felder aus `HookManager` entfernt und doppeltes `PlayRewards`-`reloadConfig()` behoben.
 * **SmallCaps:** Alle rohen `sendMessage("§...")`-Ausgaben in Claims-Commands und `ModuleCommandFilterListener` werden nun konsequent über `SmallCapsUtil.toSmallCaps(...)` ausgegeben.
+
+---
+
+## 33. Changelog v1.1.20
+
+### 🛡️ Clan-Suffix, Datenbank-Hygiene & Architektur
+* **Versionierung:** Plugin auf `1.1.20` angehoben und `plugin.yml` auf dynamisches `version: '${version}'` umgestellt.
+* **Farbcode-Sperre im Clan-Suffix (`/clan suffix` & `ClanSuffixGUI`):** Eingaben mit `&`-, `§`- oder `<...>`-Formatierungscodes werden ab sofort direkt blockiert (mit deutscher SmallCaps-Fehlermeldung).
+* **Doppeltes Backup-System entfernt:** Das alte parallele Backup-System in `clansystem/managers/DatabaseManager.java` wurde entfernt – nur noch der zentrale `DatabaseBackupManager` ist aktiv.
+* **Legacy-DB-Schutz (`claims/database/Database.java`):** Das automatische Kopieren alter Legacy-DB-Dateien beim Start ist nun standardmäßig deaktiviert (`database.auto-migrate-legacy-db: false` in `claims/config.yml`).
+* **Zentrales `util.Text`:** `claims/util/Text.java` nach `de.Z7534.ztone.util.Text` verschoben und alle 33 Referenzen umgestellt.
+
+---
+
+## 34. Changelog v1.1.21
+
+### 🗺️ Claims-Karte & StoneSit (`/lay`) Bugfixes
+* **Versionierung:** Plugin auf Version `1.1.21` (`+0.0.1` Patch) angehoben.
+* **Claims-Karte Dot & Blickrichtung (`ClaimMapRenderer.java`):**
+  * Kontextuelles Per-Player-Rendering (`super(true)`) aktiviert, sodass sich mehrere Spieler in derselben Welt nicht mehr gegenseitig Karte oder Cursor überschreiben.
+  * 180°-Invertierung des Spieler-Pfeils behoben (`yawToCursorDirection` zeigt nun exakt in Blickrichtung).
+  * Sub-Chunk-Positionierung ergänzt: Der Dot bewegt sich nun exakt entsprechend der Spielerposition innerhalb des mittleren Chunks statt starr auf `(0, 0)` zu kleben.
+* **StoneSit `/lay`-Kopf-Fix (`StoneSitPose.java`):**
+  * Fehlerhafte relative/absolute Kopfrotation in `updateDirection()` für Schlaf-/Liegeposen (`LAY`, `LEGS_UP`) entfernt und NPC-Rotation beim Spawn auf `yaw = 0f, pitch = 0f` sowie `ClientboundRotateHeadPacket(0)` fixiert – der Kopf schaut beim Liegen nun immer sauber gerade nach oben ohne wegzubuggen.

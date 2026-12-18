@@ -4,7 +4,7 @@ import de.Z7534.ztone.claims.config.ConfigManager;
 import de.Z7534.ztone.claims.manager.ClaimManager;
 import de.Z7534.ztone.claims.model.Claim;
 import de.Z7534.ztone.claims.model.PlayerData;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;

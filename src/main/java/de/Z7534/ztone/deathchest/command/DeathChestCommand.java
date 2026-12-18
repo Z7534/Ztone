@@ -1,7 +1,7 @@
 package de.Z7534.ztone.deathchest.command;
 
 import de.Z7534.ztone.Ztone;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.deathchest.config.DeathChestConfig;
 import de.Z7534.ztone.deathchest.manager.DeathChestBypassManager;
 import de.Z7534.ztone.deathchest.manager.DeathChestManager;

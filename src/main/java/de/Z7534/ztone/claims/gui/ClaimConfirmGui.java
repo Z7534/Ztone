@@ -4,7 +4,7 @@ import de.Z7534.ztone.claims.ClaimsContext;
 import de.Z7534.ztone.claims.manager.ClaimManager;
 import de.Z7534.ztone.claims.model.SelectionSession;
 import de.Z7534.ztone.claims.util.ItemBuilder;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;

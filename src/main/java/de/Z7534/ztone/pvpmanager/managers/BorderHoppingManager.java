@@ -3,7 +3,7 @@ package de.Z7534.ztone.pvpmanager.managers;
 import de.Z7534.ztone.claims.Claims;
 import de.Z7534.ztone.claims.model.ChunkPos;
 import de.Z7534.ztone.claims.model.Claim;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.pvpmanager.Pvpmanager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;

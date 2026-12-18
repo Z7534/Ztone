@@ -1,7 +1,7 @@
 package de.Z7534.ztone.stonesit.config;
 
 import de.Z7534.ztone.Ztone;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.util.ConfigUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;

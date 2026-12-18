@@ -3243,7 +3243,14 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         String suffix = suffixBuilder.toString();
 
-        String stripped = de.Z7534.ztone.clansystem.utils.ColorUtils.stripColors(suffix);
+        if (suffix.contains("&") || suffix.contains("§") || suffix.matches(".*<[^>]+>.*")
+                || !de.Z7534.ztone.clansystem.utils.ColorUtils.stripColors(suffix).equals(suffix)) {
+            player.sendMessage(de.Z7534.ztone.util.Text.line(
+                    plugin.getMessageManager().getPrefix() + " <red>Farb- oder Formatierungscodes (&, §, <...>) sind im Suffix nicht erlaubt!</red>"));
+            return;
+        }
+
+        String stripped = suffix;
 
         if (stripped.length() > plugin.getConfigManager().getSuffixMaxLength()) {
 

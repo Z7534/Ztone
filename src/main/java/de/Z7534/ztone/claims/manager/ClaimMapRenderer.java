@@ -46,12 +46,14 @@ public final class ClaimMapRenderer extends MapRenderer {
         int toUnclaimSize;
         ChunkPos firstCorner;
         byte direction;
+        byte cursorX;
+        byte cursorZ;
     }
 
     private final Map<UUID, RenderCache> cache = new HashMap<>();
 
     public ClaimMapRenderer(ClaimManager claimManager, SelectionManager selectionManager) {
-        super(false);
+        super(true);
         this.claimManager = claimManager;
         this.selectionManager = selectionManager;
     }
@@ -66,6 +68,8 @@ public final class ClaimMapRenderer extends MapRenderer {
         int centerChunkZ = player.getLocation().getBlockZ() >> 4;
         String worldName = player.getWorld().getName();
         byte dir = yawToCursorDirection(player.getLocation().getYaw());
+        byte cursorX = subChunkToCursorCoord(player.getLocation().getX() - (centerChunkX << 4));
+        byte cursorZ = subChunkToCursorCoord(player.getLocation().getZ() - (centerChunkZ << 4));
 
         SelectionSession session = selectionManager.get(player.getUniqueId());
         int toClaimSize = session != null ? session.toClaim().size() : 0;
@@ -94,11 +98,15 @@ public final class ClaimMapRenderer extends MapRenderer {
             state.toUnclaimSize = toUnclaimSize;
             state.firstCorner = firstCorner;
             state.direction = dir;
+            state.cursorX = cursorX;
+            state.cursorZ = cursorZ;
         }
 
-        if (needsFullRedraw || state.direction != dir) {
+        if (needsFullRedraw || state.direction != dir || state.cursorX != cursorX || state.cursorZ != cursorZ) {
             state.direction = dir;
-            updateCursor(canvas, dir);
+            state.cursorX = cursorX;
+            state.cursorZ = cursorZ;
+            updateCursor(canvas, cursorX, cursorZ, dir);
         }
     }
 
@@ -176,24 +184,31 @@ public final class ClaimMapRenderer extends MapRenderer {
         }
     }
 
-    private void updateCursor(MapCanvas canvas, byte dir) {
+    private void updateCursor(MapCanvas canvas, byte cursorX, byte cursorZ, byte dir) {
         MapCursorCollection cursors = canvas.getCursors();
         while (cursors.size() > 0) {
             cursors.removeCursor(cursors.getCursor(0));
         }
 
         cursors.addCursor(new MapCursor(
-                (byte) 0,
-                (byte) 0,
+                cursorX,
+                cursorZ,
                 dir,
                 MapCursor.Type.PLAYER,
                 true
         ));
     }
 
+    private byte subChunkToCursorCoord(double inChunk) {
+        int val = (int) Math.round(inChunk - 8.0);
+        if (val < -7) val = -7;
+        if (val > 7) val = 7;
+        return (byte) val;
+    }
+
     private byte yawToCursorDirection(float yaw) {
-        float normalized = (yaw % 360 + 360) % 360;
-        int dir = Math.round((normalized + 180f) / 22.5f) % 16;
+        float normalized = (yaw % 360f + 360f) % 360f;
+        int dir = Math.round(normalized / 22.5f) % 16;
         return (byte) dir;
     }
 

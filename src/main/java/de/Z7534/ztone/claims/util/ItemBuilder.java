@@ -1,5 +1,7 @@
 package de.Z7534.ztone.claims.util;
 
+import de.Z7534.ztone.util.Text;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;

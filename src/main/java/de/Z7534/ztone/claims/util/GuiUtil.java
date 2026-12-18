@@ -1,5 +1,7 @@
 package de.Z7534.ztone.claims.util;
 
+import de.Z7534.ztone.util.Text;
+
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 

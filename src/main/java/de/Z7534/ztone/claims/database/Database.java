@@ -26,6 +26,7 @@ public final class Database {
     private final File dataFolder;
     private final DatabaseManager dbManager;
     private final String dbFileName;
+    private final boolean autoMigrateLegacyDb;
     private HikariDataSource ownDataSource;
 
     private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
@@ -44,10 +45,15 @@ public final class Database {
     }
 
     public Database(Logger logger, File dataFolder, DatabaseManager dbManager, String dbFileName) {
+        this(logger, dataFolder, dbManager, dbFileName, false);
+    }
+
+    public Database(Logger logger, File dataFolder, DatabaseManager dbManager, String dbFileName, boolean autoMigrateLegacyDb) {
         this.logger = logger;
         this.dataFolder = dataFolder;
         this.dbManager = dbManager;
         this.dbFileName = (dbFileName != null && !dbFileName.isBlank()) ? dbFileName : "claims.db";
+        this.autoMigrateLegacyDb = autoMigrateLegacyDb;
     }
 
     public boolean isMariaDb() {
@@ -68,22 +74,22 @@ public final class Database {
             File folder = (dataFolder != null) ? dataFolder : (dbManager != null ? dbManager.getPlugin().getDataFolder() : new File("."));
             File targetFile = new File(folder, dbFileName);
 
-            File parentFolder = folder.getParentFile();
-            File[] candidates = new File[] {
-                    new File(folder, "claims.db"),
-                    new File(folder, "data/claims.db"),
-                    parentFolder != null ? new File(parentFolder, "Claims/claims.db") : null,
-                    parentFolder != null ? new File(parentFolder, "Claims/data/claims.db") : null,
-                    parentFolder != null ? new File(parentFolder, "claims/claims.db") : null,
-                    parentFolder != null ? new File(parentFolder, "claims/data/claims.db") : null,
-                    new File("claims.db"),
-                    new File(folder, "data/ztone.db"),
-                    new File(folder, "ztone.db")
-            };
+            if (autoMigrateLegacyDb && (!targetFile.exists() || targetFile.length() == 0)) {
+                File parentFolder = folder.getParentFile();
+                File[] candidates = new File[] {
+                        new File(folder, "claims.db"),
+                        new File(folder, "data/claims.db"),
+                        parentFolder != null ? new File(parentFolder, "Claims/claims.db") : null,
+                        parentFolder != null ? new File(parentFolder, "Claims/data/claims.db") : null,
+                        parentFolder != null ? new File(parentFolder, "claims/claims.db") : null,
+                        parentFolder != null ? new File(parentFolder, "claims/data/claims.db") : null,
+                        new File("claims.db"),
+                        new File(folder, "data/ztone.db"),
+                        new File(folder, "ztone.db")
+                };
 
-            for (File candidate : candidates) {
-                if (candidate != null && candidate.exists() && candidate.length() > 0) {
-                    if (!targetFile.exists() || targetFile.length() == 0) {
+                for (File candidate : candidates) {
+                    if (candidate != null && candidate.exists() && candidate.length() > 0) {
                         try {
                             if (targetFile.getParentFile() != null) {
                                 targetFile.getParentFile().mkdirs();

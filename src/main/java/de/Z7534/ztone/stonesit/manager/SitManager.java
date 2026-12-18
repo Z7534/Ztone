@@ -3,7 +3,7 @@ package de.Z7534.ztone.stonesit.manager;
 import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.claims.manager.BypassManager;
 import de.Z7534.ztone.claims.model.Claim;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.stonesit.config.StoneSitConfig;
 import de.Z7534.ztone.stonesit.model.PoseType;
 import de.Z7534.ztone.stonesit.model.Seat;

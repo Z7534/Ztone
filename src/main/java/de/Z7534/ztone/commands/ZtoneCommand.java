@@ -1,7 +1,7 @@
 package de.Z7534.ztone.commands;
 
 import de.Z7534.ztone.Ztone;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -38,17 +38,13 @@ public class ZtoneCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length > 0 && args[0].equalsIgnoreCase("backup")) {
-            if (plugin.getDatabaseBackupManager() == null && plugin.getDatabaseManager() == null) {
-                sender.sendMessage(Text.line(PREFIX + " <red>Kein Datenbank-Manager aktiv!</red>"));
+            if (plugin.getDatabaseBackupManager() == null) {
+                sender.sendMessage(Text.line(PREFIX + " <red>Kein Datenbank-Backup-Manager aktiv!</red>"));
                 return true;
             }
             sender.sendMessage(Text.line(PREFIX + " <yellow>Datenbank-Backup wird asynchron erstellt...</yellow>"));
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                if (plugin.getDatabaseBackupManager() != null) {
-                    plugin.getDatabaseBackupManager().createBackup();
-                } else if (plugin.getDatabaseManager() != null) {
-                    plugin.getDatabaseManager().performBackup();
-                }
+                plugin.getDatabaseBackupManager().createBackup();
                 sender.sendMessage(Text.line(PREFIX + " <green>Datenbank-Backup wurde erfolgreich im Ordner <white>plugins/Ztone/backups/</white> erstellt!</green>"));
             });
             return true;

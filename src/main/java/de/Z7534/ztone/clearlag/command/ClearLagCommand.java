@@ -1,7 +1,7 @@
 package de.Z7534.ztone.clearlag.command;
 
 import de.Z7534.ztone.Ztone;
-import de.Z7534.ztone.claims.util.Text;
+import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.clearlag.config.ClearLagConfig;
 import de.Z7534.ztone.clearlag.manager.ClearLagManager;
 import org.bukkit.Bukkit;
