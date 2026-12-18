@@ -33,16 +33,6 @@ public final class SitCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
-            if (!EnvironmentUtil.hasPermission(sender, "stonesit.reload", "GSit.Reload")) {
-                config.sendMessage(sender, "no-permission");
-                return true;
-            }
-            config.load();
-            config.sendMessage(sender, "reloaded");
-            return true;
-        }
-
         if (!(sender instanceof Player player)) {
             config.sendMessage(sender, "only-players");
             return true;
@@ -101,7 +91,7 @@ public final class SitCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!environmentUtil.canUseInLocation(block.getLocation(), player)) {
+        if (!environmentUtil.canUseInLocation(playerLocation, player)) {
             config.sendMessage(player, "action-sit-region-error");
             return true;
         }
@@ -121,11 +111,6 @@ public final class SitCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, @NotNull String[] args) {
-        if (args.length == 1 && EnvironmentUtil.hasPermission(sender, "stonesit.reload", "GSit.Reload")) {
-            if ("reload".startsWith(args[0].toLowerCase())) {
-                return List.of("reload");
-            }
-        }
         return List.of();
     }
 }

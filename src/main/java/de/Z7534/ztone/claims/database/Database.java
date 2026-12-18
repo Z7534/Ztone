@@ -27,7 +27,6 @@ public final class Database {
     private final DatabaseManager dbManager;
     private final String dbFileName;
     private HikariDataSource ownDataSource;
-    private Connection connection;
 
     private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Claims-DB-Writer");
@@ -51,9 +50,13 @@ public final class Database {
         this.dbFileName = (dbFileName != null && !dbFileName.isBlank()) ? dbFileName : "claims.db";
     }
 
+    public boolean isMariaDb() {
+        return dbManager != null && dbManager.getDialect() != null && dbManager.getDialect().type() == StorageType.MARIADB;
+    }
+
     public synchronized void connect() {
         try {
-            if (dbManager != null && dbManager.getDialect() != null && dbManager.getDialect().type() == StorageType.MARIADB) {
+            if (isMariaDb()) {
                 if (dbManager.getDataSource() == null) {
                     logger.severe("Zentraler DatabaseManager ist nicht bereit fuer Claims (MariaDB)!");
                     return;
@@ -114,12 +117,13 @@ public final class Database {
             hikariConfig.setMaximumPoolSize(5);
             hikariConfig.setConnectionTimeout(15000);
             hikariConfig.setMaxLifetime(0);
-            hikariConfig.setConnectionInitSql("PRAGMA foreign_keys = ON;");
+            // PRAGMA busy_timeout & foreign_keys auf JEDER Pool-Connection setzen (verhindert SQLITE_BUSY bei Backups)
+            hikariConfig.setConnectionInitSql("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 10000;");
 
             this.ownDataSource = new HikariDataSource(hikariConfig);
             try (Connection conn = ownDataSource.getConnection(); Statement stmt = conn.createStatement()) {
                 stmt.execute("PRAGMA journal_mode = WAL;");
-                stmt.execute("PRAGMA busy_timeout = 5000;");
+                stmt.execute("PRAGMA synchronous = NORMAL;");
             }
 
             createTables();
@@ -163,22 +167,25 @@ public final class Database {
     }
 
     private void createTables() throws SQLException {
+        boolean maria = isMariaDb();
+        String uuidType = maria ? "VARCHAR(36)" : "TEXT";
+        String autoInc = maria ? "INT AUTO_INCREMENT PRIMARY KEY" : "INTEGER PRIMARY KEY AUTOINCREMENT";
+
         try (Connection conn = getConnection(); Statement st = conn.createStatement()) {
             migrateOldTables(conn);
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_players (\n                    uuid TEXT PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    bonus_claim_slots INTEGER NOT NULL DEFAULT 0,
-                    playtime_seconds INTEGER NOT NULL DEFAULT 0,
-                    board_line_enabled INTEGER NOT NULL DEFAULT 1,
-                    fence_line_enabled INTEGER NOT NULL DEFAULT 1,
-                    entry_hint_enabled INTEGER NOT NULL DEFAULT 1,
-                    explosions_enabled INTEGER NOT NULL DEFAULT 0,
-                    claim_map_enabled INTEGER NOT NULL DEFAULT 1,
-                    last_seen INTEGER NOT NULL DEFAULT 0
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_players (" +
+                    "uuid " + uuidType + " PRIMARY KEY," +
+                    "name VARCHAR(64) NOT NULL," +
+                    "bonus_claim_slots INTEGER NOT NULL DEFAULT 0," +
+                    "playtime_seconds BIGINT NOT NULL DEFAULT 0," +
+                    "board_line_enabled INTEGER NOT NULL DEFAULT 1," +
+                    "fence_line_enabled INTEGER NOT NULL DEFAULT 1," +
+                    "entry_hint_enabled INTEGER NOT NULL DEFAULT 1," +
+                    "explosions_enabled INTEGER NOT NULL DEFAULT 0," +
+                    "claim_map_enabled INTEGER NOT NULL DEFAULT 1," +
+                    "last_seen BIGINT NOT NULL DEFAULT 0" +
+                    ");");
 
             try {
                 st.execute("ALTER TABLE claims_players ADD COLUMN explosions_enabled INTEGER NOT NULL DEFAULT 0;");
@@ -189,19 +196,17 @@ public final class Database {
             } catch (SQLException ignored) {
             }
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_claims (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    owner_uuid TEXT NOT NULL,
-                    name TEXT NOT NULL,
-                    world TEXT NOT NULL,
-                    visitor_perm_mask INTEGER NOT NULL DEFAULT 0,
-                    clan_trust_enabled INTEGER NOT NULL DEFAULT 0,
-                    ally_trust_enabled INTEGER NOT NULL DEFAULT 0,
-                    ban_all INTEGER NOT NULL DEFAULT 0,
-                    created_at INTEGER NOT NULL
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_claims (" +
+                    "id " + autoInc + "," +
+                    "owner_uuid " + uuidType + " NOT NULL," +
+                    "name VARCHAR(128) NOT NULL," +
+                    "world VARCHAR(128) NOT NULL," +
+                    "visitor_perm_mask INTEGER NOT NULL DEFAULT 0," +
+                    "clan_trust_enabled INTEGER NOT NULL DEFAULT 0," +
+                    "ally_trust_enabled INTEGER NOT NULL DEFAULT 0," +
+                    "ban_all INTEGER NOT NULL DEFAULT 0," +
+                    "created_at BIGINT NOT NULL" +
+                    ");");
 
             try {
                 st.execute("ALTER TABLE claims_claims ADD COLUMN clan_trust_enabled INTEGER NOT NULL DEFAULT 0;");
@@ -216,45 +221,37 @@ public final class Database {
             } catch (SQLException ignored) {
             }
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_chunks (
-                    claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE,
-                    chunk_x INTEGER NOT NULL,
-                    chunk_z INTEGER NOT NULL,
-                    PRIMARY KEY (claim_id, chunk_x, chunk_z)
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_chunks (" +
+                    "claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE," +
+                    "chunk_x INTEGER NOT NULL," +
+                    "chunk_z INTEGER NOT NULL," +
+                    "PRIMARY KEY (claim_id, chunk_x, chunk_z)" +
+                    ");");
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_trust (
-                    claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE,
-                    player_uuid TEXT NOT NULL,
-                    perm_mask INTEGER NOT NULL DEFAULT 0,
-                    PRIMARY KEY (claim_id, player_uuid)
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_trust (" +
+                    "claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE," +
+                    "player_uuid " + uuidType + " NOT NULL," +
+                    "perm_mask INTEGER NOT NULL DEFAULT 0," +
+                    "PRIMARY KEY (claim_id, player_uuid)" +
+                    ");");
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_managers (
-                    claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE,
-                    player_uuid TEXT NOT NULL,
-                    PRIMARY KEY (claim_id, player_uuid)
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_managers (" +
+                    "claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE," +
+                    "player_uuid " + uuidType + " NOT NULL," +
+                    "PRIMARY KEY (claim_id, player_uuid)" +
+                    ");");
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_bans (
-                    claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE,
-                    player_uuid TEXT NOT NULL,
-                    PRIMARY KEY (claim_id, player_uuid)
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_bans (" +
+                    "claim_id INTEGER NOT NULL REFERENCES claims_claims(id) ON DELETE CASCADE," +
+                    "player_uuid " + uuidType + " NOT NULL," +
+                    "PRIMARY KEY (claim_id, player_uuid)" +
+                    ");");
 
-            st.execute("CREATE INDEX IF NOT EXISTS idx_claims_chunks_world ON claims_chunks(claim_id);");
-            st.execute("CREATE INDEX IF NOT EXISTS idx_claims_owner ON claims_claims(owner_uuid);");
-
-            boolean isMariaDB = dbManager != null && dbManager.getDialect() != null && dbManager.getDialect().type() == StorageType.MARIADB;
-            String autoInc = isMariaDB ? "INT AUTO_INCREMENT PRIMARY KEY" : "INTEGER PRIMARY KEY AUTOINCREMENT";
+            try {
+                st.execute("CREATE INDEX IF NOT EXISTS idx_claims_chunks_world ON claims_chunks(claim_id);");
+                st.execute("CREATE INDEX IF NOT EXISTS idx_claims_owner ON claims_claims(owner_uuid);");
+            } catch (SQLException ignored) {
+            }
 
             st.execute("CREATE TABLE IF NOT EXISTS claims_logs (" +
                     "id " + autoInc + "," +
@@ -268,14 +265,12 @@ public final class Database {
                     "details TEXT" +
                     ");");
 
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS claims_log_chunks (
-                    log_id INTEGER NOT NULL,
-                    chunk_x INTEGER NOT NULL,
-                    chunk_z INTEGER NOT NULL,
-                    PRIMARY KEY (log_id, chunk_x, chunk_z)
-                );
-                """);
+            st.execute("CREATE TABLE IF NOT EXISTS claims_log_chunks (" +
+                    "log_id INTEGER NOT NULL," +
+                    "chunk_x INTEGER NOT NULL," +
+                    "chunk_z INTEGER NOT NULL," +
+                    "PRIMARY KEY (log_id, chunk_x, chunk_z)" +
+                    ");");
 
             try {
                 st.execute("CREATE INDEX IF NOT EXISTS idx_claims_logs_claim_id ON claims_logs(claim_id);");
@@ -313,17 +308,6 @@ public final class Database {
         throw new SQLException("Keine Datenbankverbindung fuer Claims verfuegbar!");
     }
 
-    public synchronized Connection connection() {
-        try {
-            if (connection == null || connection.isClosed()) {
-                connection = getConnection();
-            }
-        } catch (SQLException e) {
-            logger.log(Level.SEVERE, "Fehler beim Abrufen der Datenbankverbindung: " + e.getMessage(), e);
-        }
-        return connection;
-    }
-
     public void runAsync(Runnable task) {
         try {
             writer.execute(() -> {
@@ -339,21 +323,25 @@ public final class Database {
     }
 
     public synchronized void inTransaction(SqlWork work) throws SQLException {
-        Connection c = connection();
-        boolean previous = c.getAutoCommit();
-        c.setAutoCommit(false);
-        try {
-            work.run(c);
-            c.commit();
-        } catch (SQLException | RuntimeException e) {
+        try (Connection c = getConnection()) {
+            boolean previous = c.getAutoCommit();
+            c.setAutoCommit(false);
             try {
-                c.rollback();
-            } catch (SQLException rollbackError) {
-                logger.warning("Rollback fehlgeschlagen: " + rollbackError.getMessage());
+                work.run(c);
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollbackError) {
+                    logger.warning("Rollback fehlgeschlagen: " + rollbackError.getMessage());
+                }
+                throw e;
+            } finally {
+                try {
+                    c.setAutoCommit(previous);
+                } catch (SQLException ignored) {
+                }
             }
-            throw e;
-        } finally {
-            c.setAutoCommit(previous);
         }
     }
 
@@ -366,19 +354,8 @@ public final class Database {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        closeConnection();
         if (ownDataSource != null && !ownDataSource.isClosed()) {
             ownDataSource.close();
-        }
-    }
-
-    private synchronized void closeConnection() {
-        try {
-            if (connection != null && !connection.isClosed()) {
-                connection.close();
-            }
-        } catch (SQLException e) {
-            logger.warning("Fehler beim Schliessen der Verbindung: " + e.getMessage());
         }
     }
 }

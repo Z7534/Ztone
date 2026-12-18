@@ -22,10 +22,10 @@ rewards:
       - "<green>Direkt nach dem Login verfügbar!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 500 Münzen"
+      - " <gold>+ 500 Steine"
       - " <aqua>+ cooked_beef 16"
     commands:
-      - "eco give %player% 500"
+      - "steine give %player% 500"
       - "give %player% cooked_beef 16"
 
   tier_2:
@@ -38,10 +38,10 @@ rewards:
       - "<gray>10 Minuten aktive Spielzeit heute."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 750 Münzen"
+      - " <gold>+ 750 Steine"
       - " <aqua>+ bread 8"
     commands:
-      - "eco give %player% 750"
+      - "steine give %player% 750"
       - "give %player% bread 8"
 
   tier_3:
@@ -54,10 +54,10 @@ rewards:
       - "<gray>20 Minuten aktiv dabei."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 1.000 Münzen"
+      - " <gold>+ 1.000 Steine"
       - " <aqua>+ torch 16"
     commands:
-      - "eco give %player% 1000"
+      - "steine give %player% 1000"
       - "give %player% torch 16"
 
   tier_4:
@@ -70,10 +70,10 @@ rewards:
       - "<gray>Eine halbe Stunde Spielzeit."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 1.250 Münzen"
+      - " <gold>+ 1.250 Steine"
       - " <aqua>+ cookie 8"
     commands:
-      - "eco give %player% 1250"
+      - "steine give %player% 1250"
       - "give %player% cookie 8"
 
   tier_5:
@@ -86,10 +86,10 @@ rewards:
       - "<gray>Dreiviertelstunde erreicht."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 1.500 Münzen"
+      - " <gold>+ 1.500 Steine"
       - " <aqua>+ iron_ingot 4"
     commands:
-      - "eco give %player% 1500"
+      - "steine give %player% 1500"
       - "give %player% iron_ingot 4"
 
   tier_6:
@@ -102,10 +102,10 @@ rewards:
       - "<yellow>★ 1 Stunde Spielzeit-Meilenstein!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 2.500 Münzen"
+      - " <gold>+ 2.500 Steine"
       - " <aqua>+ iron_ingot 8"
     commands:
-      - "eco give %player% 2500"
+      - "steine give %player% 2500"
       - "give %player% iron_ingot 8"
 
   tier_7:
@@ -118,10 +118,10 @@ rewards:
       - "<gray>75 Minuten treue Aktivität."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 3.000 Münzen"
+      - " <gold>+ 3.000 Steine"
       - " <aqua>+ gold_ingot 4"
     commands:
-      - "eco give %player% 3000"
+      - "steine give %player% 3000"
       - "give %player% gold_ingot 4"
 
   tier_8:
@@ -134,10 +134,10 @@ rewards:
       - "<gray>Anderthalb Stunden geschafft."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 3.500 Münzen"
+      - " <gold>+ 3.500 Steine"
       - " <aqua>+ gold_ingot 6"
     commands:
-      - "eco give %player% 3500"
+      - "steine give %player% 3500"
       - "give %player% gold_ingot 6"
 
   tier_9:
@@ -150,10 +150,10 @@ rewards:
       - "<gray>Fast 2 Stunden am Stück."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 4.000 Münzen"
+      - " <gold>+ 4.000 Steine"
       - " <aqua>+ experience_bottle 5"
     commands:
-      - "eco give %player% 4000"
+      - "steine give %player% 4000"
       - "give %player% experience_bottle 5"
 
   tier_10:
@@ -166,10 +166,10 @@ rewards:
       - "<yellow>★ 2 Stunden Spielzeit-Meilenstein!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 5.500 Münzen"
+      - " <gold>+ 5.500 Steine"
       - " <aqua>+ diamond 1"
     commands:
-      - "eco give %player% 5500"
+      - "steine give %player% 5500"
       - "give %player% diamond 1"
 
   tier_11:
@@ -182,10 +182,10 @@ rewards:
       - "<gray>Über zwei Stunden Erkundung."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 6.000 Münzen"
+      - " <gold>+ 6.000 Steine"
       - " <aqua>+ diamond 2"
     commands:
-      - "eco give %player% 6000"
+      - "steine give %player% 6000"
       - "give %player% diamond 2"
 
   tier_12:
@@ -198,10 +198,10 @@ rewards:
       - "<gray>Stetige Aktivität zahlt sich aus."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 6.500 Münzen"
+      - " <gold>+ 6.500 Steine"
       - " <aqua>+ diamond 2"
     commands:
-      - "eco give %player% 6500"
+      - "steine give %player% 6500"
       - "give %player% diamond 2"
 
   tier_13:
@@ -214,10 +214,10 @@ rewards:
       - "<yellow>★ 3 Stunden Spielzeit-Meilenstein!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 8.000 Münzen"
+      - " <gold>+ 8.000 Steine"
       - " <aqua>+ diamond 3"
     commands:
-      - "eco give %player% 8000"
+      - "steine give %player% 8000"
       - "give %player% diamond 3"
 
   tier_14:
@@ -230,10 +230,10 @@ rewards:
       - "<gray>Dreieinhalb Stunden pure Spielzeit."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 9.000 Münzen"
+      - " <gold>+ 9.000 Steine"
       - " <aqua>+ emerald 8"
     commands:
-      - "eco give %player% 9000"
+      - "steine give %player% 9000"
       - "give %player% emerald 8"
 
   tier_15:
@@ -246,10 +246,10 @@ rewards:
       - "<yellow>★ 4 Stunden Spielzeit-Meilenstein!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 11.000 Münzen"
+      - " <gold>+ 11.000 Steine"
       - " <aqua>+ emerald_block 1"
     commands:
-      - "eco give %player% 11000"
+      - "steine give %player% 11000"
       - "give %player% emerald_block 1"
 
   tier_16:
@@ -262,10 +262,10 @@ rewards:
       - "<gray>Viereinhalb Stunden Ausdauer."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 12.000 Münzen"
+      - " <gold>+ 12.000 Steine"
       - " <aqua>+ emerald_block 2"
     commands:
-      - "eco give %player% 12000"
+      - "steine give %player% 12000"
       - "give %player% emerald_block 2"
 
   tier_17:
@@ -278,10 +278,10 @@ rewards:
       - "<yellow>★ 5 Stunden Spielzeit-Meilenstein!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 15.000 Münzen"
+      - " <gold>+ 15.000 Steine"
       - " <aqua>+ netherite_scrap 1"
     commands:
-      - "eco give %player% 15000"
+      - "steine give %player% 15000"
       - "give %player% netherite_scrap 1"
 
   tier_18:
@@ -294,10 +294,10 @@ rewards:
       - "<gray>Fünfeinhalb Stunden echte Hingabe."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 16.000 Münzen"
+      - " <gold>+ 16.000 Steine"
       - " <aqua>+ netherite_scrap 1"
     commands:
-      - "eco give %player% 16000"
+      - "steine give %player% 16000"
       - "give %player% netherite_scrap 1"
 
   tier_19:
@@ -310,11 +310,9 @@ rewards:
       - "<yellow>★ Letzte Stufe auf Seite 1!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 20.000 Münzen"
-      - " <aqua>+ netherite_scrap 2"
+      - " <gold>+ 20.000 Steine"
     commands:
-      - "eco give %player% 20000"
-      - "give %player% netherite_scrap 2"
+      - "steine give %player% 20000"
 
   tier_20:
     slot: -1
@@ -326,10 +324,10 @@ rewards:
       - "<gray>Erste Belohnung auf Seite 2!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 25.000 Münzen"
+      - " <gold>+ 25.000 Steine"
       - " <aqua>+ diamond_block 1"
     commands:
-      - "eco give %player% 25000"
+      - "steine give %player% 25000"
       - "give %player% diamond_block 1"
 
   tier_21:
@@ -342,10 +340,10 @@ rewards:
       - "<gray>Über 7 Stunden heute aktiv."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 30.000 Münzen"
+      - " <gold>+ 30.000 Steine"
       - " <aqua>+ diamond_block 2"
     commands:
-      - "eco give %player% 30000"
+      - "steine give %player% 30000"
       - "give %player% diamond_block 2"
 
   tier_22:
@@ -358,11 +356,9 @@ rewards:
       - "<yellow>★ 8 Stunden Ausnahmeleistung!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 40.000 Münzen"
-      - " <aqua>+ netherite_ingot 1"
+      - " <gold>+ 40.000 Steine"
     commands:
-      - "eco give %player% 40000"
-      - "give %player% netherite_ingot 1"
+      - "steine give %player% 40000"
 
   tier_23:
     slot: -1
@@ -374,11 +370,9 @@ rewards:
       - "<gray>Fast 9 Stunden online."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 50.000 Münzen"
-      - " <aqua>+ netherite_ingot 1"
+      - " <gold>+ 50.000 Steine"
     commands:
-      - "eco give %player% 50000"
-      - "give %player% netherite_ingot 1"
+      - "steine give %player% 50000"
 
   tier_24:
     slot: -1
@@ -390,11 +384,9 @@ rewards:
       - "<yellow>★ Vorletzte Stufe zum Thron!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 60.000 Münzen"
-      - " <aqua>+ netherite_ingot 2"
+      - " <gold>+ 60.000 Steine"
     commands:
-      - "eco give %player% 60000"
-      - "give %player% netherite_ingot 2"
+      - "steine give %player% 60000"
 
   tier_25:
     slot: -1
@@ -406,9 +398,7 @@ rewards:
       - "<gold>♛ Absolute Krönung des Tages (10h)!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 100.000 Münzen"
-      - " <aqua>+ netherite_block 1"
+      - " <gold>+ 100.000 Steine"
     commands:
-      - "eco give %player% 100000"
-      - "give %player% netherite_block 1"
+      - "steine give %player% 100000"
 

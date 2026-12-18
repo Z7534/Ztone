@@ -70,15 +70,15 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
     private void handleBanUnban(Player player, String[] args) {
         String action = args[0].toLowerCase(Locale.ROOT);
         if (args.length < 2) {
-            player.sendMessage(Text.line(ctx.config().prefix() + "<red>Verwendung: /claim " + action + " <spieler|*|alle> [hier|alle|#nr|<claimname>]"));
+            player.sendMessage(Text.line(ctx.config().prefix() + "<red>Verwendung: /claim " + action + " <spieler|*|all> [here|all|#nr|<claimname>]"));
             return;
         }
 
         String targetInput = args[1];
-        boolean isAllStrangers = targetInput.equals("*") || targetInput.equalsIgnoreCase("alle") || targetInput.equalsIgnoreCase("all");
+        boolean isAllStrangers = targetInput.equals("*") || targetInput.equalsIgnoreCase("all");
 
-        String scope = args.length >= 3 ? args[2] : "hier";
-        boolean bulkAllClaims = scope.equalsIgnoreCase("alle") || scope.equalsIgnoreCase("all") || scope.equals("*");
+        String scope = args.length >= 3 ? args[2] : "here";
+        boolean bulkAllClaims = scope.equalsIgnoreCase("all") || scope.equals("*");
 
         List<Claim> targets = new ArrayList<>();
         if (bulkAllClaims) {
@@ -87,11 +87,11 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(Text.line(ctx.config().prefix() + "<red>Du besitzt noch keine Claims!"));
                 return;
             }
-        } else if (scope.equalsIgnoreCase("hier") || scope.equalsIgnoreCase("here")) {
+        } else if (scope.equalsIgnoreCase("here")) {
             Claim current = ctx.claims().getClaimAt(player.getLocation());
             if (current == null || !current.isOwnerOrManager(player.getUniqueId())) {
                 player.sendMessage(Text.line(ctx.config().prefix() + "<red>Du stehst auf keinem Claim, den du verwaltest! " +
-                        "<gray>Nutze <yellow>/claim " + action + " " + targetInput + " alle</yellow> für alle deine Claims oder gib einen Claim-Namen/Nummer an."));
+                        "<gray>Nutze <yellow>/claim " + action + " " + targetInput + " all</yellow> für alle deine Claims oder gib einen Claim-Namen/Nummer an."));
                 return;
             }
             targets.add(current);

@@ -487,17 +487,26 @@ public final class ClaimManager {
                 unindex(survivor);
                 survivor.chunks().clear();
                 survivor.chunks().addAll(component);
+                final long survivorId = survivor.id();
                 for (int i = 1; i < touched.size(); i++) {
                     Claim victim = touched.get(i);
                     mergeAccessLists(survivor, victim);
-                    if (victim.isBanAll()) {
+                    if (victim.isBanAll() && !survivor.isBanAll()) {
                         survivor.setBanAll(true);
+                        async(() -> claimRepository.setBanAll(survivorId, true));
                     }
-                    if (victim.isClanTrustEnabled()) {
+                    if (victim.isClanTrustEnabled() && !survivor.isClanTrustEnabled()) {
                         survivor.setClanTrustEnabled(true);
+                        async(() -> claimRepository.setClanTrust(survivorId, true));
                     }
-                    if (victim.isAllyTrustEnabled()) {
+                    if (victim.isAllyTrustEnabled() && !survivor.isAllyTrustEnabled()) {
                         survivor.setAllyTrustEnabled(true);
+                        async(() -> claimRepository.setAllyTrust(survivorId, true));
+                    }
+                    for (UUID mgr : victim.managers()) {
+                        if (survivor.managers().add(mgr)) {
+                            async(() -> claimRepository.setManager(survivorId, mgr));
+                        }
                     }
                     unindex(victim);
                     claimsById.remove(victim.id());
@@ -505,11 +514,10 @@ public final class ClaimManager {
                     final Set<ChunkPos> victimChunks = new HashSet<>(victim.chunks());
                     final String victimName = victim.name();
                     async(() -> claimRepository.deleteClaim(victimId));
-                    claimRepository.logAsync(survivor.id(), survivor.name(), world, owner, ownerName, "MERGE",
+                    claimRepository.logAsync(survivorId, survivor.name(), world, owner, ownerName, "MERGE",
                             "Claim '" + victimName + "' (" + victimChunks.size() + " Chunks) mit '" + survivor.name() + "' zusammengeführt", victimChunks);
                 }
                 index(survivor);
-                final long survivorId = survivor.id();
                 final Set<ChunkPos> survivorChunks = new HashSet<>(survivor.chunks());
                 async(() -> claimRepository.replaceChunks(survivorId, survivorChunks));
 
@@ -627,6 +635,7 @@ public final class ClaimManager {
                 claim.trusted().forEach((uuid, tp) -> split.trusted().put(uuid,
                         new de.Z7534.ztone.claims.model.TrustedPlayer(uuid, tp.permissionMask())));
                 split.banned().addAll(claim.banned());
+                split.managers().addAll(claim.managers());
                 long id = claimRepository.insertClaim(split);
                 if (id < 0) {
                     plugin.getLogger().severe("Abgetrennter Claim konnte nicht gespeichert werden, "
@@ -644,6 +653,7 @@ public final class ClaimManager {
                 final Map<UUID, Integer> trustSnapshot = new HashMap<>();
                 split.trusted().forEach((uuid, tp) -> trustSnapshot.put(uuid, tp.permissionMask()));
                 final Set<UUID> banSnapshot = new HashSet<>(split.banned());
+                final Set<UUID> managerSnapshot = new HashSet<>(split.managers());
                 final int visitorMask = split.visitorPermissionMask();
                 async(() -> {
                     for (Map.Entry<UUID, Integer> t : trustSnapshot.entrySet()) {
@@ -651,6 +661,9 @@ public final class ClaimManager {
                     }
                     for (UUID banned : banSnapshot) {
                         claimRepository.setBan(splitId, banned);
+                    }
+                    for (UUID mgr : managerSnapshot) {
+                        claimRepository.setManager(splitId, mgr);
                     }
                     claimRepository.updateVisitorMask(splitId, visitorMask);
                 });
@@ -703,7 +716,8 @@ public final class ClaimManager {
 
     public void renameClaim(Claim claim, String newName) {
         claim.setName(newName);
-        async(() -> claimRepository.updateName(claim.id(), newName));
+        final long claimId = claim.id();
+        async(() -> claimRepository.updateName(claimId, newName));
     }
 
     public void deleteClaim(Claim claim) {
@@ -748,16 +762,18 @@ public final class ClaimManager {
             tp.setPermissionMask(mask);
         }
         claim.banned().remove(player);
+        final long claimId = claim.id();
         final int finalMask = mask;
         async(() -> {
-            claimRepository.setTrust(claim.id(), player, finalMask);
-            claimRepository.removeBan(claim.id(), player);
+            claimRepository.setTrust(claimId, player, finalMask);
+            claimRepository.removeBan(claimId, player);
         });
     }
 
     public void removeTrust(Claim claim, UUID player) {
         claim.trusted().remove(player);
-        async(() -> claimRepository.removeTrust(claim.id(), player));
+        final long claimId = claim.id();
+        async(() -> claimRepository.removeTrust(claimId, player));
     }
 
     public void setBan(Claim claim, UUID player) {
@@ -766,46 +782,53 @@ public final class ClaimManager {
         }
         claim.trusted().remove(player);
         claim.banned().add(player);
+        final long claimId = claim.id();
         async(() -> {
-            claimRepository.removeTrust(claim.id(), player);
-            claimRepository.setBan(claim.id(), player);
+            claimRepository.removeTrust(claimId, player);
+            claimRepository.setBan(claimId, player);
         });
     }
 
     public void removeBan(Claim claim, UUID player) {
         claim.banned().remove(player);
-        async(() -> claimRepository.removeBan(claim.id(), player));
+        final long claimId = claim.id();
+        async(() -> claimRepository.removeBan(claimId, player));
     }
 
     public void setVisitorMask(Claim claim, int mask) {
         claim.setVisitorPermissionMask(mask);
-        async(() -> claimRepository.updateVisitorMask(claim.id(), mask));
+        final long claimId = claim.id();
+        async(() -> claimRepository.updateVisitorMask(claimId, mask));
     }
 
     public void setClanTrust(Claim claim, boolean enabled) {
         claim.setClanTrustEnabled(enabled);
-        async(() -> claimRepository.setClanTrust(claim.id(), enabled));
+        final long claimId = claim.id();
+        async(() -> claimRepository.setClanTrust(claimId, enabled));
     }
 
     public void setAllyTrust(Claim claim, boolean enabled) {
         claim.setAllyTrustEnabled(enabled);
-        async(() -> claimRepository.setAllyTrust(claim.id(), enabled));
+        final long claimId = claim.id();
+        async(() -> claimRepository.setAllyTrust(claimId, enabled));
     }
 
     public void setBanAll(Claim claim, boolean enabled) {
         claim.setBanAll(enabled);
-        async(() -> claimRepository.setBanAll(claim.id(), enabled));
+        final long claimId = claim.id();
+        async(() -> claimRepository.setBanAll(claimId, enabled));
     }
 
     public boolean toggleManager(Claim claim, UUID player) {
         boolean nowManager;
+        final long claimId = claim.id();
         if (claim.isManager(player)) {
             claim.managers().remove(player);
-            async(() -> claimRepository.removeManager(claim.id(), player));
+            async(() -> claimRepository.removeManager(claimId, player));
             nowManager = false;
         } else {
             claim.managers().add(player);
-            async(() -> claimRepository.setManager(claim.id(), player));
+            async(() -> claimRepository.setManager(claimId, player));
             nowManager = true;
         }
         return nowManager;
@@ -902,23 +925,26 @@ public final class ClaimManager {
         unindex(survivor);
         survivor.chunks().clear();
         survivor.chunks().addAll(allChunks);
+        final long survivorId = survivor.id();
 
         for (int i = 1; i < component.size(); i++) {
             Claim victim = component.get(i);
             mergeAccessLists(survivor, victim);
-            if (victim.isBanAll()) {
+            if (victim.isBanAll() && !survivor.isBanAll()) {
                 survivor.setBanAll(true);
+                async(() -> claimRepository.setBanAll(survivorId, true));
             }
-            if (victim.isClanTrustEnabled()) {
+            if (victim.isClanTrustEnabled() && !survivor.isClanTrustEnabled()) {
                 survivor.setClanTrustEnabled(true);
+                async(() -> claimRepository.setClanTrust(survivorId, true));
             }
-            if (victim.isAllyTrustEnabled()) {
+            if (victim.isAllyTrustEnabled() && !survivor.isAllyTrustEnabled()) {
                 survivor.setAllyTrustEnabled(true);
+                async(() -> claimRepository.setAllyTrust(survivorId, true));
             }
             for (UUID mgr : victim.managers()) {
                 if (survivor.managers().add(mgr)) {
-                    final long sId = survivor.id();
-                    async(() -> claimRepository.setManager(sId, mgr));
+                    async(() -> claimRepository.setManager(survivorId, mgr));
                 }
             }
             unindex(victim);
@@ -927,13 +953,12 @@ public final class ClaimManager {
             final Set<ChunkPos> victimChunks = new HashSet<>(victim.chunks());
             final String victimName = victim.name();
             async(() -> claimRepository.deleteClaim(victimId));
-            claimRepository.logAsync(survivor.id(), survivor.name(), survivor.world(), survivor.owner(),
+            claimRepository.logAsync(survivorId, survivor.name(), survivor.world(), survivor.owner(),
                     resolvePlayerName(survivor.owner()), "MERGE",
                     "Claim '" + victimName + "' (" + victimChunks.size() + " Chunks) mit '" + survivor.name() + "' zusammengeführt", victimChunks);
         }
 
         index(survivor);
-        final long survivorId = survivor.id();
         final Set<ChunkPos> survivorChunks = new HashSet<>(survivor.chunks());
         async(() -> claimRepository.replaceChunks(survivorId, survivorChunks));
     }

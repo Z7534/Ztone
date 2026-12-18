@@ -39,7 +39,7 @@ clan:
   name-invalid: "&cDer Clan-Name enthält ungültige Zeichen!"
   create-cooldown: "&cDu musst noch &e%time% &cwarten, bevor du einen neuen Clan erstellen kannst!"
   create-failed: "&cDer Clan konnte nicht erstellt werden!"
-  top-usage: "&cNutzung: &e/clan top [punkte|kasse]"
+  top-usage: "&cNutzung: &e/clan top [points|balance]"
 
   # Beitreten
   joined: "&aDu bist dem Clan &e%clan% &abeigetreten!"
@@ -294,7 +294,9 @@ admin:
   war-not-found: "&cEs existiert kein aktiver Clankrieg zwischen &e%clan% &cund &e%enemy%&c."
   clan-deleted: "&aDer Clan &e%clan% &awurde gelöscht."
   level-set: "&aDas Level von &e%clan% &awurde auf &e%level% &agesetzt."
-  points-added: "&a%points% Punkte wurden &e%clan% &ahinzugefügt."
+  points-give: "&a%points% Punkte wurden &e%clan% &ahinzugefügt. &7(Gesamt: &e%total%&7)"
+  points-take: "&a%points% Punkte wurden &e%clan% &aabgezogen. &7(Gesamt: &e%total%&7)"
+  points-set: "&aDie Punkte von &e%clan% &awurden auf &e%points% &agesetzt."
   leader-set: "&a%player% &aist jetzt der Leader von &e%clan%&a."
   chest-opened: "&7Clan-Truhe von &e%clan% &7geöffnet."
   settings-opened: "&7Einstellungen von &e%clan% &7geöffnet."

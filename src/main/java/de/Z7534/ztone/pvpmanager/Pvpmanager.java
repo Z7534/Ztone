@@ -9,7 +9,6 @@ import de.Z7534.ztone.pvpmanager.hooks.HookManager;
 import de.Z7534.ztone.pvpmanager.listeners.*;
 import de.Z7534.ztone.pvpmanager.managers.*;
 import de.Z7534.ztone.pvpmanager.permissions.Permissions;
-import de.Z7534.ztone.pvpmanager.utils.UpdateChecker;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.command.PluginCommand;
@@ -92,10 +91,6 @@ public class Pvpmanager {
             playerDataManager.loadOnJoin(player);
         }
 
-        if (configManager.config().getBoolean("Update Check.Enabled", false)) {
-            new UpdateChecker(this).check();
-        }
-
         getLogger().info("PvPManager-Modul wurde im Ztone aktiviert.");
     }
 
@@ -157,6 +152,17 @@ public class Pvpmanager {
     public boolean canPvP(Player player) {
         if (player == null) return false;
         if (overrideManager != null && overrideManager.isOverriding(player.getUniqueId())) return true;
+
+        if (hookManager != null && hookManager.worldGuard() != null) {
+            de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState wgState =
+                    hookManager.worldGuard().queryPvpState(player.getLocation());
+            if (wgState == de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState.DENY) {
+                return false;
+            }
+            if (hookManager.worldGuard().isForcePvpAllowed(player.getLocation())) {
+                return true;
+            }
+        }
 
         if (plugin.getConfigManager() != null && plugin.getConfigManager().isClaimsEnabled() && plugin.getClaims() != null) {
             var claims = plugin.getClaims();

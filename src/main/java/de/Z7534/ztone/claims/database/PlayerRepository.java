@@ -32,8 +32,8 @@ public final class PlayerRepository {
         String sql = "SELECT * FROM claims_players";
 
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(sql);
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     PlayerData pd = fromRow(rs);
@@ -49,8 +49,8 @@ public final class PlayerRepository {
     public Optional<PlayerData> findByName(String name) {
         String sql = "SELECT * FROM claims_players WHERE LOWER(name) = LOWER(?) LIMIT 1";
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, name);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
@@ -65,24 +65,40 @@ public final class PlayerRepository {
     }
 
     public void upsert(PlayerData pd) {
-        String sql = """
-            INSERT INTO claims_players (uuid, name, bonus_claim_slots, playtime_seconds, board_line_enabled,
-                                  fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled, last_seen)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(uuid) DO UPDATE SET
-                name = excluded.name,
-                bonus_claim_slots = excluded.bonus_claim_slots,
-                playtime_seconds = excluded.playtime_seconds,
-                board_line_enabled = excluded.board_line_enabled,
-                fence_line_enabled = excluded.fence_line_enabled,
-                entry_hint_enabled = excluded.entry_hint_enabled,
-                explosions_enabled = excluded.explosions_enabled,
-                claim_map_enabled = excluded.claim_map_enabled,
-                last_seen = excluded.last_seen
-            """;
+        String sql = db.isMariaDb()
+                ? """
+                  INSERT INTO claims_players (uuid, name, bonus_claim_slots, playtime_seconds, board_line_enabled,
+                                        fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled, last_seen)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  ON DUPLICATE KEY UPDATE
+                      name = VALUES(name),
+                      bonus_claim_slots = VALUES(bonus_claim_slots),
+                      playtime_seconds = VALUES(playtime_seconds),
+                      board_line_enabled = VALUES(board_line_enabled),
+                      fence_line_enabled = VALUES(fence_line_enabled),
+                      entry_hint_enabled = VALUES(entry_hint_enabled),
+                      explosions_enabled = VALUES(explosions_enabled),
+                      claim_map_enabled = VALUES(claim_map_enabled),
+                      last_seen = VALUES(last_seen)
+                  """
+                : """
+                  INSERT INTO claims_players (uuid, name, bonus_claim_slots, playtime_seconds, board_line_enabled,
+                                        fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled, last_seen)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  ON CONFLICT(uuid) DO UPDATE SET
+                      name = excluded.name,
+                      bonus_claim_slots = excluded.bonus_claim_slots,
+                      playtime_seconds = excluded.playtime_seconds,
+                      board_line_enabled = excluded.board_line_enabled,
+                      fence_line_enabled = excluded.fence_line_enabled,
+                      entry_hint_enabled = excluded.entry_hint_enabled,
+                      explosions_enabled = excluded.explosions_enabled,
+                      claim_map_enabled = excluded.claim_map_enabled,
+                      last_seen = excluded.last_seen
+                  """;
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, pd.uuid().toString());
                 ps.setString(2, pd.name());
                 ps.setInt(3, pd.bonusClaimSlots());

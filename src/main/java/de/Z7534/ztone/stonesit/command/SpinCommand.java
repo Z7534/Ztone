@@ -80,7 +80,7 @@ public final class SpinCommand implements CommandExecutor, TabCompleter {
 
         Location playerLocation = player.getLocation();
         Block block = playerLocation.getBlock().isPassable()
-                ? playerLocation.subtract(0d, 0.0625d, 0d).getBlock()
+                ? playerLocation.clone().subtract(0d, 0.0625d, 0d).getBlock()
                 : playerLocation.getBlock();
 
         if (sitManager.isBlacklistedSitBlockData(block.getBlockData())) {
@@ -104,7 +104,7 @@ public final class SpinCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!environmentUtil.canUseInLocation(block.getLocation(), player)) {
+        if (!environmentUtil.canUseInLocation(playerLocation, player)) {
             config.sendMessage(player, "action-pose-region-error");
             return true;
         }

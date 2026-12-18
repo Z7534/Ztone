@@ -54,7 +54,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             case "setlevel" -> handleSetLevel(sender, args);
             case "setleader" -> handleSetLeader(sender, args);
             case "chest" -> handleChest(sender, args);
-            case "addpoints" -> handleAddPoints(sender, args);
+            case "points" -> handlePoints(sender, args);
             case "info" -> handleInfo(sender, args);
             case "forcejoin" -> handleForceJoin(sender, args);
             case "forceleave" -> handleForceLeave(sender, args);
@@ -65,9 +65,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             case "warp" -> handleWarp(sender, args);
             case "promote" -> handlePromote(sender, args);
             case "demote" -> handleDemote(sender, args);
-            case "taxes", "steuern" -> handleTaxes(sender, args);
+            case "taxes" -> handleTaxes(sender, args);
             case "bank" -> handleBank(sender, args);
-            case "help", "?" -> sendHelp(sender);
             default -> sendHelp(sender);
         }
 
@@ -290,38 +289,48 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                 MessageManager.of("clan", clan.getColoredName()));
     }
 
-    private void handleAddPoints(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("clansystem.admin.addpoints")) {
+    private void handlePoints(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("clansystem.admin.points")) {
             plugin.getMessageManager().send(sender, "general.no-permission");
             return;
         }
 
-        if (args.length < 3) {
-            plugin.getMessageManager().send(sender, "general.invalid-usage",
-                    MessageManager.of("usage", "/clanadmin addpoints <clanname> <punkte>"));
+        String usage = "/clanadmin points <set|take|give> <clan> <amount>";
+        String action = args.length > 1 ? args[1].toLowerCase() : "";
+        if (args.length < 4 || !List.of("set", "take", "give").contains(action)) {
+            plugin.getMessageManager().send(sender, "general.invalid-usage", MessageManager.of("usage", usage));
             return;
         }
 
-        Clan clan = plugin.getClanManager().getClan(args[1]);
+        Clan clan = plugin.getClanManager().getClan(args[2]);
         if (clan == null) {
-            plugin.getMessageManager().send(sender, "clan.not-found",
-                    MessageManager.of("clan", args[1]));
+            plugin.getMessageManager().send(sender, "clan.not-found", MessageManager.of("clan", args[2]));
             return;
         }
 
-        int points;
+        int amount;
         try {
-            points = Integer.parseInt(args[2]);
+            amount = Integer.parseInt(args[3]);
         } catch (NumberFormatException e) {
-            plugin.getMessageManager().send(sender, "general.invalid-usage",
-                    MessageManager.of("usage", "/clanadmin addpoints <clanname> <punkte>"));
+            amount = -1;
+        }
+        if (amount < 0) {
+            plugin.getMessageManager().send(sender, "general.invalid-usage", MessageManager.of("usage", usage));
             return;
         }
 
-        plugin.getClanManager().addPointsToClan(clan, points);
+        int newPoints = switch (action) {
+            case "set" -> amount;
+            case "take" -> Math.max(0, clan.getPoints() - amount);
+            default -> clan.getPoints() + amount;
+        };
+        clan.setPoints(newPoints);
+        plugin.getClanManager().updateClanInDatabase(clan);
+        plugin.getClanManager().checkAndApplyLevelUp(clan);
 
-        plugin.getMessageManager().send(sender, "admin.points-added",
-                MessageManager.of("points", String.valueOf(points), "clan", clan.getColoredName()));
+        plugin.getMessageManager().send(sender, "admin.points-" + action,
+                MessageManager.of("points", String.valueOf(amount), "clan", clan.getColoredName(),
+                        "total", String.valueOf(clan.getPoints())));
     }
 
     private void handleInfo(CommandSender sender, String[] args) {
@@ -1055,7 +1064,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin setlevel <clan> <level> &8- &7Level setzen"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin setleader <clan> <spieler> &8- &7Leader setzen"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin chest <clan> &8- &7Truhe öffnen"));
-        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin addpoints <clan> <punkte> &8- &7Punkte hinzufügen"));
+        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin points <set|take|give> <clan> <amount> &8- &7Punkte verwalten"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin info <clan|player> <clan|spieler> &8- &7Clan-Info anzeigen"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin forcejoin <spieler> <clan> &8- &7Spieler in Clan zwingen"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin forceleave <spieler> &8- &7Spieler aus Clan entfernen"));
@@ -1082,9 +1091,9 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 1) {
             List<String> subCommands = Arrays.asList(
-                    "reload", "delete", "war", "setlevel", "setleader", "chest", "addpoints",
+                    "reload", "delete", "war", "setlevel", "setleader", "chest", "points",
                     "info", "forcejoin", "forceleave", "list", "settings", "bold",
-                    "home", "warp", "promote", "demote", "taxes", "steuern", "bank", "help"
+                    "home", "warp", "promote", "demote", "taxes", "bank"
             );
             String input = args[0].toLowerCase();
             completions = subCommands.stream()
@@ -1095,12 +1104,12 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             String input = args[1].toLowerCase();
 
             switch (subCommand) {
-                case "taxes", "steuern" -> {
+                case "taxes" -> {
                     completions = Arrays.asList("run", "info", "setlevelbase").stream()
                             .filter(s -> s.startsWith(input))
                             .collect(Collectors.toList());
                 }
-                case "bank" -> {
+                case "bank", "points" -> {
                     completions = Arrays.asList("set", "take", "give").stream()
                             .filter(s -> s.startsWith(input))
                             .collect(Collectors.toList());
@@ -1111,7 +1120,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                             .filter(n -> n.toLowerCase().startsWith(input))
                             .collect(Collectors.toList());
                 }
-                case "delete", "setlevel", "setleader", "chest", "addpoints", "settings", "bold", "home", "warp" -> {
+                case "delete", "setlevel", "setleader", "chest", "settings", "bold", "home", "warp" -> {
                     completions = plugin.getClanManager().getAllClans().stream()
                             .map(Clan::getName)
                             .filter(n -> n.toLowerCase().startsWith(input))
@@ -1136,7 +1145,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             String input = args[2].toLowerCase();
 
             switch (subCommand) {
-                case "taxes", "steuern" -> {
+                case "taxes" -> {
                     if (args[1].equalsIgnoreCase("setlevelbase")) {
                         for (int i = 1; i <= plugin.getLevelManager().getMaxLevel(); i++) {
                             String level = String.valueOf(i);
@@ -1146,7 +1155,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                         }
                     }
                 }
-                case "bank" -> {
+                case "bank", "points" -> {
                     completions = plugin.getClanManager().getAllClans().stream()
                             .map(Clan::getName)
                             .filter(n -> n.toLowerCase().startsWith(input))

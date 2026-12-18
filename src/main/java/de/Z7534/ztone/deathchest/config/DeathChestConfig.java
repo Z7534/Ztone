@@ -252,7 +252,7 @@ public class DeathChestConfig {
         String trimmed = input.trim();
         String lower = trimmed.toLowerCase(Locale.ROOT);
 
-        if ("here".equals(lower) || "hier".equals(lower)) {
+        if ("here".equals(lower)) {
             return sender != null ? sender.getWorld().getName() : null;
         }
 

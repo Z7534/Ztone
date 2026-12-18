@@ -427,13 +427,13 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
             return;
         }
         TimePeriod period = null;
-        if (periodArg.equals("woche") || periodArg.equals("week")) {
+        if (periodArg.equals("week")) {
             period = TimePeriod.WEEK;
-        } else if (periodArg.equals("monat") || periodArg.equals("month")) {
+        } else if (periodArg.equals("month")) {
             period = TimePeriod.MONTH;
         }
         if (period == null || period == TimePeriod.GLOBAL) {
-            sender.sendMessage(ColorUtil.parse("<red>Gueltige Zeitraeume: woche, monat, all</red>"));
+            sender.sendMessage(ColorUtil.parse("<red>Gueltige Zeitraeume: week, month, all</red>"));
             return;
         }
         TimePeriod targetPeriod = period;

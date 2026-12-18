@@ -126,6 +126,11 @@ public class CombatListener implements Listener {
     public boolean isPvpAllowedAtLocations(Player attacker, Player victim) {
         if (attacker == null || victim == null) return false;
         if (plugin.getOverrideManager().isOverriding(attacker.getUniqueId())) return true;
+        if (plugin.getHookManager() != null && plugin.getHookManager().worldGuard() != null
+                && plugin.getHookManager().worldGuard().isForcePvpAllowed(attacker.getLocation())
+                && plugin.getHookManager().worldGuard().isForcePvpAllowed(victim.getLocation())) {
+            return true;
+        }
 
         if (plugin.getPlugin().getConfigManager().isClaimsEnabled() && plugin.getPlugin().getClaims() != null) {
             var claimsPlugin = plugin.getPlugin().getClaims();

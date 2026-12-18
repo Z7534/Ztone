@@ -43,7 +43,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("§cVerwendung: /staffclaim <addclaims|removeclaims|info|loginfo|tp|unclaim|unclaimhere|unclaimhereonly|trust|ban|bypass|pvp|nametags|merge|reload> ...");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim <addclaims|removeclaims|info|loginfo|tp|unclaim|unclaimhere|unclaimhereonly|trust|ban|bypass|pvp|nametags|merge|reload> ..."));
             return true;
         }
 
@@ -60,11 +60,11 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             case "trust" -> handleTrustOrBan(sender, args, true);
             case "ban" -> handleTrustOrBan(sender, args, false);
             case "bypass" -> handleBypass(sender, args);
-            case "pvp", "pvpclaimbypass", "claimspvpoverride" -> pvpBypassCommand.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
-            case "nametags", "nametag", "claimnametags" -> nametagCommand.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
+            case "pvp" -> pvpBypassCommand.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
+            case "nametags" -> nametagCommand.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
             case "reload" -> handleReload(sender);
             case "merge" -> handleMerge(sender, args);
-            default -> sender.sendMessage("§cUnbekannter Unterbefehl.");
+            default -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUnbekannter Unterbefehl."));
         }
         return true;
     }
@@ -84,41 +84,41 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             if (!requirePerm(sender, "claims.admin.bypass.other")) return;
             String mode = args[1].toLowerCase(Locale.ROOT);
             boolean enable;
-            if (mode.equals("on") || mode.equals("an")) {
+            if (mode.equals("on")) {
                 enable = true;
-            } else if (mode.equals("off") || mode.equals("aus")) {
+            } else if (mode.equals("off")) {
                 enable = false;
             } else {
-                sender.sendMessage("§cVerwendung: /staffclaim bypass <on|off> <spieler>");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim bypass <on|off> <spieler>"));
                 return;
             }
             String targetName = args[2];
             Player target = Bukkit.getPlayer(targetName);
             if (target == null) {
-                sender.sendMessage("§cSpieler nicht online oder nicht gefunden: " + targetName);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht online oder nicht gefunden: " + targetName));
                 return;
             }
             ctx.bypass().setExplicitActive(target.getUniqueId(), enable);
             if (ctx.nametags() != null) {
                 ctx.nametags().updatePlayer(target, target.getLocation());
             }
-            sender.sendMessage("§aBypass für " + target.getName() + " wurde " + (enable ? "aktiviert" : "deaktiviert") + ".");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aBypass für " + target.getName() + " wurde " + (enable ? "aktiviert" : "deaktiviert") + "."));
             target.sendMessage(Text.line(ctx.config().prefix()
                     + ctx.config().message(enable ? "bypass-enabled" : "bypass-disabled")));
             return;
         }
 
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cVerwendung für Konsole: /staffclaim bypass <on|off> <spieler>");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung für Konsole: /staffclaim bypass <on|off> <spieler>"));
             return;
         }
 
         boolean enable;
         if (args.length >= 2) {
             String mode = args[1].toLowerCase(Locale.ROOT);
-            if (mode.equals("on") || mode.equals("an")) {
+            if (mode.equals("on")) {
                 enable = true;
-            } else if (mode.equals("off") || mode.equals("aus")) {
+            } else if (mode.equals("off")) {
                 enable = false;
             } else {
                 sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("bypass-usage")));
@@ -141,24 +141,24 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         String perm = add ? "claims.admin.addclaims" : "claims.admin.removeclaims";
         if (!requirePerm(sender, perm)) return;
         if (args.length < 3) {
-            sender.sendMessage("§cVerwendung: /staffclaim " + args[0] + " <spieler> <zahl>");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim " + args[0] + " <spieler> <zahl>"));
             return;
         }
         int amount;
         try {
             amount = Integer.parseInt(args[2]);
         } catch (NumberFormatException ex) {
-            sender.sendMessage("§cUngültige Zahl: " + args[2]);
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Zahl: " + args[2]));
             return;
         }
         if (amount <= 0) {
-            sender.sendMessage("§cDie Zahl muss größer als 0 sein.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDie Zahl muss größer als 0 sein."));
             return;
         }
         String name = args[1];
         ctx.lookup().resolve(name).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
-                sender.sendMessage("§cSpieler nicht gefunden: " + name);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + name));
                 return;
             }
             var resolved = opt.get();
@@ -167,25 +167,25 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             long updated = (long) pd.bonusClaimSlots() + (add ? amount : -(long) amount);
             pd.setBonusClaimSlots((int) Math.max(0L, Math.min(Integer.MAX_VALUE, updated)));
             ctx.claims().savePlayerAsync(pd);
-            sender.sendMessage("§a" + resolved.name() + " hat jetzt " + pd.bonusClaimSlots() + " Bonus-Claim-Slots.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " hat jetzt " + pd.bonusClaimSlots() + " Bonus-Claim-Slots."));
         }));
     }
 
     private void handleInfo(CommandSender sender, String[] args) {
         if (!requirePerm(sender, "claims.admin.info")) return;
         if (args.length < 2) {
-            sender.sendMessage("§cVerwendung: /staffclaim info <spieler>");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim info <spieler>"));
             return;
         }
         String name = args[1];
         ctx.lookup().resolve(name).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
-                sender.sendMessage("§cSpieler nicht gefunden: " + name);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + name));
                 return;
             }
             var resolved = opt.get();
             List<Claim> claims = ctx.claims().claimsOf(resolved.uuid());
-            sender.sendMessage("§6Claims von " + resolved.name() + " (" + claims.size() + "):");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Claims von " + resolved.name() + " (" + claims.size() + "):"));
             int i = 1;
             for (Claim c : claims) {
                 int[] box = c.boundingBox();
@@ -224,7 +224,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cVerwendung für Konsole: /staffclaim loginfo <spieler> <claimnr> [seite]");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung für Konsole: /staffclaim loginfo <spieler> <claimnr> [seite]"));
             return;
         }
 
@@ -233,7 +233,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             try {
                 page = Math.max(1, Integer.parseInt(args[1]));
             } catch (NumberFormatException ex) {
-                sender.sendMessage("§cUngültige Seitenzahl: " + args[1] + ". Nutze: /staffclaim loginfo [seite] oder /staffclaim loginfo <spieler> <claimnr>");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Seitenzahl: " + args[1] + ". Nutze: /staffclaim loginfo [seite] oder /staffclaim loginfo <spieler> <claimnr>"));
                 return;
             }
         }
@@ -261,11 +261,11 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                                  String world, ChunkPos pos, List<ClaimLogEntry> logs, int page, String paginationBaseCmd) {
         if (logs.isEmpty()) {
             if (claimName != null) {
-                sender.sendMessage("§cKeine Logs für Claim '" + claimName + "' (ID: " + claimId + ") gefunden.");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cKeine Logs für Claim '" + claimName + "' (ID: " + claimId + ") gefunden."));
             } else if (pos != null) {
-                sender.sendMessage("§cHier befindet sich kein Claim und es wurden keine Logs für Chunk (" + pos.x() + ", " + pos.z() + ") gefunden.");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cHier befindet sich kein Claim und es wurden keine Logs für Chunk (" + pos.x() + ", " + pos.z() + ") gefunden."));
             } else {
-                sender.sendMessage("§cKeine Logs gefunden.");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cKeine Logs gefunden."));
             }
             return;
         }
@@ -275,18 +275,18 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         int maxPage = Math.max(1, (int) Math.ceil((double) total / perPage));
         if (page > maxPage) page = maxPage;
 
-        sender.sendMessage("§8§m--------------------------------------------------");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
         if (claimName != null && claimId != null) {
-            sender.sendMessage("§6§lClaim-Loginfo §8» §e" + claimName + " §7(ID: §f" + claimId + "§7)");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6§lClaim-Loginfo §8» §e" + claimName + " §7(ID: §f" + claimId + "§7)"));
             if (ownerName != null) {
                 String chunkStr = pos != null ? (" §8| §7Chunk: §f" + pos.x() + ", " + pos.z()) : "";
-                sender.sendMessage("§7Besitzer: §e" + ownerName + " §8| §7Welt: §f" + world + chunkStr);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Besitzer: §e" + ownerName + " §8| §7Welt: §f" + world + chunkStr));
             }
         } else if (pos != null) {
-            sender.sendMessage("§6§lChunk-Loginfo §8» §7Kein aktiver Claim");
-            sender.sendMessage("§7Welt: §f" + world + " §8| §7Chunk: §f" + pos.x() + ", " + pos.z());
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6§lChunk-Loginfo §8» §7Kein aktiver Claim"));
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Welt: §f" + world + " §8| §7Chunk: §f" + pos.x() + ", " + pos.z()));
         }
-        sender.sendMessage("§8§m--------------------------------------------------");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
 
         int fromIndex = (page - 1) * perPage;
         int toIndex = Math.min(fromIndex + perPage, total);
@@ -302,18 +302,18 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                 default -> "§e[" + entry.action() + "]";
             };
             String timeStr = LOG_DATE_FORMATTER.format(Instant.ofEpochMilli(entry.timestamp()));
-            sender.sendMessage("§8[§7" + timeStr + "§8] " + actionBadge + " §7von §e" + entry.playerName());
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8[§7" + timeStr + "§8] " + actionBadge + " §7von §e" + entry.playerName()));
             if (entry.details() != null && !entry.details().isBlank()) {
                 sender.sendMessage(" §8└ §7" + entry.details());
             }
         }
 
-        sender.sendMessage("§8§m--------------------------------------------------");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
         if (maxPage > 1) {
             int next = page < maxPage ? page + 1 : 1;
-            sender.sendMessage("§7Seite §e" + page + "§7/§e" + maxPage + " §8(§7" + total + " Einträge§8) §8- §7Weiter mit: §e" + paginationBaseCmd + next);
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Seite §e" + page + "§7/§e" + maxPage + " §8(§7" + total + " Einträge§8) §8- §7Weiter mit: §e" + paginationBaseCmd + next));
         } else {
-            sender.sendMessage("§7Insgesamt §e" + total + " §7Eintrag/Einträge.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Insgesamt §e" + total + " §7Eintrag/Einträge."));
         }
     }
 
@@ -334,13 +334,13 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 3) {
-            sender.sendMessage("§cVerwendung: /staffclaim tp <spieler> <claimnr>");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim tp <spieler> <claimnr>"));
             return;
         }
         withClaim(sender, args[1], args[2], claim -> {
             World world = Bukkit.getWorld(claim.world());
             if (world == null) {
-                sender.sendMessage("§cWelt nicht gefunden: " + claim.world());
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cWelt nicht gefunden: " + claim.world()));
                 return;
             }
             int[] box = claim.boundingBox();
@@ -358,14 +358,14 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                 }
             }
             if (best == null) {
-                sender.sendMessage("§cDieser Claim hat keine Chunks.");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDieser Claim hat keine Chunks."));
                 return;
             }
             int centerX = (best.x() << 4) + 8;
             int centerZ = (best.z() << 4) + 8;
             int y = findTeleportY(world, centerX, centerZ);
             player.teleport(new Location(world, centerX + 0.5, y, centerZ + 0.5));
-            sender.sendMessage("§aZu " + claim.name() + " teleportiert.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aZu " + claim.name() + " teleportiert."));
         });
     }
 
@@ -387,14 +387,14 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     private void handleUnclaim(CommandSender sender, String[] args) {
         if (!requirePerm(sender, "claims.admin.unclaim")) return;
         if (args.length < 3) {
-            sender.sendMessage("§cVerwendung: /staffclaim unclaim <spieler> <claimnr>");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim unclaim <spieler> <claimnr>"));
             return;
         }
         withClaim(sender, args[1], args[2], claim -> {
             UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
             String actorName = sender.getName();
             ctx.claims().deleteClaim(claim, actorUuid, actorName);
-            sender.sendMessage("§a" + claim.name() + " wurde gelöscht.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + claim.name() + " wurde gelöscht."));
         });
     }
 
@@ -406,13 +406,13 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         }
         Claim claim = ctx.claims().getClaimAt(player.getLocation());
         if (claim == null) {
-            sender.sendMessage("§cHier befindet sich kein Claim.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cHier befindet sich kein Claim."));
             return;
         }
         UUID actorUuid = player.getUniqueId();
         String actorName = player.getName();
         ctx.claims().deleteClaim(claim, actorUuid, actorName);
-        sender.sendMessage("§a" + claim.name() + " wurde gelöscht.");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + claim.name() + " wurde gelöscht."));
     }
 
     private void handleUnclaimHereOnly(CommandSender sender) {
@@ -425,23 +425,23 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         ChunkPos pos = new ChunkPos(loc.getWorld().getName(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
         Claim claim = ctx.claims().getClaimAt(pos);
         if (claim == null) {
-            sender.sendMessage("§cHier befindet sich kein Claim.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cHier befindet sich kein Claim."));
             return;
         }
         UUID actorUuid = player.getUniqueId();
         String actorName = player.getName();
         boolean ok = ctx.claims().unclaimSingleChunk(pos, actorUuid, actorName);
         if (ok) {
-            sender.sendMessage("§aDer Chunk (" + pos.x() + ", " + pos.z() + ") von Claim " + claim.name() + " wurde erfolgreich ungeclaimt.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aDer Chunk (" + pos.x() + ", " + pos.z() + ") von Claim " + claim.name() + " wurde erfolgreich ungeclaimt."));
         } else {
-            sender.sendMessage("§cFehler beim Unclaimen des Chunks.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cFehler beim Unclaimen des Chunks."));
         }
     }
 
     private void handleTrustOrBan(CommandSender sender, String[] args, boolean trust) {
         if (!requirePerm(sender, trust ? "claims.admin.trust" : "claims.admin.ban")) return;
         if (args.length < 4) {
-            sender.sendMessage("§cVerwendung: /staffclaim " + args[0] + " <spieler> <claimnr|all> <add|remove|list> [spieler2]");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim " + args[0] + " <spieler> <claimnr|all> <add|remove|list> [spieler2]"));
             return;
         }
         String action = args[3].toLowerCase(Locale.ROOT);
@@ -449,29 +449,29 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         if (args[2].equalsIgnoreCase("all") || args[2].equals("*")) {
             ctx.lookup().resolve(args[1]).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
                 if (opt.isEmpty()) {
-                    sender.sendMessage("§cSpieler nicht gefunden: " + args[1]);
+                    sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + args[1]));
                     return;
                 }
                 var ownerResolved = opt.get();
                 List<Claim> claims = ctx.claims().claimsOf(ownerResolved.uuid());
                 if (claims.isEmpty()) {
-                    sender.sendMessage("§c" + ownerResolved.name() + " besitzt keine Claims.");
+                    sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§c" + ownerResolved.name() + " besitzt keine Claims."));
                     return;
                 }
                 if (action.equals("list")) {
-                    sender.sendMessage("§6Übersicht aller Claims von " + ownerResolved.name() + ":");
+                    sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Übersicht aller Claims von " + ownerResolved.name() + ":"));
                     for (Claim c : claims) {
-                        sender.sendMessage("§e" + c.name() + ": §7" + (trust ? c.trusted().keySet().size() : c.banned().size()) + " Einträge");
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e" + c.name() + ": §7" + (trust ? c.trusted().keySet().size() : c.banned().size()) + " Einträge"));
                     }
                     return;
                 }
                 if (args.length < 5) {
-                    sender.sendMessage("§cEs fehlt der Zielspieler.");
+                    sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cEs fehlt der Zielspieler."));
                     return;
                 }
                 ctx.lookup().resolve(args[4]).thenAccept(targetOpt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
                     if (targetOpt.isEmpty()) {
-                        sender.sendMessage("§cSpieler nicht gefunden: " + args[4]);
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + args[4]));
                         return;
                     }
                     var targetResolved = targetOpt.get();
@@ -499,9 +499,9 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                         }
                     }
                     if (trust) {
-                        sender.sendMessage("§aTrust für " + targetResolved.name() + " auf " + count + " Claim(s) von " + ownerResolved.name() + " aktualisiert.");
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aTrust für " + targetResolved.name() + " auf " + count + " Claim(s) von " + ownerResolved.name() + " aktualisiert."));
                     } else {
-                        sender.sendMessage("§a" + (action.equals("add") ? "Ban" : "Unban") + " für " + targetResolved.name() + " auf " + count + " Claim(s) von " + ownerResolved.name() + " durchgeführt (Bulk-Ban).");
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + (action.equals("add") ? "Ban" : "Unban") + " für " + targetResolved.name() + " auf " + count + " Claim(s) von " + ownerResolved.name() + " durchgeführt (Bulk-Ban)."));
                     }
                 }));
             }));
@@ -512,16 +512,16 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             switch (action) {
                 case "list" -> {
                     if (trust) {
-                        sender.sendMessage("§6Getrustete Spieler auf " + claim.name() + ":");
-                        claim.trusted().keySet().forEach(u -> sender.sendMessage("§7- " + nameOf(u)));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Getrustete Spieler auf " + claim.name() + ":"));
+                        claim.trusted().keySet().forEach(u -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- " + nameOf(u))));
                     } else {
-                        sender.sendMessage("§6Gebannte Spieler auf " + claim.name() + " (Ban-All: " + (claim.isBanAll() ? "§cAktiv" : "§7Inaktiv") + "§6):");
-                        claim.banned().forEach(u -> sender.sendMessage("§7- " + nameOf(u)));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Gebannte Spieler auf " + claim.name() + " (Ban-All: " + (claim.isBanAll() ? "§cAktiv" : "§7Inaktiv") + "§6):"));
+                        claim.banned().forEach(u -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- " + nameOf(u))));
                     }
                 }
                 case "add", "remove" -> {
                     if (args.length < 5) {
-                        sender.sendMessage("§cEs fehlt der Zielspieler.");
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cEs fehlt der Zielspieler."));
                         return;
                     }
                     String targetInput = args[4];
@@ -533,20 +533,20 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                             if (banState) {
                                 ctx.banEnforcer().handleBanAll(fresh, sender.getName());
                             }
-                            sender.sendMessage("§aAlle fremden Spieler wurden auf " + fresh.name() + (banState ? " gebannt." : " entbannt."));
+                            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aAlle fremden Spieler wurden auf " + fresh.name() + (banState ? " gebannt." : " entbannt.")));
                         }
                         return;
                     }
                     ctx.lookup().resolve(args[4]).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
                         if (opt.isEmpty()) {
-                            sender.sendMessage("§cSpieler nicht gefunden: " + args[4]);
+                            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + args[4]));
                             return;
                         }
                         var resolved = opt.get();
                         ctx.claims().ensurePlayerData(resolved.uuid(), resolved.name());
                         Claim fresh = ctx.claims().getById(claim.id());
                         if (fresh == null) {
-                            sender.sendMessage("§cDieser Claim existiert nicht mehr.");
+                            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDieser Claim existiert nicht mehr."));
                             return;
                         }
                         if (!trust && action.equals("add") && fresh.isOwner(resolved.uuid())) {
@@ -556,24 +556,24 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                         if (trust) {
                             if (action.equals("add")) {
                                 ctx.claims().setTrust(fresh, resolved.uuid(), ClaimPermission.ALL_MASK);
-                                sender.sendMessage("§a" + resolved.name() + " wurde Trust auf " + fresh.name() + " gegeben.");
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde Trust auf " + fresh.name() + " gegeben."));
                             } else {
                                 ctx.claims().removeTrust(fresh, resolved.uuid());
-                                sender.sendMessage("§a" + resolved.name() + " wurde der Trust entzogen.");
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde der Trust entzogen."));
                             }
                         } else {
                             if (action.equals("add")) {
                                 ctx.claims().setBan(fresh, resolved.uuid());
-                                sender.sendMessage("§a" + resolved.name() + " wurde von " + fresh.name() + " gebannt.");
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde von " + fresh.name() + " gebannt."));
                                 ctx.banEnforcer().handleBan(fresh, resolved.uuid(), sender.getName());
                             } else {
                                 ctx.claims().removeBan(fresh, resolved.uuid());
-                                sender.sendMessage("§a" + resolved.name() + " wurde entbannt.");
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde entbannt."));
                             }
                         }
                     }));
                 }
-                default -> sender.sendMessage("§cUnbekannte Aktion: " + action);
+                default -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUnbekannte Aktion: " + action));
             }
         });
     }
@@ -582,9 +582,9 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         if (!requirePerm(sender, "claims.admin.reload")) return;
         try {
             ctx.config().reload();
-            sender.sendMessage("§aKonfiguration und Nachrichten (config.yml, messages.yml) wurden neu geladen.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aKonfiguration und Nachrichten (config.yml, messages.yml) wurden neu geladen."));
         } catch (Exception ex) {
-            sender.sendMessage("§cFehler beim Neuladen der Konfiguration: " + ex.getMessage());
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cFehler beim Neuladen der Konfiguration: " + ex.getMessage()));
             ctx.plugin().getLogger().warning("Fehler beim /staffclaim reload: " + ex.getMessage());
         }
     }
@@ -612,8 +612,6 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             addIfPerm(subs, sender, "ban", "claims.admin.ban");
             addIfPerm(subs, sender, "bypass", BypassManager.PERMISSION);
             addIfPerm(subs, sender, "pvp", PvPClaimBypassManager.PERMISSION);
-            addIfPerm(subs, sender, "pvpclaimbypass", PvPClaimBypassManager.PERMISSION);
-            addIfPerm(subs, sender, "claimspvpoverride", PvPClaimBypassManager.PERMISSION);
             addIfPerm(subs, sender, "nametags", ClaimNametagManager.PERMISSION);
             addIfPerm(subs, sender, "reload", "claims.admin.reload");
             addIfPerm(subs, sender, "merge", "claims.admin");
@@ -624,11 +622,11 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
 
         String sub = args[0].toLowerCase(Locale.ROOT);
 
-        if (sub.equals("pvp") || sub.equals("pvpclaimbypass") || sub.equals("claimspvpoverride")) {
+        if (sub.equals("pvp")) {
             return pvpBypassCommand.onTabComplete(sender, command, alias, Arrays.copyOfRange(args, 1, args.length));
         }
 
-        if (sub.equals("nametags") || sub.equals("nametag") || sub.equals("claimnametags")) {
+        if (sub.equals("nametags")) {
             return nametagCommand.onTabComplete(sender, command, alias, Arrays.copyOfRange(args, 1, args.length));
         }
 
@@ -728,18 +726,18 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         try {
             claimNr = Integer.parseInt(claimNrArg);
         } catch (NumberFormatException ex) {
-            sender.sendMessage("§cUngültige Claim-Nummer: " + claimNrArg);
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Claim-Nummer: " + claimNrArg));
             return;
         }
         ctx.lookup().resolve(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
-                sender.sendMessage("§cSpieler nicht gefunden: " + playerName);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + playerName));
                 return;
             }
             var resolved = opt.get();
             List<Claim> claims = ctx.claims().claimsOf(resolved.uuid());
             if (claimNr < 1 || claimNr > claims.size()) {
-                sender.sendMessage("§cUngültige Claim-Nummer. " + resolved.name() + " hat " + claims.size() + " Claim(s).");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Claim-Nummer. " + resolved.name() + " hat " + claims.size() + " Claim(s)."));
                 return;
             }
             action.accept(claims.get(claimNr - 1));

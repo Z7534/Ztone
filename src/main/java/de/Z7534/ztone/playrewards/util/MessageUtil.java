@@ -14,24 +14,15 @@ import java.util.List;
 public final class MessageUtil {
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
-    private static final LegacyComponentSerializer LEGACY_AMPERSAND = LegacyComponentSerializer.legacyAmpersand();
     private static final LegacyComponentSerializer LEGACY_SECTION = LegacyComponentSerializer.legacySection();
 
     private MessageUtil() {}
-
-    public static char toSmallCap(char c) {
-        return SmallCapsUtil.toSmallCap(c);
-    }
-
-    public static String toSmallCaps(String text) {
-        return SmallCapsUtil.toSmallCaps(text);
-    }
 
     public static Component parse(String message) {
         if (message == null || message.isEmpty()) {
             return Component.empty();
         }
-        String converted = toSmallCaps(message);
+        String converted = SmallCapsUtil.toSmallCaps(message);
         if (converted.contains("<") && converted.contains(">")) {
             return MINI_MESSAGE.deserialize(converted);
         }

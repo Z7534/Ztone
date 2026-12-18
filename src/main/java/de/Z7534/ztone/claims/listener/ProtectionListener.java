@@ -17,8 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.bukkit.GameMode;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.World.Environment;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -28,6 +31,8 @@ import org.bukkit.block.data.Openable;
 import org.bukkit.block.data.type.Dispenser;
 import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Bat;
+import org.bukkit.entity.Boat;
 import org.bukkit.entity.Creeper;
 import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.EnderPearl;
@@ -40,6 +45,7 @@ import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Hanging;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Minecart;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Painting;
 import org.bukkit.entity.Player;
@@ -114,6 +120,9 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.projectiles.ProjectileSource;
 
 public final class ProtectionListener implements Listener {
+   private static final int CLAIM_CRAMMING_MULTIPLIER = 4;
+   private static final int DEFAULT_MAX_ENTITY_CRAMMING = 24;
+
    private final ClaimManager claimManager;
    private final ConfigManager config;
    private final BypassManager bypass;
@@ -1016,6 +1025,50 @@ public final class ProtectionListener implements Listener {
          Long attackedAt = (Long)this.recentMonsterVictims.get(monster.getUniqueId() + ":" + attacker.getUniqueId());
          return attackedAt != null && System.currentTimeMillis() - attackedAt < 30000L;
       }
+   }
+
+   @EventHandler(
+      priority = EventPriority.LOW,
+      ignoreCancelled = true
+   )
+   public void onEntityCramming(EntityDamageEvent e) {
+      if (e.getCause() == DamageCause.CRAMMING) {
+         Entity victim = e.getEntity();
+         if (this.claimManager.getClaimAt(victim.getLocation()) != null && this.shouldCancelClaimCramming(victim)) {
+            e.setCancelled(true);
+         }
+      }
+   }
+
+   private boolean shouldCancelClaimCramming(Entity victim) {
+      World world = victim.getWorld();
+      Integer ruleValue = world.getGameRuleValue(GameRules.MAX_ENTITY_CRAMMING);
+      int baseLimit = ruleValue != null && ruleValue > 0 ? ruleValue : DEFAULT_MAX_ENTITY_CRAMMING;
+      int claimLimit = baseLimit * CLAIM_CRAMMING_MULTIPLIER;
+
+      Entity rootVehicle = victim;
+      for (int depth = 0; rootVehicle.getVehicle() != null && depth < 16; depth++) {
+         rootVehicle = rootVehicle.getVehicle();
+      }
+      final Entity victimRoot = rootVehicle;
+
+      int collidingCount = world.getNearbyEntities(victim.getBoundingBox(), other -> {
+         if (other == victim || other == victimRoot || !other.isValid() || other.isDead() || other.isInsideVehicle()) {
+            return false;
+         }
+         if (other instanceof Player p) {
+            return p.getGameMode() != GameMode.SPECTATOR && !p.isSleeping();
+         }
+         if (other instanceof ArmorStand || other instanceof Bat) {
+            return false;
+         }
+         if (other instanceof LivingEntity living) {
+            return living.isCollidable();
+         }
+         return other instanceof Boat || other instanceof Minecart;
+      }).size();
+
+      return collidingCount < claimLimit;
    }
 
    @EventHandler(

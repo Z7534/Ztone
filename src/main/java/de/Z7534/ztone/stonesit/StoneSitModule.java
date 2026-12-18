@@ -7,6 +7,7 @@ import de.Z7534.ztone.stonesit.command.SpinCommand;
 import de.Z7534.ztone.stonesit.command.StoneSitReloadCommand;
 import de.Z7534.ztone.stonesit.config.StoneSitConfig;
 import de.Z7534.ztone.stonesit.hook.StoneSitPlaceholderExpansion;
+import de.Z7534.ztone.stonesit.hook.WorldGuardHook;
 import de.Z7534.ztone.stonesit.listener.SitListener;
 import de.Z7534.ztone.stonesit.manager.SitManager;
 import de.Z7534.ztone.stonesit.model.PoseType;
@@ -19,6 +20,7 @@ public final class StoneSitModule {
 
     private final Ztone plugin;
     private StoneSitConfig config;
+    private WorldGuardHook worldGuardHook;
     private SitManager sitManager;
     private EnvironmentUtil environmentUtil;
     private SitListener sitListener;
@@ -33,8 +35,9 @@ public final class StoneSitModule {
         this.config = new StoneSitConfig(plugin);
         this.config.load();
 
-        this.sitManager = new SitManager(plugin, config);
-        this.environmentUtil = new EnvironmentUtil(plugin, config);
+        this.worldGuardHook = new WorldGuardHook();
+        this.environmentUtil = new EnvironmentUtil(plugin, config, worldGuardHook);
+        this.sitManager = new SitManager(plugin, config, environmentUtil);
 
         this.sitListener = new SitListener(plugin, config, sitManager, environmentUtil);
         Bukkit.getPluginManager().registerEvents(sitListener, plugin);
@@ -137,5 +140,9 @@ public final class StoneSitModule {
 
     public SitManager getSitManager() {
         return sitManager;
+    }
+
+    public WorldGuardHook getWorldGuardHook() {
+        return worldGuardHook;
     }
 }

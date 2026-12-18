@@ -9,7 +9,7 @@ import de.Z7534.ztone.stoneattack.modules.leaderboard.PlayerSessionState;
 import de.Z7534.ztone.stoneattack.modules.leaderboard.TimePeriod;
 import de.Z7534.ztone.stoneattack.util.ColorUtil;
 import de.Z7534.ztone.stoneattack.util.FormatUtil;
-import de.Z7534.ztone.stoneattack.util.SmallCaps;
+import de.Z7534.ztone.util.SmallCapsUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -606,7 +606,7 @@ public class HologramManager {
                         playerName = me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(op, playerName);
                     } catch (Throwable ignored) {}
                 }
-                String nameMeasure = useSmallCaps ? SmallCaps.convert(playerName, convertUpper) : playerName;
+                String nameMeasure = useSmallCaps ? SmallCapsUtil.convert(playerName, convertUpper) : playerName;
                 int namePixels = FormatUtil.getStringPixelWidth("<b>" + nameMeasure + "</b>");
                 double unscaledNameWidth = namePixels * 0.025 * l.rowTextScale;
 
@@ -632,14 +632,14 @@ public class HologramManager {
                 factory.setBackground(arrowDisplay, 0);
 
                 String formattedVal = entry.formattedValue();
-                String valMeasure = useSmallCaps ? SmallCaps.convert(formattedVal, convertUpper) : formattedVal;
+                String valMeasure = useSmallCaps ? SmallCapsUtil.convert(formattedVal, convertUpper) : formattedVal;
                 int valPixels = FormatUtil.getStringPixelWidth(valMeasure);
                 double valWidthBlocks = valPixels * 0.025 * l.rowTextScale;
                 double maxValWidth = HologramLayout.COL_VAL_RIGHT - (HologramLayout.COL_ARROW_CENTER + 0.08);
 
                 if (valWidthBlocks > maxValWidth) {
                     formattedVal = FormatUtil.formatCompactValue(formattedVal, entry.rawValue());
-                    valMeasure = useSmallCaps ? SmallCaps.convert(formattedVal, convertUpper) : formattedVal;
+                    valMeasure = useSmallCaps ? SmallCapsUtil.convert(formattedVal, convertUpper) : formattedVal;
                     valPixels = FormatUtil.getStringPixelWidth(valMeasure);
                     valWidthBlocks = valPixels * 0.025 * l.rowTextScale;
                 }
@@ -706,14 +706,14 @@ public class HologramManager {
             factory.setBackground(instance.selfArrow, 0);
 
             String ownVal = own.formattedValue();
-            String valMeasure = useSmallCaps ? SmallCaps.convert(ownVal, convertUpper) : ownVal;
+            String valMeasure = useSmallCaps ? SmallCapsUtil.convert(ownVal, convertUpper) : ownVal;
             int ownValPixels = FormatUtil.getStringPixelWidth(valMeasure);
             double ownValWidth = ownValPixels * 0.025 * l.selfTextScale;
             double maxValWidth = HologramLayout.COL_VAL_RIGHT - (HologramLayout.COL_ARROW_CENTER + 0.08);
 
             if (ownValWidth > maxValWidth) {
                 ownVal = FormatUtil.formatCompactValue(ownVal, own.rawValue());
-                valMeasure = useSmallCaps ? SmallCaps.convert(ownVal, convertUpper) : ownVal;
+                valMeasure = useSmallCaps ? SmallCapsUtil.convert(ownVal, convertUpper) : ownVal;
                 ownValPixels = FormatUtil.getStringPixelWidth(valMeasure);
                 ownValWidth = ownValPixels * 0.025 * l.selfTextScale;
             }
@@ -797,7 +797,7 @@ public class HologramManager {
             return component;
         }
 
-        return SmallCaps.apply(component, cfg.getBoolean("leaderboard.small-caps.convert-uppercase", true));
+        return SmallCapsUtil.apply(component, cfg.getBoolean("leaderboard.small-caps.convert-uppercase", true));
     }
 
     public boolean isTrackedEntity(int entityId) {

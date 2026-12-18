@@ -160,8 +160,8 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
 
     private Boolean parseToggleState(String s) {
         return switch (s) {
-            case "on", "an", "true", "1", "enable" -> true;
-            case "off", "aus", "false", "0", "disable" -> false;
+            case "on" -> true;
+            case "off" -> false;
             default -> null;
         };
     }

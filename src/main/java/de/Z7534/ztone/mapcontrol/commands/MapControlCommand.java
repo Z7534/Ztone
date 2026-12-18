@@ -44,7 +44,7 @@ public class MapControlCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(Component.text("[MapControl] Configuration reloaded and re-applied to all online players.", NamedTextColor.GREEN));
                 return true;
             }
-            case "info", "status" -> {
+            case "info" -> {
                 sendInfo(sender);
                 return true;
             }
@@ -105,7 +105,7 @@ public class MapControlCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            List<String> options = Arrays.asList("reload", "info", "status", "send", "help");
+            List<String> options = Arrays.asList("reload", "info", "send", "help");
             List<String> result = new ArrayList<>();
             for (String opt : options) {
                 if (opt.toLowerCase().startsWith(args[0].toLowerCase())) {

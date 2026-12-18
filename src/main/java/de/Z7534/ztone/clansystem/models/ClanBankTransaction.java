@@ -13,15 +13,6 @@ public class ClanBankTransaction {
         ADMIN_SET
     }
 
-    public enum TransactionType {
-        DEPOSIT,
-        WITHDRAW,
-        TAX,
-        ADMIN_GIVE,
-        ADMIN_TAKE,
-        ADMIN_SET
-    }
-
     private final int id;
     private final int clanId;
     private final UUID playerUuid;
@@ -32,10 +23,6 @@ public class ClanBankTransaction {
 
     public ClanBankTransaction(int clanId, UUID playerUuid, String playerName, Type type, double amount, long timestamp) {
         this(-1, clanId, playerUuid, playerName, type, amount, timestamp);
-    }
-
-    public ClanBankTransaction(int clanId, UUID playerUuid, String playerName, TransactionType transType, double amount, long timestamp) {
-        this(-1, clanId, playerUuid, playerName, Type.valueOf(transType.name()), amount, timestamp);
     }
 
     public ClanBankTransaction(int id, int clanId, UUID playerUuid, String playerName, Type type, double amount, long timestamp) {

@@ -133,18 +133,18 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         Clan playerClan = plugin.getClanManager().getClanByPlayer(player);
         if (playerClan != null && playerClan.isInDebt()) {
             boolean allowed = false;
-            if (subCommand.equals("deposit") || subCommand.equals("einzahlen") || subCommand.equals("info")
+            if (subCommand.equals("deposit") || subCommand.equals("info")
                     || subCommand.equals("help") || subCommand.equals("?") || subCommand.equals("list")
                     || subCommand.equals("top") || subCommand.equals("chat") || subCommand.equals("c")
                     || subCommand.equals("ac")) {
                 allowed = true;
-            } else if ((subCommand.equals("bank") || subCommand.equals("kasse")) && args.length >= 2) {
+            } else if (subCommand.equals("bank") && args.length >= 2) {
                 String bankSub = args[1].toLowerCase();
-                if (bankSub.equals("deposit") || bankSub.equals("einzahlen") || bankSub.equals("info")
-                        || bankSub.equals("top") || bankSub.equals("taxes") || bankSub.equals("steuern")) {
+                if (bankSub.equals("deposit") || bankSub.equals("info")
+                        || bankSub.equals("top") || bankSub.equals("taxes")) {
                     allowed = true;
                 }
-            } else if (subCommand.equals("taxes") || subCommand.equals("steuern")) {
+            } else if (subCommand.equals("taxes")) {
                 allowed = true;
             }
             if (!allowed) {
@@ -204,7 +204,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             case "top" -> handleTop(player, args.length >= 2 ? args[1] : null);
 
-            case "deposit", "einzahlen" -> {
+            case "deposit" -> {
 
                 if (!plugin.getConfigManager().isClankasseEnabled()) {
 
@@ -218,7 +218,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-            case "withdraw", "auszahlen" -> {
+            case "withdraw" -> {
 
                 if (!plugin.getConfigManager().isClankasseEnabled()) {
 
@@ -232,7 +232,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-            case "bank", "kasse" -> {
+            case "bank" -> {
 
                 if (!plugin.getConfigManager().isClankasseEnabled()) {
 
@@ -246,7 +246,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-            case "taxes", "steuern" -> {
+            case "taxes" -> {
                 Clan clan = plugin.getClanManager().getClanByPlayer(player);
                 if (clan == null) {
                     plugin.getMessageManager().send(player, "clan.not-in-clan");
@@ -2687,8 +2687,8 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         ClanTopGUI.Mode mode = ClanTopGUI.Mode.POINTS;
         if (modeArg != null) {
             switch (modeArg.toLowerCase(java.util.Locale.ROOT)) {
-                case "kasse", "clankasse", "geld", "bank", "money", "balance" -> mode = ClanTopGUI.Mode.BALANCE;
-                case "punkte", "points", "p" -> mode = ClanTopGUI.Mode.POINTS;
+                case "balance", "bank" -> mode = ClanTopGUI.Mode.BALANCE;
+                case "points" -> mode = ClanTopGUI.Mode.POINTS;
                 default -> {
                     plugin.getMessageManager().send(player, "clan.top-usage");
                     return;
@@ -2793,7 +2793,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 player.getName(),
 
-                ClanBankTransaction.TransactionType.DEPOSIT,
+                ClanBankTransaction.Type.DEPOSIT,
 
                 amount,
 
@@ -2906,7 +2906,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 player.getName(),
 
-                ClanBankTransaction.TransactionType.WITHDRAW,
+                ClanBankTransaction.Type.WITHDRAW,
 
                 amount,
 
@@ -2974,7 +2974,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         if (args.length >= 2 && args[1].equalsIgnoreCase("top")) {
 
-            handleTop(player, "kasse");
+            handleTop(player, "balance");
 
             return;
 
@@ -3018,7 +3018,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         switch (sub) {
 
-            case "deposit", "einzahlen" -> {
+            case "deposit" -> {
 
                 String[] shifted = new String[args.length - 1];
 
@@ -3028,7 +3028,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-            case "withdraw", "auszahlen" -> {
+            case "withdraw" -> {
 
                 String[] shifted = new String[args.length - 1];
 
@@ -3038,10 +3038,10 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             }
 
-            case "top" -> handleTop(player, "kasse");
-            case "taxes", "steuern" -> handleClanTaxesInfo(player, clan);
+            case "top" -> handleTop(player, "balance");
+            case "taxes" -> handleClanTaxesInfo(player, clan);
 
-            case "gui", "transactions", "transaktionen" -> {
+            case "gui", "transactions" -> {
 
                 if (member != null && (clan.isLeader(player.getUniqueId()) || member.hasPermission(Permission.BANK_VIEW_TRANSACTIONS))) {
 
@@ -3303,7 +3303,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan list &8- &7Clan-Liste anzeigen"));
 
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan top [punkte|kasse] &8- &7Top 10 Clans (Punkte oder Clankasse)"));
+        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan top [points|balance] &8- &7Top 10 Clans (Punkte oder Clankasse)"));
 
         player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan deposit <betrag> &8- &7Geld in Clankasse einzahlen"));
 
@@ -3350,7 +3350,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             if (plugin.getConfigManager().isClankasseEnabled()) {
 
-                subCommands.addAll(Arrays.asList("deposit", "einzahlen", "withdraw", "auszahlen", "bank", "kasse"));
+                subCommands.addAll(Arrays.asList("deposit", "withdraw", "bank", "taxes"));
 
             }
 
@@ -3458,11 +3458,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
-                case "bank", "kasse" -> {
+                case "bank" -> {
 
-                    List<String> bankOpts = new ArrayList<>(Arrays.asList("deposit", "withdraw", "info", "transaktionen", "top"));
+                    List<String> bankOpts = new ArrayList<>(Arrays.asList("deposit", "withdraw", "transactions", "top"));
                     if (plugin.getConfigManager().isTaxesEnabled()) {
-                        bankOpts.addAll(Arrays.asList("taxes", "steuern"));
+                        bankOpts.add("taxes");
                     }
                     completions = bankOpts.stream()
 
@@ -3474,11 +3474,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 case "top" -> {
 
-                    List<String> modes = new ArrayList<>(List.of("punkte"));
+                    List<String> modes = new ArrayList<>(List.of("points"));
 
                     if (plugin.getConfigManager().isClankasseEnabled()) {
 
-                        modes.addAll(List.of("kasse", "geld"));
+                        modes.add("balance");
 
                     }
 

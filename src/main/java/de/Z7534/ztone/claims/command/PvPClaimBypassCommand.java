@@ -37,7 +37,7 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
 
         String sub = args[0].toLowerCase(Locale.ROOT);
 
-        if (sub.equals("on") || sub.equals("an") || sub.equals("off") || sub.equals("aus") || sub.equals("toggle")) {
+        if (sub.equals("on") || sub.equals("off") || sub.equals("toggle")) {
             handleSetCurrentClaim(sender, sub);
             return true;
         }
@@ -47,7 +47,7 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
             return true;
         }
 
-        if (sub.equals("player") || sub.equals("spieler")) {
+        if (sub.equals("player")) {
             handlePlayerBypass(sender, args);
             return true;
         }
@@ -62,22 +62,22 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage("§6=== Claims PvP-Override Hilfe ===");
-        sender.sendMessage("§e/claimspvpoverride §7- Schaltet PvP auf dem aktuellen Claim um");
-        sender.sendMessage("§e/claimspvpoverride <on|off> §7- Aktiviert/Deaktiviert PvP auf dem aktuellen Claim");
-        sender.sendMessage("§e/claimspvpoverride <spieler> <claimnr> [on|off] §7- Setzt PvP-Override für einen spezifischen Claim");
-        sender.sendMessage("§e/claimspvpoverride player <spieler> [on|off] §7- Schaltet Spieler-Bypass um (darf überall PvP machen)");
-        sender.sendMessage("§e/claimspvpoverride list §7- Listet alle Claims mit aktivem PvP-Override auf");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6=== Claims PvP-Override Hilfe ==="));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimspvpoverride §7- Schaltet PvP auf dem aktuellen Claim um"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimspvpoverride <on|off> §7- Aktiviert/Deaktiviert PvP auf dem aktuellen Claim"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimspvpoverride <spieler> <claimnr> [on|off] §7- Setzt PvP-Override für einen spezifischen Claim"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimspvpoverride player <spieler> [on|off] §7- Schaltet Spieler-Bypass um (darf überall PvP machen)"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimspvpoverride list §7- Listet alle Claims mit aktivem PvP-Override auf"));
     }
 
     private void handleToggleCurrentClaim(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cKonsole muss einen Claim angeben: /claimspvpoverride <spieler> <claimnr> [on|off]");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cKonsole muss einen Claim angeben: /claimspvpoverride <spieler> <claimnr> [on|off]"));
             return;
         }
         Claim claim = ctx.claims().getClaimAt(player.getLocation());
         if (claim == null) {
-            player.sendMessage("§cDu stehst in keinem Claim! Gib einen Claim an oder stelle dich auf einen Claim.");
+            player.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDu stehst in keinem Claim! Gib einen Claim an oder stelle dich auf einen Claim."));
             return;
         }
         boolean active = ctx.pvpClaimBypass().toggleClaimBypass(claim.id());
@@ -86,12 +86,12 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
 
     private void handleSetCurrentClaim(CommandSender sender, String mode) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cKonsole muss einen Claim angeben: /claimspvpoverride <spieler> <claimnr> [on|off]");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cKonsole muss einen Claim angeben: /claimspvpoverride <spieler> <claimnr> [on|off]"));
             return;
         }
         Claim claim = ctx.claims().getClaimAt(player.getLocation());
         if (claim == null) {
-            player.sendMessage("§cDu stehst in keinem Claim!");
+            player.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDu stehst in keinem Claim!"));
             return;
         }
         boolean active;
@@ -120,13 +120,13 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
 
         ctx.lookup().resolve(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
-                sender.sendMessage("§cSpieler nicht gefunden: " + playerName);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + playerName));
                 return;
             }
             var resolved = opt.get();
             List<Claim> claims = ctx.claims().claimsOf(resolved.uuid());
             if (claimNr < 1 || claimNr > claims.size()) {
-                sender.sendMessage("§cUngültige Claim-Nummer. " + resolved.name() + " hat " + claims.size() + " Claim(s).");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Claim-Nummer. " + resolved.name() + " hat " + claims.size() + " Claim(s)."));
                 return;
             }
             Claim claim = claims.get(claimNr - 1);
@@ -152,18 +152,18 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
     private void handlePlayerBypass(CommandSender sender, String[] args) {
         if (args.length < 2) {
             if (!(sender instanceof Player player)) {
-                sender.sendMessage("§cVerwendung: /claimspvpoverride player <spieler> [on|off]");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /claimspvpoverride player <spieler> [on|off]"));
                 return;
             }
             boolean active = ctx.pvpClaimBypass().togglePlayerBypass(player);
-            sender.sendMessage("§aPvP-Claim-Bypass für dich selbst " + (active ? "§2aktiviert" : "§4deaktiviert") + "§a.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aPvP-Claim-Bypass für dich selbst " + (active ? "§2aktiviert" : "§4deaktiviert") + "§a."));
             return;
         }
 
         String targetName = args[1];
         Player target = Bukkit.getPlayer(targetName);
         if (target == null) {
-            sender.sendMessage("§cSpieler nicht online: " + targetName);
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht online: " + targetName));
             return;
         }
 
@@ -183,25 +183,25 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
             active = ctx.pvpClaimBypass().togglePlayerBypass(target);
         }
 
-        sender.sendMessage("§aPvP-Claim-Bypass für " + target.getName() + " wurde " + (active ? "§2aktiviert" : "§4deaktiviert") + "§a.");
-        target.sendMessage("§aDein PvP-Claim-Bypass wurde " + (active ? "§2aktiviert" : "§4deaktiviert") + "§a.");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aPvP-Claim-Bypass für " + target.getName() + " wurde " + (active ? "§2aktiviert" : "§4deaktiviert") + "§a."));
+        target.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aDein PvP-Claim-Bypass wurde " + (active ? "§2aktiviert" : "§4deaktiviert") + "§a."));
     }
 
     private void handleList(CommandSender sender) {
         Set<Long> ids = ctx.pvpClaimBypass().getBypassedClaimIds();
         if (ids.isEmpty()) {
-            sender.sendMessage("§7Es gibt derzeit keine Claims mit aktivem PvP-Override.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Es gibt derzeit keine Claims mit aktivem PvP-Override."));
             return;
         }
-        sender.sendMessage("§6=== Claims mit PvP-Override (" + ids.size() + ") ===");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6=== Claims mit PvP-Override (" + ids.size() + ") ==="));
         for (Long id : ids) {
             Claim claim = ctx.claims().getById(id);
             if (claim != null) {
                 String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
                 if (ownerName == null) ownerName = claim.owner().toString();
-                sender.sendMessage("§7- ID: §f" + claim.id() + " §7| Name: §e" + claim.name() + " §7| Besitzer: §a" + ownerName + " §7| Welt: §b" + claim.world());
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- ID: §f" + claim.id() + " §7| Name: §e" + claim.name() + " §7| Besitzer: §a" + ownerName + " §7| Welt: §b" + claim.world()));
             } else {
-                sender.sendMessage("§7- ID: §f" + id + " §c(Claim inaktiv/gelöscht)");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- ID: §f" + id + " §c(Claim inaktiv/gelöscht)"));
             }
         }
     }
@@ -210,9 +210,9 @@ public final class PvPClaimBypassCommand implements CommandExecutor, TabComplete
         String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
         if (ownerName == null) ownerName = claim.owner().toString();
         if (active) {
-            sender.sendMessage("§aPvP-Override für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §2AKTIVIERT§a! Auf diesem Claim ist PvP nun wie im Unclaimed-Terrain aktiv.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aPvP-Override für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §2AKTIVIERT§a! Auf diesem Claim ist PvP nun wie im Unclaimed-Terrain aktiv."));
         } else {
-            sender.sendMessage("§cPvP-Override für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §4DEAKTIVIERT§c! PvP ist auf diesem Claim komplett deaktiviert.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cPvP-Override für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §4DEAKTIVIERT§c! PvP ist auf diesem Claim komplett deaktiviert."));
         }
     }
 

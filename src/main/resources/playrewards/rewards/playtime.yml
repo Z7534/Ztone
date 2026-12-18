@@ -20,11 +20,11 @@ rewards:
       - "<gray>Deine allererste halbe Stunde auf dem Server!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 1.000 Steine"
+      - " <gold>+ 1.000 steine"
       - " <aqua>+ 8x Exp Bottle"
       - " &7+ Du erhältst einen Bonus Claim"
     commands:
-      - "eco give %player% 1000"
+      - "steine give %player% 1000"
       - "give %player% experience_bottle 8"
       - "staffclaim addclaims %player% 1"
 
@@ -37,10 +37,10 @@ rewards:
       - "<gray>Eine Stunde aktiv erkundet."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 2.000 Steine"
+      - " <gold>+ 2.000 steine"
       - " <aqua>+ 2x Golden Apple"
     commands:
-      - "eco give %player% 2000"
+      - "steine give %player% 2000"
       - "give %player% golden_apple 2"
 
   tier_3:
@@ -52,12 +52,12 @@ rewards:
       - "<gray>Drei Stunden Fleiß und Aufbau."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 3.500 Steine"
+      - " <gold>+ 3.500 steine"
       - " <aqua>+ 4x Slime Ball"
       - " &7+ Du erhältst einen Bonus Claim"
     commands:
       - "staffclaim addclaims %player% 1"
-      - "eco give %player% 3500"
+      - "steine give %player% 3500"
       - "give %player% slime_ball 4"
 
   tier_4:
@@ -69,10 +69,10 @@ rewards:
       - "<gray>Sechs Stunden pure Entdeckungslust."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 5.000 Steine"
+      - " <gold>+ 5.000 steine"
       - " <aqua>+ 6x Diamond"
     commands:
-      - "eco give %player% 5000"
+      - "steine give %player% 5000"
       - "give %player% diamond 6"
 
   tier_5:
@@ -84,11 +84,11 @@ rewards:
       - "<yellow>★ Zehn Stunden auf dem Server!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 7.500 Steine"
+      - " <gold>+ 7.500 steine"
       - " <aqua>+ 4x Golden Apple"
       - " <aqua>+ 1x Ghast Tear"
     commands:
-      - "eco give %player% 7500"
+      - "steine give %player% 7500"
       - "give %player% golden_apple 4"
       - "give %player% ghast_tear 1"
 
@@ -101,11 +101,11 @@ rewards:
       - "<gray>Fünfzehn Stunden unermüdliches Schaffen."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 10.000 Steine"
+      - " <gold>+ 10.000 steine"
       - " <aqua>+ 16x Wind Charge"
       - " &7+ Du erhältst 2 Bonus Claims"
     commands:
-      - "eco give %player% 10000"
+      - "steine give %player% 10000"
       - "give %player% wind_charge 16"
       - "staffclaim addclaims %player% 2"
 
@@ -118,10 +118,10 @@ rewards:
       - "<gray>Zwanzig Stunden treuer Einsatz."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 12.500 Steine"
+      - " <gold>+ 12.500 steine"
       - " <aqua>+ 16x Diamond"
     commands:
-      - "eco give %player% 12500"
+      - "steine give %player% 12500"
       - "give %player% diamond 16"
 
   tier_8:
@@ -133,11 +133,11 @@ rewards:
       - "<yellow>★ Ein Vierteljahrhundert an Stunden!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 15.000 Steine"
+      - " <gold>+ 15.000 steine"
       - " <aqua>+ 1x Totem of Undying"
       - " &7+ Du erhältst 2 Bonus Claims"
     commands:
-      - "eco give %player% 15000"
+      - "steine give %player% 15000"
       - "give %player% totem_of_undying 1"
       - "staffclaim addclaims %player% 2"
 
@@ -150,11 +150,11 @@ rewards:
       - "<gray>Dreißig Stunden auf Entdeckungsreise."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 17.500 Steine"
+      - " <gold>+ 17.500 steine"
       - " <aqua>+ 8x Golden Apple"
       - " <aqua>+ 1x Heart of the Sea"
     commands:
-      - "eco give %player% 17500"
+      - "steine give %player% 17500"
       - "give %player% golden_apple 8"
       - "give %player% heart_of_the_sea 1"
 
@@ -167,12 +167,12 @@ rewards:
       - "<gray>Vierzig Stunden Server-Treue!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 20.000 Steine"
+      - " <gold>+ 20.000 steine"
       - " <aqua>+ 32x Diamond"
       - " <aqua>+ 1x Trident"
       - " <aqua>+ 3Stunden 3% Skill Boost: Beweglichkeit"
     commands:
-      - "eco give %player% 20000"
+      - "steine give %player% 20000"
       - "give %player% diamond 32"
       - "give %player% trident 1"
       - "lp user %player% permission settemp auraskills.multiplier.agility.3 true 3h"
@@ -186,14 +186,14 @@ rewards:
       - "<yellow>★ 50 Stunden Hingabe auf dem Server!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 25.000 Steine"
+      - " <gold>+ 25.000 steine"
       - " <green>+ Befehl: /feed"
       - " <light_purple>+ 1x Enchanted Golden Apple"
       - " <aqua>+ 8x Crying Obsidian"
       - " &7+ Du erhältst 3 Bonus Claims"
     commands:
-      - "lp user %player% permission set essentials.feed"
-      - "eco give %player% 25000"
+      - "lp user %player% permission set stonesmpcore.command.feed"
+      - "steine give %player% 25000"
       - "give %player% enchanted_golden_apple 1"
       - "give %player% crying_obsidian 8"
       - "staffclaim addclaims %player% 3"
@@ -207,13 +207,14 @@ rewards:
       - "<gray>Sechzig Stunden! Deine Truhen quellen über."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 25.000 Steine"
+      - " <gold>+ 25.000 steine"
       - " <aqua>+ 12x Golden Apple"
       - " <aqua>+ 3x Ancient Debris"
     commands:
-      - "eco give %player% 25000"
+      - "steine give %player% 25000"
       - "give %player% golden_apple 12"
       - "give %player% diamond_spear 1"
+      - "give %player% ancient_debris 3"
 
   tier_13:
     required_playtime_hours: 70
@@ -224,10 +225,10 @@ rewards:
       - "<gray>Siebzig Stunden Bauen und Farmen."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 30.000 Steine"
+      - " <gold>+ 30.000 steine"
       - " <aqua>+ 48x Diamond"
     commands:
-      - "eco give %player% 30000"
+      - "steine give %player% 30000"
       - "give %player% diamond 48"
 
   tier_14:
@@ -239,11 +240,11 @@ rewards:
       - "<yellow>★ Drei Viertel des Weges zu 100 Stunden!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 30.000 Steine"
+      - " <gold>+ 30.000 steine"
       - " <aqua>+ 2x Totem of Undying"
       - " &7+ Du erhältst 3 Bonus Claims"
     commands:
-      - "eco give %player% 30000"
+      - "steine give %player% 30000"
       - "give %player% totem_of_undying 2"
       - "staffclaim addclaims %player% 3"
 
@@ -256,13 +257,13 @@ rewards:
       - "<gray>Achtzig Stunden Server-Erfahrung."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 35.000 Steine"
+      - " <gold>+ 35.000 steine"
       - " <aqua>+ 6x Ancient Debris"
       - " &7+ Du erhältst 3 Bonus Claims"
       - " <aqua>+ 3 Stunden, 3% Skill Boost: Kampf"
     commands:
       - "staffclaim addclaims %player% 3"
-      - "eco give %player% 35000"
+      - "steine give %player% 35000"
       - "give %player% ancient_debris 5"
       - "lp user %player% permission settemp auraskills.multiplier.fighting.3 true 3h"
 
@@ -275,11 +276,11 @@ rewards:
       - "<gray>Fünfundachtzig Stunden fleißige Tierzucht."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 35.000 Steine"
+      - " <gold>+ 35.000 steine"
       - " <aqua>+ 1x Schaf Spawner"
     commands:
-      - "eco give %player% 35000"
-      - "smartspawner give vanilla_spawner %player% sheep"
+      - "steine give %player% 35000"
+      - "smartspawner give %player% sheep 1"
 
   tier_17:
     required_playtime_hours: 90
@@ -290,11 +291,11 @@ rewards:
       - "<gray>Neunzig Stunden! Die Endstufe von Seite 1 naht."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 40.000 Steine"
+      - " <gold>+ 40.000 steine"
       - " <aqua>+ 64x Diamond"
       - " <aqua>+ 2x Netherite Ingot"
     commands:
-      - "eco give %player% 40000"
+      - "steine give %player% 40000"
       - "give %player% diamond 64"
       - "give %player% netherite_ingot 2"
 
@@ -307,11 +308,11 @@ rewards:
       - "<yellow>★ Nur noch fünf Stunden bis zum ersten Rang!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 40.000 Steine"
+      - " <gold>+ 40.000 steine"
       - " <aqua>+ 1x Silence Armor Trim"
       - " <aqua>+ 4x Ancient Debris"
     commands:
-      - "eco give %player% 40000"
+      - "steine give %player% 40000"
       - "give %player% silence_armor_trim_smithing_template"
       - "give %player% ancient_debris 4"
 
@@ -325,16 +326,16 @@ rewards:
       - "<yellow>★ Letzte Stufe auf Seite 1!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 50.000 Steine"
+      - " <gold>+ 50.000 steine"
       - " <green>+ Rang: Twinkle"
       - " <aqua>+ 1x Hühner Spawner"
       - " <light_purple>+ 1x Enchanted Golden Apple"
       - " &7+ Du erhältst 5 Bonus Claims"
       - " <aqua>+ 2 Stunden 2% Skill Boost: Alle Skills"
     commands:
-      - "eco give %player% 50000"
+      - "steine give %player% 50000"
       - "lp user %player% parent add twinkle"
-      - "smartspawner give vanilla_spawner %player% chicken"
+      - "smartspawner give %player% chicken 1"
       - "give %player% enchanted_golden_apple 1"
       - "staffclaim addclaims %player% 5"
       - "lp user %player% permission settemp auraskills.multiplier.2 true 1h"
@@ -348,11 +349,11 @@ rewards:
       - "<gray>Erste Belohnung auf Seite 2!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 55.000 Steine"
+      - " <gold>+ 55.000 steine"
       - " <aqua>+ 16x Golden Apple"
       - " <aqua>+ 2x Netherite Ingot"
     commands:
-      - "eco give %player% 55000"
+      - "steine give %player% 55000"
       - "give %player% golden_apple 16"
       - "give %player% netherite_ingot 2"
 
@@ -365,11 +366,11 @@ rewards:
       - "<gray>Einhundertvierzig Stunden unbändige Treue."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 60.000 Steine"
+      - " <gold>+ 60.000 steine"
       - " <aqua>+ 12x Diamond Block"
       - " &7+ Du erhältst 3 Bonus Claims"
     commands:
-      - "eco give %player% 60000"
+      - "steine give %player% 60000"
       - "give %player% diamond_block 12"
       - "staffclaim addclaims %player% 3"
 
@@ -382,13 +383,13 @@ rewards:
       - "<gray>Einhundertsechzig Stunden Farm-Erfahrung."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 65.000 Steine"
+      - " <gold>+ 65.000 steine"
       - " <aqua>+ 1x Schwein Spawner"
       - " <aqua>+ 2x Totem of Undying"
       - " &3 2 Stunden 5% Skill Boost: Enchanting"
     commands:
-      - "eco give %player% 65000"
-      - "smartspawner give vanilla_spawner %player% pig"
+      - "steine give %player% 65000"
+      - "smartspawner give %player% pig 1"
       - "give %player% totem_of_undying 2"
       - "lp user %player% permission settemp auraskills.multiplier.Enchanting.5 true 2h"
 
@@ -401,13 +402,11 @@ rewards:
       - "<yellow>★ 180 Stunden Hingabe und Meisterschaft!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 70.000 Steine"
+      - " <gold>+ 70.000 steine"
       - " <light_purple>+ 1x Enchanted Golden Apple"
-      - " <green>+ Befehl: /suicide"
       - " &7+ Du erhältst 4 Bonus Claims"
     commands:
-      - "lp user %player% permission set essentials.suicide true"
-      - "eco give %player% 70000"
+      - "steine give %player% 70000"
       - "give %player% enchanted_golden_apple 1"
       - "staffclaim addclaims %player% 4"
 
@@ -420,16 +419,16 @@ rewards:
       - "<gold>♛ 200 Stunden Meilenstein - Neuer Rang!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 85.000 Steine"
+      - " <gold>+ 85.000 steine"
       - " <green>+ Rang: Asteroid"
       - " <aqua>+ 1x Kuh Spawner"
       - " <aqua>+ 2x Totem of Undying"
       - " &7+ Du erhältst 5 Bonus Claims"
       - " <aqua>+ 2 Stunden 3% Skill Boost: Alle Skills"
     commands:
-      - "eco give %player% 85000"
-      - "lp user %player% parent add asteorid"
-      - "smartspawner give vanilla_spawner %player% cow"
+      - "steine give %player% 85000"
+      - "lp user %player% parent add asteroid"
+      - "smartspawner give %player% cow 1"
       - "give %player% totem_of_undying 2"
       - "staffclaim addclaims %player% 5"
       - "lp user %player% permission settemp auraskills.multiplier.3 true 2h"
@@ -443,11 +442,11 @@ rewards:
       - "<gray>Zweihundertzwanzig Stunden auf Reisen."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 95.000 Steine"
+      - " <gold>+ 95.000 steine"
       - " <aqua>+ 24x Golden Apple"
       - " <aqua>+ 6x Ancient Debris"
     commands:
-      - "eco give %player% 95000"
+      - "steine give %player% 95000"
       - "give %player% golden_apple 24"
       - "give %player% ancient_debris 6"
 
@@ -460,11 +459,11 @@ rewards:
       - "<gray>Zweihundertvierzig Stunden Reichtum."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 105.000 Steine"
+      - " <gold>+ 105.000 steine"
       - " <aqua>+ 20x Diamond Block"
       - " &7+ Du erhältst 4 Bonus Claims"
     commands:
-      - "eco give %player% 105000"
+      - "steine give %player% 105000"
       - "give %player% diamond_block 20"
       - "staffclaim addclaims %player% 4"
 
@@ -477,12 +476,12 @@ rewards:
       - "<yellow>★ Zweihundertsechzig Stunden Treue!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 115.000 Steine"
+      - " <gold>+ 115.000 steine"
       - " <aqua>+ 1x Zombie Spawner"
       - " <light_purple>+ 2x Enchanted Golden Apple"
     commands:
-      - "eco give %player% 115000"
-      - "smartspawner give vanilla_spawner %player% zombie"
+      - "steine give %player% 115000"
+      - "smartspawner give %player% zombie 1"
       - "give %player% enchanted_golden_apple 2"
 
   tier_28:
@@ -494,12 +493,12 @@ rewards:
       - "<gray>Zweihundertachtzig Stunden Schmiedekunst."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 125.000 Steine"
+      - " <gold>+ 125.000 steine"
       - " <aqua>+ 3x Totem of Undying"
       - " <aqua>+ 3x Netherite Ingot"
       - " &7+ Du erhältst 5 Bonus Claims"
     commands:
-      - "eco give %player% 125000"
+      - "steine give %player% 125000"
       - "give %player% totem_of_undying 3"
       - "give %player% netherite_ingot 3"
       - "staffclaim addclaims %player% 5"
@@ -513,15 +512,15 @@ rewards:
       - "<gold>♛ 300 Stunden Meilenstein - Neuer Rang!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 150.000 Steine"
+      - " <gold>+ 150.000 steine"
       - " <green>+ Rang: Meteor"
       - " <aqua>+ 1x Skelett Spawner"
       - " <light_purple>+ 2x Enchanted Golden Apple"
       - " &7+ Du erhältst 6 Bonus Claims"
     commands:
-      - "eco give %player% 150000"
+      - "steine give %player% 150000"
       - "lp user %player% parent add meteor"
-      - "smartspawner give vanilla_spawner %player% skeleton"
+      - "smartspawner give %player% skeleton 1"
       - "give %player% enchanted_golden_apple 2"
       - "staffclaim addclaims %player% 6"
 
@@ -534,11 +533,11 @@ rewards:
       - "<gray>Dreihundertzwanzig Stunden! Gold im Überfluss."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 165.000 Steine"
+      - " <gold>+ 165.000 steine"
       - " <aqua>+ 32x Golden Apple"
       - " <aqua>+ 1x Netherite Block"
     commands:
-      - "eco give %player% 165000"
+      - "steine give %player% 165000"
       - "give %player% golden_apple 32"
       - "give %player% netherite_block 1"
 
@@ -551,11 +550,11 @@ rewards:
       - "<gray>Dreihundertvierzig Stunden monumentale Bauwerke."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 180.000 Steine"
+      - " <gold>+ 180.000 steine"
       - " <aqua>+ 32x Diamond Block"
       - " &7+ Du erhältst 5 Bonus Claims"
     commands:
-      - "eco give %player% 180000"
+      - "steine give %player% 180000"
       - "give %player% diamond_block 32"
       - "staffclaim addclaims %player% 5"
 
@@ -568,12 +567,12 @@ rewards:
       - "<yellow>★ Dreihundertsechzig Stunden unangefochten."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 200.000 Steine"
+      - " <gold>+ 200.000 steine"
       - " <aqua>+ 1x Spinne Spawner"
       - " <aqua>+ 3x Totem of Undying"
     commands:
-      - "eco give %player% 200000"
-      - "smartspawner give vanilla_spawner %player% spider"
+      - "steine give %player% 200000"
+      - "smartspawner give %player% spider 1"
       - "give %player% totem_of_undying 3"
 
   tier_33:
@@ -585,12 +584,12 @@ rewards:
       - "<yellow>★ Nur noch zwanzig Stunden bis zum Pulsar-Rang!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 220.000 Steine"
+      - " <gold>+ 220.000 steine"
       - " <aqua>+ 1x Netherite Block"
       - " <light_purple>+ 2x Enchanted Golden Apple"
       - " &7+ Du erhältst 6 Bonus Claims"
     commands:
-      - "eco give %player% 220000"
+      - "steine give %player% 220000"
       - "give %player% netherite_block 1"
       - "give %player% enchanted_golden_apple 2"
       - "staffclaim addclaims %player% 6"
@@ -604,7 +603,7 @@ rewards:
       - "<gold>♛ 400 Stunden Meilenstein - Höchster Rang!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 275.000 Steine"
+      - " <gold>+ 275.000 steine"
       - " <green>+ Rang: Pulsar"
       - " <aqua>+ 1x Creeper Spawner"
       - " <aqua>+ 1x Elytra"
@@ -612,9 +611,9 @@ rewards:
       - " <light_purple>+ 3x Enchanted Golden Apple"
       - " &7+ Du erhältst 8 Bonus Claims"
     commands:
-      - "eco give %player% 275000"
+      - "steine give %player% 275000"
       - "lp user %player% parent add pulsar"
-      - "smartspawner give vanilla_spawner %player% creeper"
+      - "smartspawner give vanilla_spawner %player% creeper 1"
       - "give %player% elytra 1"
       - "give %player% totem_of_undying 4"
       - "give %player% enchanted_golden_apple 3"
@@ -629,11 +628,11 @@ rewards:
       - "<gray>Vierhundertfünfundzwanzig Stunden Hingabe."
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 300.000 Steine"
+      - " <gold>+ 300.000 steine"
       - " <aqua>+ 48x Golden Apple"
       - " <aqua>+ 4x Netherite Ingot"
     commands:
-      - "eco give %player% 300000"
+      - "steine give %player% 300000"
       - "give %player% golden_apple 48"
       - "give %player% netherite_ingot 4"
 
@@ -646,11 +645,11 @@ rewards:
       - "<yellow>★ 450 Stunden! Die 500-Stunden-Grenze ist in Sicht!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 350.000 Steine"
+      - " <gold>+ 350.000 steine"
       - " <aqua>+ 64x Diamond Block"
       - " &7+ Du erhältst 8 Bonus Claims"
     commands:
-      - "eco give %player% 350000"
+      - "steine give %player% 350000"
       - "give %player% diamond_block 64"
       - "staffclaim addclaims %player% 8"
 
@@ -663,11 +662,11 @@ rewards:
       - "<yellow>★ Vierhundertfünfundsiebzig Stunden! Nur noch 25h bis zur Vollendung!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 400.000 Steine"
+      - " <gold>+ 400.000 steine"
       - " <aqua>+ 1x Netherite Block"
       - " <aqua>+ 4x Totem of Undying"
     commands:
-      - "eco give %player% 400000"
+      - "steine give %player% 400000"
       - "give %player% netherite_block 1"
       - "give %player% totem_of_undying 4"
 
@@ -681,15 +680,15 @@ rewards:
       - "<yellow>★ Letzte Stufe auf Seite 2 & Maximales Playtime-Ziel!"
       - ""
       - "<yellow>Belohnungen:</yellow>"
-      - " <gold>+ 500.000 Steine"
+      - " <gold>+ 500.000 steine"
       - " <aqua>+ 1x Blaze Spawner"
       - " <aqua>+ 2x Netherite Block"
       - " <aqua>+ 5x Totem of Undying"
       - " <light_purple>+ 5x Enchanted Golden Apple"
       - " &7+ Du erhältst 12 Bonus Claims"
     commands:
-      - "eco give %player% 500000"
-      - "smartspawner give vanilla_spawner %player% blaze"
+      - "steine give %player% 500000"
+      - "smartspawner give %player% blaze"
       - "give %player% netherite_block 2"
       - "give %player% totem_of_undying 5"
       - "give %player% enchanted_golden_apple 5"

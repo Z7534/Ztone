@@ -1,5 +1,5 @@
 name: Ztone
-version: '1.1.18'
+version: '1.1.19'
 main: de.Z7534.ztone.Ztone
 api-version: '26.2'
 authors: [Z7534]
@@ -61,12 +61,7 @@ commands:
   claimspvpoverride:
     description: Schaltet PvP auf einem Claim als Admin an/aus (Override)
     usage: /claimspvpoverride [on|off|toggle|player|list]
-    aliases: [pvpclaimbypass, claimpvpbypass, pvpclaim, claimpvpoverride, pvpclaimoverride]
-    permission: claims.admin.pvpbypass
-  pvpclaimbypass:
-    description: Erlaubt oder verbietet PvP auf einem Claim fÃ¼r Admins
-    usage: /pvpclaimbypass [on|off|toggle|player|list]
-    aliases: [claimpvpbypass, pvpclaim]
+    aliases: [pvpclaimbypass]
     permission: claims.admin.pvpbypass
   claimnametags:
     description: Schaltet Spieler-Nametags auf einem Claim als Admin an/aus
@@ -225,7 +220,7 @@ permissions:
       clansystem.admin.chest:
         description: Erlaubt den Zugriff auf fremde Clan-Truhen
         default: op
-      clansystem.admin.addpoints:
+      clansystem.admin.points:
         description: Erlaubt das HinzufÃ¼gen von Clan-Punkten
         default: op
       clansystem.admin.settings:

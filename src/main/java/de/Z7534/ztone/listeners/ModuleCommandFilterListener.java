@@ -175,7 +175,7 @@ public class ModuleCommandFilterListener implements Listener {
             event.setCancelled(true);
             String customMessage = disabledMessages.get(label);
             if (customMessage != null && !customMessage.isEmpty()) {
-                event.getPlayer().sendMessage(customMessage);
+                event.getPlayer().sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(customMessage));
             }
         }
     }

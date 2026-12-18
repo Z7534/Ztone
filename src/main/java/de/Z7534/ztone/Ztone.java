@@ -82,6 +82,16 @@ public class Ztone extends JavaPlugin {
         } catch (Throwable t) {
             getLogger().warning("WorldGuard-Flag 'claim' konnte nicht registriert werden: " + t.getMessage());
         }
+        try {
+            de.Z7534.ztone.stonesit.hook.WorldGuardHook.registerSitFlag();
+        } catch (Throwable t) {
+            getLogger().warning("WorldGuard-Flag 'sit' konnte nicht registriert werden: " + t.getMessage());
+        }
+        try {
+            de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.registerForcePvpFlag();
+        } catch (Throwable t) {
+            getLogger().warning("WorldGuard-Flag 'force-pvp' konnte nicht registriert werden: " + t.getMessage());
+        }
     }
 
     @Override
@@ -566,7 +576,6 @@ public class Ztone extends JavaPlugin {
             mapControl.applyRestrictionsToAll();
         }
         if (playReward != null && configManager.isPlayrewardsEnabled()) {
-            playReward.reloadConfig();
             playReward.getConfigManager().reloadAll();
         }
         if (configManager.isClansystemEnabled() && clanManager != null) {
@@ -598,19 +607,6 @@ public class Ztone extends JavaPlugin {
         Clan clanA = clanManager.getClanByPlayer(a);
         Clan clanB = clanManager.getClanByPlayer(b);
         return clanA != null && clanB != null && clanA.isAlliedWith(clanB.getId());
-    }
-
-    public boolean areAtWar(Player a, Player b) {
-        if (a == null || b == null) return false;
-        return areAtWar(a.getUniqueId(), b.getUniqueId());
-    }
-
-    public boolean areAtWar(UUID a, UUID b) {
-        if (clanManager == null || warManager == null || a == null || b == null) return false;
-        Clan clanA = clanManager.getClanByPlayer(a);
-        Clan clanB = clanManager.getClanByPlayer(b);
-        if (clanA == null || clanB == null || clanA.getId() == clanB.getId()) return false;
-        return warManager.areAtWar(clanA.getId(), clanB.getId());
     }
 
     public boolean areWarOpponentsWithPvP(UUID a, UUID b) {
@@ -681,77 +677,9 @@ public class Ztone extends JavaPlugin {
         return false;
     }
 
-    public boolean isDimensionForced(String dimension) {
-        return isDimensionPvPForced(dimension);
-    }
-
-    public boolean isDimensionForced(World world) {
-        return isDimensionPvPForced(world);
-    }
-
-    public boolean isForced(String dimension) {
-        return isDimensionPvPForced(dimension);
-    }
-
-    public boolean isForced(World world) {
-        return isDimensionPvPForced(world);
-    }
-
-    public boolean getDimensionPvPStatus(String dimension) {
-        return isDimensionPvPEnabled(dimension);
-    }
-
-    public boolean getDimensionPvPStatus(World world) {
-        return isDimensionPvPEnabled(world);
-    }
-
-    public static boolean isPvPEnabledInDimension(String dimension) {
-        if (instance != null) {
-            return instance.isDimensionPvPEnabled(dimension);
-        }
-        World world = Bukkit.getWorld(dimension);
-        return world != null ? world.getPVP() : true;
-    }
-
-    public static boolean isPvPEnabledInDimension(World world) {
-        if (instance != null) {
-            return instance.isDimensionPvPEnabled(world);
-        }
-        return world != null ? world.getPVP() : true;
-    }
-
-    public static boolean getPvPStatus(String dimension) {
-        return isPvPEnabledInDimension(dimension);
-    }
-
-    public static boolean getPvPStatus(World world) {
-        return isPvPEnabledInDimension(world);
-    }
-
-    public static boolean isPvPForcedInDimension(String dimension) {
-        if (instance != null) {
-            return instance.isDimensionPvPForced(dimension);
-        }
-        return false;
-    }
-
-    public static boolean isPvPForcedInDimension(World world) {
-        if (instance != null) {
-            return instance.isDimensionPvPForced(world);
-        }
-        return false;
-    }
-
     public boolean canPvP(Player player) {
         if (pvpManager != null && configManager != null && configManager.isPvpmanagerEnabled()) {
             return pvpManager.canPvP(player);
-        }
-        return player != null && player.getWorld().getPVP();
-    }
-
-    public static boolean canPlayerPvP(Player player) {
-        if (instance != null) {
-            return instance.canPvP(player);
         }
         return player != null && player.getWorld().getPVP();
     }

@@ -1085,7 +1085,8 @@ public class DatabaseManager {
             int first = Math.min(clanIdA, clanIdB);
             int second = Math.max(clanIdA, clanIdB);
 
-            String sql = "INSERT OR IGNORE INTO " + tablePrefix + "alliances (clan_id_a, clan_id_b, created_at) VALUES (?, ?, ?)";
+            String sql = (dialect.type() == StorageType.MARIADB ? "INSERT IGNORE INTO " : "INSERT OR IGNORE INTO ")
+                    + tablePrefix + "alliances (clan_id_a, clan_id_b, created_at) VALUES (?, ?, ?)";
 
             try (Connection conn = getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql)) {

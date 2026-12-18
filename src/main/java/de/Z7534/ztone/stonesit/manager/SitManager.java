@@ -2,7 +2,6 @@ package de.Z7534.ztone.stonesit.manager;
 
 import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.claims.manager.BypassManager;
-import de.Z7534.ztone.claims.manager.BypassManager;
 import de.Z7534.ztone.claims.model.Claim;
 import de.Z7534.ztone.claims.util.Text;
 import de.Z7534.ztone.stonesit.config.StoneSitConfig;
@@ -54,6 +53,7 @@ public final class SitManager {
 
     private final Ztone plugin;
     private final StoneSitConfig config;
+    private final EnvironmentUtil environmentUtil;
 
     private final Map<UUID, Seat> seats = new HashMap<>();
     private final Map<Block, Set<Seat>> blockSeats = new HashMap<>();
@@ -73,9 +73,10 @@ public final class SitManager {
 
     private final Set<UUID> internalDismounting = new HashSet<>();
 
-    public SitManager(Ztone plugin, StoneSitConfig config) {
+    public SitManager(Ztone plugin, StoneSitConfig config, EnvironmentUtil environmentUtil) {
         this.plugin = plugin;
         this.config = config;
+        this.environmentUtil = environmentUtil;
     }
 
     public Map<UUID, Seat> getAllSeats() {
@@ -255,6 +256,11 @@ public final class SitManager {
             }
         }
         Block nextBlock = seat.getBlock().getRelative(blockDirection);
+        if (entity instanceof Player player && environmentUtil != null
+                && !environmentUtil.canUseInLocation(nextBlock.getLocation(), player)) {
+            removeSeat(seat, StopReason.ENVIRONMENT, true);
+            return;
+        }
         Location newSeatLocation = seat.getLocation().add(
                 blockDirection.getModX(),
                 blockDirection.getModY(),
@@ -1281,10 +1287,11 @@ public final class SitManager {
         if (!isPlayerInPlayerSitStack(anyStackPlayer)) return;
 
         var claimsModule = plugin.getClaims();
-        if (claimsModule == null || claimsModule.getClaimManager() == null) return;
-
-        Claim claim = claimsModule.getClaimManager().getClaimAt(loc);
-        if (claim == null) return;
+        Claim claim = (claimsModule != null && claimsModule.getClaimManager() != null)
+                ? claimsModule.getClaimManager().getClaimAt(loc)
+                : null;
+        boolean wgAvailable = environmentUtil != null && environmentUtil.isWorldGuardAvailable();
+        if (claim == null && !wgAvailable) return;
 
         Player bottom = anyStackPlayer;
         int safety = 0;
@@ -1300,33 +1307,50 @@ public final class SitManager {
             Player top = getDirectTopPlayer(current);
             if (top == null) break;
 
-            boolean hasStaffClaimBypass = claimsModule.getBypassManager() != null && claimsModule.getBypassManager().isActive(top);
-            if (!hasStaffClaimBypass) {
-                if (claim.isBanned(top.getUniqueId())) {
-                    Player carrier = current;
-                    Player ejected = top;
+            boolean ejected = false;
+            if (claim != null) {
+                boolean hasStaffClaimBypass = claimsModule.getBypassManager() != null && claimsModule.getBypassManager().isActive(top);
+                if (!hasStaffClaimBypass) {
+                    if (claim.isBanned(top.getUniqueId())) {
+                        Player carrier = current;
+                        Player ejectedPlayer = top;
 
-                    stopPlayerSit(ejected, StopReason.PLUGIN);
+                        stopPlayerSit(ejectedPlayer, StopReason.PLUGIN);
 
-                    ejected.sendMessage(config.getMessage("action-playersit-banned-claim",
-                            "<prefix> <red>Du wurdest vom Kopf geworfen, da du auf diesem Claim gebannt bist!</red>"));
-                    carrier.sendMessage(Text.line(config.getPrefix() + " <yellow>" + ejected.getName()
-                            + "</yellow> <red>wurde von deinem Kopf geworfen (auf diesem Claim gebannt).</red>"));
+                        ejectedPlayer.sendMessage(config.getMessage("action-playersit-banned-claim",
+                                "<prefix> <red>Du wurdest vom Kopf geworfen, da du auf diesem Claim gebannt bist!</red>"));
+                        carrier.sendMessage(Text.line(config.getPrefix() + " <yellow>" + ejectedPlayer.getName()
+                                + "</yellow> <red>wurde von deinem Kopf geworfen (auf diesem Claim gebannt).</red>"));
 
-                    plugin.evictFromClaimIfRestricted(ejected);
-                } else if (!top.hasPermission(BypassManager.PERMISSION_BYPASS_SIT)
-                        && !EnvironmentUtil.hasPermission(top, "stonesit.bypass.region", "stonesit.bypass.*", "GSit.ByPass.Region", "GSit.ByPass.*")
-                        && !claim.hasPermission(top.getUniqueId(), de.Z7534.ztone.claims.model.ClaimPermission.SIT)) {
-                    Player carrier = current;
-                    Player ejected = top;
+                        plugin.evictFromClaimIfRestricted(ejectedPlayer);
+                        ejected = true;
+                    } else if (!top.hasPermission(BypassManager.PERMISSION_BYPASS_SIT)
+                            && !EnvironmentUtil.hasPermission(top, "stonesit.bypass.region", "stonesit.bypass.*", "GSit.ByPass.Region", "GSit.ByPass.*")
+                            && !claim.hasPermission(top.getUniqueId(), de.Z7534.ztone.claims.model.ClaimPermission.SIT)) {
+                        Player carrier = current;
+                        Player ejectedPlayer = top;
 
-                    stopPlayerSit(ejected, StopReason.PLUGIN);
+                        stopPlayerSit(ejectedPlayer, StopReason.PLUGIN);
 
-                    ejected.sendMessage(config.getMessage("action-sit-region-error",
-                            "<prefix> <red>Du kannst in dieser Region nicht sitzen!</red>"));
-                    carrier.sendMessage(Text.line(config.getPrefix() + " <yellow>" + ejected.getName()
-                            + "</yellow> <red>wurde von deinem Kopf geworfen (keine Sit-Rechte auf diesem Claim).</red>"));
+                        ejectedPlayer.sendMessage(config.getMessage("action-sit-region-error",
+                                "<prefix> <red>Du kannst in dieser Region nicht sitzen!</red>"));
+                        carrier.sendMessage(Text.line(config.getPrefix() + " <yellow>" + ejectedPlayer.getName()
+                                + "</yellow> <red>wurde von deinem Kopf geworfen (keine Sit-Rechte auf diesem Claim).</red>"));
+                        ejected = true;
+                    }
                 }
+            }
+
+            if (!ejected && wgAvailable && !environmentUtil.canUseInWorldGuard(loc, top)) {
+                Player carrier = current;
+                Player ejectedPlayer = top;
+
+                stopPlayerSit(ejectedPlayer, StopReason.PLUGIN);
+
+                ejectedPlayer.sendMessage(config.getMessage("action-sit-region-error",
+                        "<prefix> <red>Du kannst in dieser Region nicht sitzen!</red>"));
+                carrier.sendMessage(Text.line(config.getPrefix() + " <yellow>" + ejectedPlayer.getName()
+                        + "</yellow> <red>wurde von deinem Kopf geworfen (Sitzen in dieser Region deaktiviert).</red>"));
             }
             current = top;
         }

@@ -6,7 +6,7 @@ import de.Z7534.ztone.claims.model.Claim;
 import de.Z7534.ztone.claims.util.GuiUtil;
 import de.Z7534.ztone.claims.util.ItemBuilder;
 import de.Z7534.ztone.claims.util.Text;
-import de.Z7534.ztone.claims.util.VanishUtil;
+import de.Z7534.ztone.util.VanishUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;

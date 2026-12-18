@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.18).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.19).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -38,6 +38,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 30. [Changelog v1.1.16](#29-changelog-v1116)
 31. [Changelog v1.1.17](#30-changelog-v1117)
 32. [Changelog v1.1.18](#31-changelog-v1118)
+33. [Changelog v1.1.19](#32-changelog-v1119)
 
 ---
 
@@ -516,7 +517,7 @@ Alle Platzhalter erfordern das installierte Plugin **PlaceholderAPI**.
 # Kompilieren mit Gradle Shadow-Jar
 ./gradlew shadowJar
 ```
-Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.18.jar`.
+Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.19.jar`.
 
 ---
 
@@ -942,3 +943,23 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.18.jar
   * **Nearest-Border-Eviction:** Bereits im Claim befindliche getaggte Spieler werden an die nächste freie Stelle außerhalb des Claims (bis 4 Chunks Radius, sonst `SafeSpotFinder`-Fallback) gesetzt und von dort ~10 Blöcke weggeschleudert.
   * **Reittiere & Fahrzeuge:** Reittiere (Pferd, Kamel, Happy Ghast etc. via `EntityMoveEvent`) sowie Boote/Minecarts (`ProtectionListener.onVehicleMove`) werfen getaggte Spieler vor der Claim-Grenze ab und schleudern sie ebenfalls weg.
   * **Priorität & Mobilität:** `enforceCombat` läuft in `ActivityListener` nun vor `enforceBan` (kein Festkleben an `banAll`-Claims im Kampf); Enderperlen und Chorusfrüchte von außen in Claims werden im Kampf direkt abgebrochen.
+
+---
+
+## 32. Changelog v1.1.19
+
+### 🗄️ Datenbank- & Persistenz-Fixes (Claims & Clansystem)
+* **Versionierung:** Plugin, Build-System (`gradle.properties`, `plugin.yml`) und Dokumentation auf Version `1.1.19` angehoben.
+* **Claims Connection-Leak & Stale-Connection behoben (`claims/database/Database.java`, `ClaimRepository.java`, `PlayerRepository.java`):**
+  * Dauerhaft offen gehaltene Einzel-Connection (`connection()`) vollständig entfernt – jede Abfrage und `inTransaction(...)` nutzt nun `try (Connection c = getConnection())` aus dem HikariCP-Pool.
+  * `PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 10000;` über `connectionInitSql` für **alle** Pool-Connections gesetzt (verhindert `SQLITE_BUSY`-Schreibfehler bei laufenden Backups).
+  * Volle **MariaDB- & SQLite-Dialekt-Kompatibilität** für `claims_claims` (`AUTO_INCREMENT` / `VARCHAR(36)`), `setTrust`, `setBan`, `setManager`, `PlayerRepository.upsert` sowie `clansystem/managers/DatabaseManager.createAlliance`.
+* **Claims Merge- & Split-Persistenz behoben (`ClaimManager.java`):**
+  * Beim Zusammenführen (`claimChunksInWorld` & `mergeClaimGroup`) werden `banAll`, `clanTrustEnabled`, `allyTrustEnabled` sowie `managers` nun zuverlässig sowohl im RAM als auch in der Datenbank persistiert.
+  * Beim Aufteilen nach Unclaim (`unclaimChunks`) werden `managers` nun ebenfalls auf den abgespaltenen Teilclaim übertragen und gespeichert.
+  * `claimId` wird vor allen asynchronen DB-Schreib-Lambdas sauber gecaptured.
+
+### 🧹 Command-Vereinheitlichung, Cleanup & SmallCaps
+* **Einheitlich englische Commands (Nachrichten bleiben auf Deutsch):** DE/EN-Subcommand-Doppelungen bereinigt (`ClaimCommand`, `ClaimNametagCommand`, `PvPClaimBypassCommand`, `StaffClaimCommand`, `DeathChestCommand`/`Config`, `DragonEggCommand`, `MapControlCommand`, `LeaderboardCommand`, `StoneattackCommand`, `SitCommand`).
+* **Dead-Code-Cleanup:** Ungenutzte/doppelte Klassen entfernt (`claims/util/VanishUtil`, `stoneattack/util/SmallCaps`, `pvpmanager/utils/UpdateChecker`, `RoundedShape`), `BypassManager` auf `SessionBypass` gestrafft, 10 ungenutzte `ThirdPartyHook`-Felder aus `HookManager` entfernt und doppeltes `PlayRewards`-`reloadConfig()` behoben.
+* **SmallCaps:** Alle rohen `sendMessage("§...")`-Ausgaben in Claims-Commands und `ModuleCommandFilterListener` werden nun konsequent über `SmallCapsUtil.toSmallCaps(...)` ausgegeben.

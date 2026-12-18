@@ -37,9 +37,7 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
 
         String sub = args[0].toLowerCase(Locale.ROOT);
 
-        if (sub.equals("on") || sub.equals("an") || sub.equals("show")
-                || sub.equals("off") || sub.equals("aus") || sub.equals("hide")
-                || sub.equals("toggle")) {
+        if (sub.equals("on") || sub.equals("off") || sub.equals("toggle")) {
             handleSetCurrentClaim(sender, sub);
             return true;
         }
@@ -59,21 +57,21 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage("§6=== Claims Nametag-Verwaltung Hilfe ===");
-        sender.sendMessage("§e/claimnametags §7- Schaltet Nametags auf dem aktuellen Claim an/aus");
-        sender.sendMessage("§e/claimnametags <off|on> §7- Deaktiviert (off) / Aktiviert (on) Nametags auf dem aktuellen Claim");
-        sender.sendMessage("§e/claimnametags <spieler> <claimnr> [off|on] §7- Schaltet Nametags für einen spezifischen Claim um");
-        sender.sendMessage("§e/claimnametags list §7- Listet alle Claims mit deaktivierten Nametags auf");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6=== Claims Nametag-Verwaltung Hilfe ==="));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimnametags §7- Schaltet Nametags auf dem aktuellen Claim an/aus"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimnametags <off|on> §7- Deaktiviert (off) / Aktiviert (on) Nametags auf dem aktuellen Claim"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimnametags <spieler> <claimnr> [off|on] §7- Schaltet Nametags für einen spezifischen Claim um"));
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§e/claimnametags list §7- Listet alle Claims mit deaktivierten Nametags auf"));
     }
 
     private void handleToggleCurrentClaim(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cKonsole muss einen Claim angeben: /claimnametags <spieler> <claimnr> [off|on]");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cKonsole muss einen Claim angeben: /claimnametags <spieler> <claimnr> [off|on]"));
             return;
         }
         Claim claim = ctx.claims().getClaimAt(player.getLocation());
         if (claim == null) {
-            player.sendMessage("§cDu stehst in keinem Claim! Gib einen Claim an oder stelle dich auf einen Claim.");
+            player.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDu stehst in keinem Claim! Gib einen Claim an oder stelle dich auf einen Claim."));
             return;
         }
         boolean disabled = ctx.nametags().toggleNametagDisabled(claim.id());
@@ -82,12 +80,12 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
 
     private void handleSetCurrentClaim(CommandSender sender, String mode) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cKonsole muss einen Claim angeben: /claimnametags <spieler> <claimnr> [off|on]");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cKonsole muss einen Claim angeben: /claimnametags <spieler> <claimnr> [off|on]"));
             return;
         }
         Claim claim = ctx.claims().getClaimAt(player.getLocation());
         if (claim == null) {
-            player.sendMessage("§cDu stehst in keinem Claim!");
+            player.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDu stehst in keinem Claim!"));
             return;
         }
         boolean disabled = applyMode(claim.id(), mode);
@@ -107,13 +105,13 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
 
         ctx.lookup().resolve(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
-                sender.sendMessage("§cSpieler nicht gefunden: " + playerName);
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + playerName));
                 return;
             }
             var resolved = opt.get();
             List<Claim> claims = ctx.claims().claimsOf(resolved.uuid());
             if (claimNr < 1 || claimNr > claims.size()) {
-                sender.sendMessage("§cUngültige Claim-Nummer. " + resolved.name() + " hat " + claims.size() + " Claim(s).");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Claim-Nummer. " + resolved.name() + " hat " + claims.size() + " Claim(s)."));
                 return;
             }
             Claim claim = claims.get(claimNr - 1);
@@ -128,10 +126,10 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
     }
 
     private boolean applyMode(long claimId, String mode) {
-        if (mode.equals("off") || mode.equals("aus") || mode.equals("hide")) {
+        if (mode.equals("off")) {
             ctx.nametags().setNametagDisabled(claimId, true);
             return true;
-        } else if (mode.equals("on") || mode.equals("an") || mode.equals("show")) {
+        } else if (mode.equals("on")) {
             ctx.nametags().setNametagDisabled(claimId, false);
             return false;
         } else {
@@ -142,18 +140,18 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
     private void handleList(CommandSender sender) {
         Set<Long> ids = ctx.nametags().getDisabledClaimIds();
         if (ids.isEmpty()) {
-            sender.sendMessage("§7Es gibt derzeit keine Claims mit deaktivierten Nametags.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Es gibt derzeit keine Claims mit deaktivierten Nametags."));
             return;
         }
-        sender.sendMessage("§6=== Claims mit deaktivierten Nametags (" + ids.size() + ") ===");
+        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6=== Claims mit deaktivierten Nametags (" + ids.size() + ") ==="));
         for (Long id : ids) {
             Claim claim = ctx.claims().getById(id);
             if (claim != null) {
                 String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
                 if (ownerName == null) ownerName = claim.owner().toString();
-                sender.sendMessage("§7- ID: §f" + claim.id() + " §7| Name: §e" + claim.name() + " §7| Besitzer: §a" + ownerName + " §7| Welt: §b" + claim.world());
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- ID: §f" + claim.id() + " §7| Name: §e" + claim.name() + " §7| Besitzer: §a" + ownerName + " §7| Welt: §b" + claim.world()));
             } else {
-                sender.sendMessage("§7- ID: §f" + id + " §c(Claim inaktiv/gelöscht)");
+                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- ID: §f" + id + " §c(Claim inaktiv/gelöscht)"));
             }
         }
     }
@@ -162,9 +160,9 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
         String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
         if (ownerName == null) ownerName = claim.owner().toString();
         if (disabled) {
-            sender.sendMessage("§cNametags für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §4DEAKTIVIERT§c! Spielernamen über den Köpfen sind auf diesem Claim nun ausgeblendet.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cNametags für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §4DEAKTIVIERT§c! Spielernamen über den Köpfen sind auf diesem Claim nun ausgeblendet."));
         } else {
-            sender.sendMessage("§aNametags für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §2AKTIVIERT§a! Spielernamen über den Köpfen sind auf diesem Claim wieder sichtbar.");
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§aNametags für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §2AKTIVIERT§a! Spielernamen über den Köpfen sind auf diesem Claim wieder sichtbar."));
         }
     }
 

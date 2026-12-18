@@ -23,7 +23,7 @@ public class StoneattackCommand implements CommandExecutor, TabCompleter {
             plugin.getMessagesManager().send(sender, "general.no-permission");
             return true;
         }
-        if (args.length == 0 || (!args[0].equalsIgnoreCase("reload") && !args[0].equalsIgnoreCase("rl"))) {
+        if (args.length == 0 || !args[0].equalsIgnoreCase("reload")) {
             sender.sendMessage(ColorUtil.parse("<gray>Stoneattack v" + plugin.getDescription().getVersion() + "</gray>"));
             sender.sendMessage(ColorUtil.parse("<red>Nutzung: /stoneattack reload</red>"));
             return true;
@@ -43,7 +43,7 @@ public class StoneattackCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return CommandUtil.filterStartingWith(List.of("reload", "rl"), args[0]);
+            return CommandUtil.filterStartingWith(List.of("reload"), args[0]);
         }
         return List.of();
     }

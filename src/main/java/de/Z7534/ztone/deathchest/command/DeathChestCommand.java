@@ -49,7 +49,7 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
                 handleBypass(sender, args);
                 return true;
             }
-            case "world", "worlds", "dimension", "dim" -> {
+            case "world" -> {
                 handleWorld(sender, args);
                 return true;
             }
@@ -196,8 +196,8 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
 
     private Boolean parseToggleState(String s) {
         return switch (s) {
-            case "on", "an", "true", "1", "enable" -> true;
-            case "off", "aus", "false", "0", "disable" -> false;
+            case "on" -> true;
+            case "off" -> false;
             default -> null;
         };
     }
@@ -222,7 +222,6 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
             }
             if (sender.hasPermission("deathchest.admin")) {
                 sub.add("world");
-                sub.add("dimension");
                 sub.add("clear");
                 sub.add("reload");
             }
@@ -235,7 +234,7 @@ public class DeathChestCommand implements CommandExecutor, TabCompleter {
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
-        if (sub.equals("world") || sub.equals("worlds") || sub.equals("dimension") || sub.equals("dim")) {
+        if (sub.equals("world")) {
             if (!sender.hasPermission("deathchest.admin")) {
                 return List.of();
             }

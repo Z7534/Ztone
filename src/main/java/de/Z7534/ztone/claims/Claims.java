@@ -117,11 +117,6 @@ public final class Claims {
             pvpOverrideCmd.setExecutor(pvpClaimBypassCommand);
             pvpOverrideCmd.setTabCompleter(pvpClaimBypassCommand);
         }
-        var pvpClaimCmd = plugin.getCommand("pvpclaimbypass");
-        if (pvpClaimCmd != null) {
-            pvpClaimCmd.setExecutor(pvpClaimBypassCommand);
-            pvpClaimCmd.setTabCompleter(pvpClaimBypassCommand);
-        }
 
         ClaimNametagCommand claimNametagCommand = new ClaimNametagCommand(ctx);
         var nametagCmd = plugin.getCommand("claimnametags");

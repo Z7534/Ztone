@@ -91,19 +91,38 @@ public final class SmallCapsUtil {
         return sb.toString();
     }
 
+    public static String convert(String text, boolean convertUppercase) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        if (convertUppercase) {
+            return toSmallCaps(text);
+        }
+        StringBuilder sb = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            sb.append(Character.isUpperCase(c) ? c : toSmallCap(c));
+        }
+        return sb.toString();
+    }
+
     public static Component apply(Component component) {
+        return apply(component, true);
+    }
+
+    public static Component apply(Component component, boolean convertUppercase) {
         if (component == null) {
             return null;
         }
         Component result = component;
         if (result instanceof TextComponent text) {
-            result = text.content(toSmallCaps(text.content()));
+            result = text.content(convert(text.content(), convertUppercase));
         }
         List<Component> children = result.children();
         if (!children.isEmpty()) {
             List<Component> mapped = new ArrayList<>(children.size());
             for (Component child : children) {
-                mapped.add(apply(child));
+                mapped.add(apply(child, convertUppercase));
             }
             result = result.children(mapped);
         }

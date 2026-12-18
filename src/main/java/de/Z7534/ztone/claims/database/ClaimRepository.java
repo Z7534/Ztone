@@ -31,8 +31,7 @@ public final class ClaimRepository {
         Map<Long, Claim> claims = new HashMap<>();
 
         synchronized (db) {
-            Connection c = db.connection();
-            try {
+            try (Connection c = db.getConnection()) {
                 try (Statement st = c.createStatement();
                      ResultSet rs = st.executeQuery("SELECT * FROM claims_claims")) {
                     while (rs.next()) {
@@ -135,8 +134,8 @@ public final class ClaimRepository {
 
     public void deleteClaim(long claimId) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("DELETE FROM claims_claims WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("DELETE FROM claims_claims WHERE id = ?")) {
                 ps.setLong(1, claimId);
                 ps.executeUpdate();
             } catch (SQLException e) {
@@ -147,8 +146,8 @@ public final class ClaimRepository {
 
     public void updateName(long claimId, String name) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET name = ? WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET name = ? WHERE id = ?")) {
                 ps.setString(1, name);
                 ps.setLong(2, claimId);
                 ps.executeUpdate();
@@ -160,8 +159,8 @@ public final class ClaimRepository {
 
     public void updateOwner(long claimId, UUID owner) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET owner_uuid = ? WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET owner_uuid = ? WHERE id = ?")) {
                 ps.setString(1, owner.toString());
                 ps.setLong(2, claimId);
                 ps.executeUpdate();
@@ -173,8 +172,8 @@ public final class ClaimRepository {
 
     public void updateVisitorMask(long claimId, int mask) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET visitor_perm_mask = ? WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET visitor_perm_mask = ? WHERE id = ?")) {
                 ps.setInt(1, mask);
                 ps.setLong(2, claimId);
                 ps.executeUpdate();
@@ -212,13 +211,12 @@ public final class ClaimRepository {
     }
 
     public void setTrust(long claimId, UUID player, int mask) {
-        String sql = """
-            INSERT INTO claims_trust (claim_id, player_uuid, perm_mask) VALUES (?, ?, ?)
-            ON CONFLICT(claim_id, player_uuid) DO UPDATE SET perm_mask = excluded.perm_mask
-            """;
+        String sql = db.isMariaDb()
+                ? "INSERT INTO claims_trust (claim_id, player_uuid, perm_mask) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE perm_mask = VALUES(perm_mask)"
+                : "INSERT INTO claims_trust (claim_id, player_uuid, perm_mask) VALUES (?, ?, ?) ON CONFLICT(claim_id, player_uuid) DO UPDATE SET perm_mask = excluded.perm_mask";
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setLong(1, claimId);
                 ps.setString(2, player.toString());
                 ps.setInt(3, mask);
@@ -231,9 +229,9 @@ public final class ClaimRepository {
 
     public void removeTrust(long claimId, UUID player) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(
-                    "DELETE FROM claims_trust WHERE claim_id = ? AND player_uuid = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(
+                         "DELETE FROM claims_trust WHERE claim_id = ? AND player_uuid = ?")) {
                 ps.setLong(1, claimId);
                 ps.setString(2, player.toString());
                 ps.executeUpdate();
@@ -244,10 +242,12 @@ public final class ClaimRepository {
     }
 
     public void setBan(long claimId, UUID player) {
-        String sql = "INSERT OR IGNORE INTO claims_bans (claim_id, player_uuid) VALUES (?, ?)";
+        String sql = db.isMariaDb()
+                ? "INSERT IGNORE INTO claims_bans (claim_id, player_uuid) VALUES (?, ?)"
+                : "INSERT OR IGNORE INTO claims_bans (claim_id, player_uuid) VALUES (?, ?)";
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setLong(1, claimId);
                 ps.setString(2, player.toString());
                 ps.executeUpdate();
@@ -259,9 +259,9 @@ public final class ClaimRepository {
 
     public void removeBan(long claimId, UUID player) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(
-                    "DELETE FROM claims_bans WHERE claim_id = ? AND player_uuid = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(
+                         "DELETE FROM claims_bans WHERE claim_id = ? AND player_uuid = ?")) {
                 ps.setLong(1, claimId);
                 ps.setString(2, player.toString());
                 ps.executeUpdate();
@@ -273,8 +273,8 @@ public final class ClaimRepository {
 
     public void setClanTrust(long claimId, boolean enabled) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET clan_trust_enabled = ? WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET clan_trust_enabled = ? WHERE id = ?")) {
                 ps.setInt(1, enabled ? 1 : 0);
                 ps.setLong(2, claimId);
                 ps.executeUpdate();
@@ -286,8 +286,8 @@ public final class ClaimRepository {
 
     public void setAllyTrust(long claimId, boolean enabled) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET ally_trust_enabled = ? WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET ally_trust_enabled = ? WHERE id = ?")) {
                 ps.setInt(1, enabled ? 1 : 0);
                 ps.setLong(2, claimId);
                 ps.executeUpdate();
@@ -299,8 +299,8 @@ public final class ClaimRepository {
 
     public void setBanAll(long claimId, boolean enabled) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET ban_all = ? WHERE id = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET ban_all = ? WHERE id = ?")) {
                 ps.setInt(1, enabled ? 1 : 0);
                 ps.setLong(2, claimId);
                 ps.executeUpdate();
@@ -311,10 +311,12 @@ public final class ClaimRepository {
     }
 
     public void setManager(long claimId, UUID player) {
-        String sql = "INSERT OR IGNORE INTO claims_managers (claim_id, player_uuid) VALUES (?, ?)";
+        String sql = db.isMariaDb()
+                ? "INSERT IGNORE INTO claims_managers (claim_id, player_uuid) VALUES (?, ?)"
+                : "INSERT OR IGNORE INTO claims_managers (claim_id, player_uuid) VALUES (?, ?)";
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setLong(1, claimId);
                 ps.setString(2, player.toString());
                 ps.executeUpdate();
@@ -326,9 +328,9 @@ public final class ClaimRepository {
 
     public void removeManager(long claimId, UUID player) {
         synchronized (db) {
-            Connection c = db.connection();
-            try (PreparedStatement ps = c.prepareStatement(
-                    "DELETE FROM claims_managers WHERE claim_id = ? AND player_uuid = ?")) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(
+                         "DELETE FROM claims_managers WHERE claim_id = ? AND player_uuid = ?")) {
                 ps.setLong(1, claimId);
                 ps.setString(2, player.toString());
                 ps.executeUpdate();
@@ -341,7 +343,11 @@ public final class ClaimRepository {
     public void insertLog(Long claimId, String claimName, String world, UUID playerUuid, String playerName,
                           String action, String details, Collection<ChunkPos> chunks) {
         synchronized (db) {
-            insertLogInternal(db.connection(), claimId, claimName, world, playerUuid, playerName, action, details, System.currentTimeMillis(), chunks);
+            try (Connection c = db.getConnection()) {
+                insertLogInternal(c, claimId, claimName, world, playerUuid, playerName, action, details, System.currentTimeMillis(), chunks);
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Speichern eines Claim-Logs", e);
+            }
         }
     }
 
@@ -396,66 +402,69 @@ public final class ClaimRepository {
 
     public void migrateExistingClaimsToLogs() {
         synchronized (db) {
-            Connection c = db.connection();
             String checkSql = """
                 SELECT c.id, c.owner_uuid, c.name, c.world, c.created_at, p.name AS player_name
                 FROM claims_claims c
                 LEFT JOIN claims_players p ON c.owner_uuid = p.uuid
                 WHERE NOT EXISTS (SELECT 1 FROM claims_logs l WHERE l.claim_id = c.id)
                 """;
-            List<ClaimLogCandidate> candidates = new ArrayList<>();
-            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(checkSql)) {
-                while (rs.next()) {
-                    long id = rs.getLong("id");
-                    String ownerStr = rs.getString("owner_uuid");
-                    String name = rs.getString("name");
-                    String world = rs.getString("world");
-                    long createdAt = rs.getLong("created_at");
-                    String playerName = rs.getString("player_name");
-                    UUID ownerUuid = null;
-                    try {
-                        ownerUuid = UUID.fromString(ownerStr);
-                    } catch (Exception ignored) {}
-                    if (playerName == null || playerName.isBlank()) {
-                        if (ownerUuid != null) {
-                            org.bukkit.OfflinePlayer op = org.bukkit.Bukkit.getOfflinePlayer(ownerUuid);
-                            playerName = op.getName() != null ? op.getName() : ownerStr;
-                        } else {
-                            playerName = ownerStr;
+            try (Connection c = db.getConnection()) {
+                List<ClaimLogCandidate> candidates = new ArrayList<>();
+                try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(checkSql)) {
+                    while (rs.next()) {
+                        long id = rs.getLong("id");
+                        String ownerStr = rs.getString("owner_uuid");
+                        String name = rs.getString("name");
+                        String world = rs.getString("world");
+                        long createdAt = rs.getLong("created_at");
+                        String playerName = rs.getString("player_name");
+                        UUID ownerUuid = null;
+                        try {
+                            ownerUuid = UUID.fromString(ownerStr);
+                        } catch (Exception ignored) {}
+                        if (playerName == null || playerName.isBlank()) {
+                            if (ownerUuid != null) {
+                                org.bukkit.OfflinePlayer op = org.bukkit.Bukkit.getOfflinePlayer(ownerUuid);
+                                playerName = op.getName() != null ? op.getName() : ownerStr;
+                            } else {
+                                playerName = ownerStr;
+                            }
                         }
-                    }
-                    candidates.add(new ClaimLogCandidate(id, name, world, ownerUuid, playerName, createdAt));
-                }
-            } catch (SQLException e) {
-                logger.log(Level.SEVERE, "Fehler beim Abfragen bestehender Claims für Log-Migration", e);
-                return;
-            }
-
-            if (candidates.isEmpty()) {
-                return;
-            }
-
-            int count = 0;
-            for (ClaimLogCandidate cand : candidates) {
-                Set<ChunkPos> chunks = new HashSet<>();
-                try (PreparedStatement ps = c.prepareStatement("SELECT chunk_x, chunk_z FROM claims_chunks WHERE claim_id = ?")) {
-                    ps.setLong(1, cand.id);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) {
-                            chunks.add(new ChunkPos(cand.world, rs.getInt("chunk_x"), rs.getInt("chunk_z")));
-                        }
+                        candidates.add(new ClaimLogCandidate(id, name, world, ownerUuid, playerName, createdAt));
                     }
                 } catch (SQLException e) {
-                    logger.warning("Konnte Chunks für Claim ID " + cand.id + " nicht laden: " + e.getMessage());
+                    logger.log(Level.SEVERE, "Fehler beim Abfragen bestehender Claims für Log-Migration", e);
+                    return;
                 }
 
-                long ts = cand.createdAt > 0 ? cand.createdAt : System.currentTimeMillis();
-                String details = "Initialer Claim aus Datenbank extrahiert (" + chunks.size() + " Chunks)";
-                insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid != null ? cand.ownerUuid : UUID.randomUUID(), cand.playerName, "CLAIM", details, ts, chunks);
-                count++;
-            }
-            if (count > 0) {
-                logger.info("Claims-Log: " + count + " bestehende Claims erfolgreich in die Log-Datenbank migriert.");
+                if (candidates.isEmpty()) {
+                    return;
+                }
+
+                int count = 0;
+                for (ClaimLogCandidate cand : candidates) {
+                    Set<ChunkPos> chunks = new HashSet<>();
+                    try (PreparedStatement ps = c.prepareStatement("SELECT chunk_x, chunk_z FROM claims_chunks WHERE claim_id = ?")) {
+                        ps.setLong(1, cand.id);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                chunks.add(new ChunkPos(cand.world, rs.getInt("chunk_x"), rs.getInt("chunk_z")));
+                            }
+                        }
+                    } catch (SQLException e) {
+                        logger.warning("Konnte Chunks für Claim ID " + cand.id + " nicht laden: " + e.getMessage());
+                    }
+
+                    long ts = cand.createdAt > 0 ? cand.createdAt : System.currentTimeMillis();
+                    String details = "Initialer Claim aus Datenbank extrahiert (" + chunks.size() + " Chunks)";
+                    insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid != null ? cand.ownerUuid : UUID.randomUUID(), cand.playerName, "CLAIM", details, ts, chunks);
+                    count++;
+                }
+                if (count > 0) {
+                    logger.info("Claims-Log: " + count + " bestehende Claims erfolgreich in die Log-Datenbank migriert.");
+                }
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler bei der Log-Migration bestehender Claims", e);
             }
         }
     }
@@ -463,7 +472,6 @@ public final class ClaimRepository {
     public List<ClaimLogEntry> getLogsForLocation(String world, int chunkX, int chunkZ, Long claimId, int limit) {
         List<ClaimLogEntry> list = new ArrayList<>();
         synchronized (db) {
-            Connection c = db.connection();
             String sql;
             if (claimId != null && claimId > 0) {
                 sql = """
@@ -484,7 +492,8 @@ public final class ClaimRepository {
                     LIMIT ?
                     """;
             }
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 if (claimId != null && claimId > 0) {
                     ps.setLong(1, claimId);
                     ps.setString(2, world);
@@ -499,23 +508,7 @@ public final class ClaimRepository {
                 }
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        long id = rs.getLong("id");
-                        long cId = rs.getLong("claim_id");
-                        Long claimIdObj = rs.wasNull() ? null : cId;
-                        String claimName = rs.getString("claim_name");
-                        String w = rs.getString("world");
-                        String uuidStr = rs.getString("player_uuid");
-                        UUID uuid = null;
-                        try {
-                            if (uuidStr != null && !uuidStr.isBlank()) {
-                                uuid = UUID.fromString(uuidStr);
-                            }
-                        } catch (Exception ignored) {}
-                        String playerName = rs.getString("player_name");
-                        String action = rs.getString("action");
-                        long ts = rs.getLong("timestamp");
-                        String details = rs.getString("details");
-                        list.add(new ClaimLogEntry(id, claimIdObj, claimName, w, uuid, playerName, action, ts, details));
+                        list.add(readLogRow(rs));
                     }
                 }
             } catch (SQLException e) {
@@ -528,7 +521,6 @@ public final class ClaimRepository {
     public List<ClaimLogEntry> getLogsForClaim(long claimId, int limit) {
         List<ClaimLogEntry> list = new ArrayList<>();
         synchronized (db) {
-            Connection c = db.connection();
             String sql = """
                 SELECT l.id, l.claim_id, l.claim_name, l.world, l.player_uuid, l.player_name, l.action, l.timestamp, l.details
                 FROM claims_logs l
@@ -536,28 +528,13 @@ public final class ClaimRepository {
                 ORDER BY l.timestamp DESC, l.id DESC
                 LIMIT ?
                 """;
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setLong(1, claimId);
                 ps.setInt(2, limit);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        long id = rs.getLong("id");
-                        long cId = rs.getLong("claim_id");
-                        Long claimIdObj = rs.wasNull() ? null : cId;
-                        String claimName = rs.getString("claim_name");
-                        String w = rs.getString("world");
-                        String uuidStr = rs.getString("player_uuid");
-                        UUID uuid = null;
-                        try {
-                            if (uuidStr != null && !uuidStr.isBlank()) {
-                                uuid = UUID.fromString(uuidStr);
-                            }
-                        } catch (Exception ignored) {}
-                        String playerName = rs.getString("player_name");
-                        String action = rs.getString("action");
-                        long ts = rs.getLong("timestamp");
-                        String details = rs.getString("details");
-                        list.add(new ClaimLogEntry(id, claimIdObj, claimName, w, uuid, playerName, action, ts, details));
+                        list.add(readLogRow(rs));
                     }
                 }
             } catch (SQLException e) {
@@ -565,5 +542,25 @@ public final class ClaimRepository {
             }
         }
         return list;
+    }
+
+    private ClaimLogEntry readLogRow(ResultSet rs) throws SQLException {
+        long id = rs.getLong("id");
+        long cId = rs.getLong("claim_id");
+        Long claimIdObj = rs.wasNull() ? null : cId;
+        String claimName = rs.getString("claim_name");
+        String w = rs.getString("world");
+        String uuidStr = rs.getString("player_uuid");
+        UUID uuid = null;
+        try {
+            if (uuidStr != null && !uuidStr.isBlank()) {
+                uuid = UUID.fromString(uuidStr);
+            }
+        } catch (Exception ignored) {}
+        String playerName = rs.getString("player_name");
+        String action = rs.getString("action");
+        long ts = rs.getLong("timestamp");
+        String details = rs.getString("details");
+        return new ClaimLogEntry(id, claimIdObj, claimName, w, uuid, playerName, action, ts, details);
     }
 }
