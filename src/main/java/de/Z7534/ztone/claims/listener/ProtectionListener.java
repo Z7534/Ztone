@@ -895,7 +895,11 @@ public final class ProtectionListener implements Listener {
          }
 
          if (source instanceof Monster monster) {
-            this.recentMonsterVictims.put(monster.getUniqueId() + ":" + victim.getUniqueId(), System.currentTimeMillis());
+            long nowMs = System.currentTimeMillis();
+            if (this.recentMonsterVictims.size() > 256) {
+               this.recentMonsterVictims.entrySet().removeIf(entry -> nowMs - entry.getValue() > 30000L);
+            }
+            this.recentMonsterVictims.put(monster.getUniqueId() + ":" + victim.getUniqueId(), nowMs);
          }
 
          if ((source instanceof Creeper || source instanceof TNTPrimed || source instanceof Explosive || e.getCause() == DamageCause.ENTITY_EXPLOSION) && !this.allowsExplosions(victim.getLocation())) {

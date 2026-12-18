@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.3.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.3.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -43,6 +43,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 35. [Changelog v1.1.21](#34-changelog-v1121)
 36. [Changelog v1.2.0](#35-changelog-v120)
 37. [Changelog v1.3.0](#36-changelog-v130)
+38. [Changelog v1.3.1](#37-changelog-v131)
 
 ---
 
@@ -1010,3 +1011,13 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Neuer Diagnose-Befehl (`/ztone status`):** Zeigt Admins aktive/inaktive Module, Datenbank-Typ & HikariCP-Pool-Auslastung, letztes Backup (Datum & Größe) sowie erkannte Hooks auf einen Blick.
 * **Automatischer GitHub-Update-Checker (`GitHubUpdateChecker`):** Prüft beim Start asynchron auf neue GitHub Releases (`Z7534/Ztone`) und informiert Admins (`ztone.admin`) beim Join mit klickbarem Release-Link.
 * **Automatisierte JUnit-5-Tests (`CoreLogicTest`):** Verifizieren vor jedem Build `ClaimMapRenderer`-Richtung & Sub-Chunk-Koordinaten, `SmallCapsUtil` und SemVer-Versionsvergleiche.
+
+---
+
+## 37. Changelog v1.3.1
+
+### 🧹 Memory-Leak- & Task-Cleanup-Fixes
+* **Versionierung:** Plugin auf Version `1.3.1` (`+0.0.1` Patch) angehoben.
+* **Claims & PvPManager:** Automatisches Pruning für `ProtectionListener.recentMonsterVictims` (> 30s), `CombatManager`-Task wird nun sauber gespeichert & bei `onDisable()` gestoppt (inkl. periodischem `LootProtectionManager.cleanup()` und Bereinigung abgelaufener Offline-Tags).
+* **PlayRewards, DeathChest & DragonEgg:** Quit-Eviction für `cachedPlayerData`, `cachedPlaytimeSeconds`, `lastClickTime`, `eggHolders` & `lastClaimWarning`; `activeChestSnapshots`-Leak bei abgelaufener Todeskiste behoben.
+* **Shutdown & Hygiene:** `ClanPlaceholders` werden bei `onDisable()` sauber `unregister()`-t, `AbstractGUI.openGuis` auf `ConcurrentHashMap` + `clearAll()`, `GlowManager` räumt stale Offline-Referenzen auf, `Bukkit.getScheduler().cancelTasks(this)` bei `onDisable()`, und `HttpClient` in `GitHubUpdateChecker` schließt via `try-with-resources`.

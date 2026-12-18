@@ -25,7 +25,11 @@ public abstract class AbstractGUI implements InventoryHolder {
     protected final Map<Integer, Runnable> rightClickActions;
     protected final Map<Integer, Consumer<InventoryClickEvent>> eventClickActions;
 
-    private static final Map<UUID, AbstractGUI> openGuis = new HashMap<>();
+    private static final Map<UUID, AbstractGUI> openGuis = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void clearAll() {
+        openGuis.clear();
+    }
 
     public AbstractGUI(Ztone plugin, Player player, String title, int size) {
         this.plugin = plugin;

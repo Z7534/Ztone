@@ -52,6 +52,13 @@ public class DragonEggManager {
         lastClaimWarning.clear();
     }
 
+    public void handleQuit(Player player) {
+        if (player == null) return;
+        UUID uuid = player.getUniqueId();
+        eggHolders.remove(uuid);
+        lastClaimWarning.remove(uuid);
+    }
+
     public void scanAllOnlinePlayers() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             updatePlayer(player);

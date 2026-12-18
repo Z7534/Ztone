@@ -5,6 +5,7 @@ import de.Z7534.ztone.pvpmanager.permissions.Permissions;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -20,25 +21,47 @@ public class CombatManager {
     private final Map<UUID, Set<UUID>> opponents = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> lastAttacker = new ConcurrentHashMap<>();
     private final Set<UUID> teleportBypass = ConcurrentHashMap.newKeySet();
+    private BukkitTask tickTask;
+    private int tickCounter = 0;
 
     public CombatManager(Pvpmanager plugin) {
         this.plugin = plugin;
     }
 
     public void start() {
+        stop();
+        this.tickTask = Bukkit.getScheduler().runTaskTimer(plugin.getPlugin(), this::tick, 20L, 20L);
+    }
 
-        Bukkit.getScheduler().runTaskTimer(plugin.getPlugin(), this::tick, 20L, 20L);
+    public void stop() {
+        if (tickTask != null) {
+            tickTask.cancel();
+            tickTask = null;
+        }
+        tagEndsAt.clear();
+        opponents.clear();
+        lastAttacker.clear();
+        teleportBypass.clear();
     }
 
     private void tick() {
         long now = System.currentTimeMillis();
+        if (++tickCounter % 5 == 0 && plugin.getLootProtectionManager() != null) {
+            plugin.getLootProtectionManager().cleanup();
+        }
         for (UUID uuid : new HashSet<>(tagEndsAt.keySet())) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player == null) {
-                continue;
-            }
             Long endTime = tagEndsAt.get(uuid);
             if (endTime == null) {
+                continue;
+            }
+            Player player = Bukkit.getPlayer(uuid);
+            if (player == null) {
+                if (endTime <= now) {
+                    tagEndsAt.remove(uuid);
+                    opponents.remove(uuid);
+                    lastAttacker.remove(uuid);
+                    teleportBypass.remove(uuid);
+                }
                 continue;
             }
             if (endTime <= now) {

@@ -69,6 +69,7 @@ public class Ztone extends JavaPlugin {
     private DragonEggModule dragonEgg;
 
     private ModuleCommandFilterListener moduleCommandFilterListener;
+    private final java.util.List<ClanPlaceholders> registeredPlaceholders = new java.util.ArrayList<>();
 
     private boolean initialized = false;
 
@@ -214,9 +215,13 @@ public class Ztone extends JavaPlugin {
 
                     if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
                         try {
-                            new ClanPlaceholders(this, "clansystem").register();
+                            ClanPlaceholders p1 = new ClanPlaceholders(this, "clansystem");
+                            p1.register();
+                            registeredPlaceholders.add(p1);
                             try {
-                                new ClanPlaceholders(this, "ztone").register();
+                                ClanPlaceholders p2 = new ClanPlaceholders(this, "ztone");
+                                p2.register();
+                                registeredPlaceholders.add(p2);
                             } catch (Throwable ignored) {}
                             getLogger().info("PlaceholderAPI gefunden - Clan-Platzhalter registriert!");
                         } catch (Throwable t) {
@@ -491,6 +496,19 @@ public class Ztone extends JavaPlugin {
             }
         }
 
+        for (ClanPlaceholders ph : registeredPlaceholders) {
+            try {
+                ph.unregister();
+            } catch (Throwable ignored) {
+            }
+        }
+        registeredPlaceholders.clear();
+        de.Z7534.ztone.clansystem.gui.AbstractGUI.clearAll();
+        try {
+            Bukkit.getScheduler().cancelTasks(this);
+        } catch (Throwable ignored) {
+        }
+
         if (databaseManager != null) {
             try {
                 databaseManager.disconnect();
@@ -499,6 +517,7 @@ public class Ztone extends JavaPlugin {
             }
         }
 
+        instance = null;
         getLogger().info("Plugin deaktiviert!");
     }
 

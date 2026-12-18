@@ -95,6 +95,9 @@ public class Pvpmanager {
     }
 
     public void onDisable() {
+        if (combatManager != null) {
+            combatManager.stop();
+        }
         if (displayManager != null) {
             displayManager.shutdown();
         }
