@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.2.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.3.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -42,6 +42,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 34. [Changelog v1.1.20](#33-changelog-v1120)
 35. [Changelog v1.1.21](#34-changelog-v1121)
 36. [Changelog v1.2.0](#35-changelog-v120)
+37. [Changelog v1.3.0](#36-changelog-v130)
 
 ---
 
@@ -999,3 +1000,13 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Versionierung:** Plugin auf Version `1.2.0` (`+0.1.0` Minor) angehoben.
 * **StoneSit extrahiert:** Das StoneSit-Modul wurde vollständig aus Ztone entfernt und als eigenständiges Paper-26.2-Plugin **Stonesit** veröffentlicht (analog zu Stonemute).
 * **Nahtlose Integration:** `BanEnforcer` und `BorderHoppingManager` nutzen nun `Ztone.stopExternalStoneSit(Player)`, sodass Claim-Ban-Evictions und PvP-BorderHopping Spieler weiterhin sauber aus dem eigenständigen `Stonesit`-Plugin absetzen.
+
+---
+
+## 36. Changelog v1.3.0
+
+### 🛠️ Admin-Status, GitHub-Update-Checker & JUnit-Tests
+* **Versionierung:** Plugin auf Version `1.3.0` (`+0.1.0` Minor) angehoben.
+* **Neuer Diagnose-Befehl (`/ztone status`):** Zeigt Admins aktive/inaktive Module, Datenbank-Typ & HikariCP-Pool-Auslastung, letztes Backup (Datum & Größe) sowie erkannte Hooks auf einen Blick.
+* **Automatischer GitHub-Update-Checker (`GitHubUpdateChecker`):** Prüft beim Start asynchron auf neue GitHub Releases (`Z7534/Ztone`) und informiert Admins (`ztone.admin`) beim Join mit klickbarem Release-Link.
+* **Automatisierte JUnit-5-Tests (`CoreLogicTest`):** Verifizieren vor jedem Build `ClaimMapRenderer`-Richtung & Sub-Chunk-Koordinaten, `SmallCapsUtil` und SemVer-Versionsvergleiche.

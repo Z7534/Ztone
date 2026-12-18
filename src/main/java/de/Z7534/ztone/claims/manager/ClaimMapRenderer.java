@@ -199,14 +199,14 @@ public final class ClaimMapRenderer extends MapRenderer {
         ));
     }
 
-    private byte subChunkToCursorCoord(double inChunk) {
+    public static byte subChunkToCursorCoord(double inChunk) {
         int val = (int) Math.round(inChunk - 8.0);
         if (val < -7) val = -7;
         if (val > 7) val = 7;
         return (byte) val;
     }
 
-    private byte yawToCursorDirection(float yaw) {
+    public static byte yawToCursorDirection(float yaw) {
         float normalized = (yaw % 360f + 360f) % 360f;
         int dir = Math.round(normalized / 22.5f) % 16;
         return (byte) dir;

@@ -344,6 +344,8 @@ public class Ztone extends JavaPlugin {
         this.moduleCommandFilterListener = new ModuleCommandFilterListener(this);
         Bukkit.getPluginManager().registerEvents(this.moduleCommandFilterListener, this);
 
+        new de.Z7534.ztone.util.GitHubUpdateChecker(this, "Z7534", "Ztone", "ztone.admin").start();
+
         getLogger().info("Plugin erfolgreich aktiviert!");
     }
 
