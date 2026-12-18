@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.1.21).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.2.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -41,6 +41,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 33. [Changelog v1.1.19](#32-changelog-v1119)
 34. [Changelog v1.1.20](#33-changelog-v1120)
 35. [Changelog v1.1.21](#34-changelog-v1121)
+36. [Changelog v1.2.0](#35-changelog-v120)
 
 ---
 
@@ -57,7 +58,7 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 * **StoneVoice:** SimpleVoiceChat-Gruppenüberwachung für Admins inkl. Beitritts-Alerts (*Hinweis: Stonemute wurde als eigenständiges Plugin nach C:\Stonemute ausgelagert*).
 * **MapControl:** Erzwingen von Fairplay-Regeln für Client-Minimaps (Xaero, JourneyMap, VoxelMap).
 * **Stonelog:** Hochperformantes Discord-Audit-Logging mit automatischem Multi-Embed-Batching (bis zu 10 Embeds/Request), parallelen URL-Queues und Exempt-Berechtigung.
-* **StoneSit:** Hochperformantes Sit-, Lay-, LegsUp-, Spin- & PlayerSit-System (1:1 nach GSit für Paper 26.2 optimiert, mit 360° Rotations-Animation, Bett-Schlaf-Logik ohne Respawn-Punkt, Claim-Sit-Rechteprüfung inkl. Bypass claims.admin.bypass.sit und absolutem Admin-Kickschutz).
+* **StoneSit:** *Wurde ab Version 1.2.0 als eigenständiges Plugin (`Stonesit`) ausgelagert (volle Claims- & PvP-Integration bleibt über optionale Hooks erhalten).*
 * **DragonEgg:** Schutz- und PvP-System für das gesicherte Drachenei (permanentes Leuchten des Trägers, erzwungenes PvP, Claim-Betretungsverbot sowie Admin-Befehl /dragonegg <bypass|give|reload>).
 * **Auto-Config-Sync:** Automatisches Ergänzen neuer Funktionen und Konfigurationsoptionen bei Versionsupdates direkt in bestehende `.yml`-Dateien.
 
@@ -989,3 +990,12 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Sub-Chunk-Positionierung ergänzt: Der Dot bewegt sich nun exakt entsprechend der Spielerposition innerhalb des mittleren Chunks statt starr auf `(0, 0)` zu kleben.
 * **StoneSit `/lay`-Kopf-Fix (`StoneSitPose.java`):**
   * Fehlerhafte relative/absolute Kopfrotation in `updateDirection()` für Schlaf-/Liegeposen (`LAY`, `LEGS_UP`) entfernt und NPC-Rotation beim Spawn auf `yaw = 0f, pitch = 0f` sowie `ClientboundRotateHeadPacket(0)` fixiert – der Kopf schaut beim Liegen nun immer sauber gerade nach oben ohne wegzubuggen.
+
+---
+
+## 35. Changelog v1.2.0
+
+### 📦 Auslagerung von StoneSit als eigenständiges Plugin (`Stonesit`)
+* **Versionierung:** Plugin auf Version `1.2.0` (`+0.1.0` Minor) angehoben.
+* **StoneSit extrahiert:** Das StoneSit-Modul wurde vollständig aus Ztone entfernt und als eigenständiges Paper-26.2-Plugin **Stonesit** veröffentlicht (analog zu Stonemute).
+* **Nahtlose Integration:** `BanEnforcer` und `BorderHoppingManager` nutzen nun `Ztone.stopExternalStoneSit(Player)`, sodass Claim-Ban-Evictions und PvP-BorderHopping Spieler weiterhin sauber aus dem eigenständigen `Stonesit`-Plugin absetzen.

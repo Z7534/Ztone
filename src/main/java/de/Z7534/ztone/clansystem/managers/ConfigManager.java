@@ -77,7 +77,6 @@ public class ConfigManager {
     private boolean playrewardsEnabled = true;
     private boolean deathchestEnabled = true;
     private boolean clearlagEnabled = true;
-    private boolean stonesitEnabled = true;
     private boolean dragoneggEnabled = true;
 
     private StorageType storageType;
@@ -179,7 +178,6 @@ public class ConfigManager {
             this.playrewardsEnabled = modules.getBoolean("playrewards", true);
             this.deathchestEnabled = modules.getBoolean("deathchest", true);
             this.clearlagEnabled = modules.getBoolean("clearlag", true);
-            this.stonesitEnabled = modules.getBoolean("stonesit", true);
             this.dragoneggEnabled = modules.getBoolean("dragonegg", true);
         } else {
             this.clansystemEnabled = globalConfig.getBoolean("modules.clansystem", true);
@@ -193,7 +191,6 @@ public class ConfigManager {
             this.playrewardsEnabled = globalConfig.getBoolean("modules.playrewards", true);
             this.deathchestEnabled = globalConfig.getBoolean("modules.deathchest", true);
             this.clearlagEnabled = globalConfig.getBoolean("modules.clearlag", true);
-            this.stonesitEnabled = globalConfig.getBoolean("modules.stonesit", true);
             this.dragoneggEnabled = globalConfig.getBoolean("modules.dragonegg", true);
         }
 
@@ -421,7 +418,6 @@ public class ConfigManager {
     public boolean isPlayrewardsEnabled() { return playrewardsEnabled; }
     public boolean isDeathchestEnabled() { return deathchestEnabled; }
     public boolean isClearlagEnabled() { return clearlagEnabled; }
-    public boolean isStonesitEnabled() { return stonesitEnabled; }
     public boolean isDragoneggEnabled() { return dragoneggEnabled; }
 
     public boolean isModuleEnabled(String moduleName) {
@@ -438,7 +434,6 @@ public class ConfigManager {
             case "playrewards" -> isPlayrewardsEnabled();
             case "deathchest" -> isDeathchestEnabled();
             case "clearlag" -> isClearlagEnabled();
-            case "stonesit" -> isStonesitEnabled();
             case "dragonegg" -> isDragoneggEnabled();
             default -> false;
         };

@@ -75,12 +75,7 @@ public final class BanEnforcer {
             online.setGliding(false);
         }
         online.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
-        try {
-            var stoneSit = Ztone.getInstance().getStoneSit();
-            if (stoneSit != null && stoneSit.getSitManager() != null) {
-                stoneSit.getSitManager().stopAllForPlayer(online, de.Z7534.ztone.stonesit.model.StopReason.PLUGIN);
-            }
-        } catch (Throwable ignored) {}
+        Ztone.getInstance().stopExternalStoneSit(online);
 
         Location target = safeSpotFinder.findSafeSpot(online.getLocation(), claim, config.banSafeSpotRadius())
                 .orElseGet(() -> online.getWorld().getSpawnLocation());

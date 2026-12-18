@@ -336,13 +336,7 @@ public class BorderHoppingManager {
             player.setGliding(false);
         }
         removeAttachedFireworks(player);
-        try {
-            var stoneSit = plugin.getPlugin().getStoneSit();
-            if (stoneSit != null && stoneSit.getSitManager() != null) {
-                stoneSit.getSitManager().stopAllForPlayer(player, de.Z7534.ztone.stonesit.model.StopReason.PLUGIN);
-            }
-        } catch (Throwable ignored) {
-        }
+        plugin.getPlugin().stopExternalStoneSit(player);
         if (removeElytra) {
             unequipElytra(player);
         }

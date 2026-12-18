@@ -15,7 +15,6 @@ import de.Z7534.ztone.clansystem.models.Permission;
 import de.Z7534.ztone.clansystem.placeholders.ClanPlaceholders;
 import de.Z7534.ztone.deathchest.Deathchest;
 import de.Z7534.ztone.clearlag.ClearLagModule;
-import de.Z7534.ztone.stonesit.StoneSitModule;
 import de.Z7534.ztone.dragonegg.DragonEggModule;
 import de.Z7534.ztone.commands.ZtoneCommand;
 import de.Z7534.ztone.managers.DatabaseBackupManager;
@@ -67,7 +66,6 @@ public class Ztone extends JavaPlugin {
     private PlayReward playReward;
     private Deathchest deathchest;
     private ClearLagModule clearLag;
-    private StoneSitModule stoneSit;
     private DragonEggModule dragonEgg;
 
     private ModuleCommandFilterListener moduleCommandFilterListener;
@@ -81,11 +79,6 @@ public class Ztone extends JavaPlugin {
             de.Z7534.ztone.claims.hook.WorldGuardHook.registerClaimFlag();
         } catch (Throwable t) {
             getLogger().warning("WorldGuard-Flag 'claim' konnte nicht registriert werden: " + t.getMessage());
-        }
-        try {
-            de.Z7534.ztone.stonesit.hook.WorldGuardHook.registerSitFlag();
-        } catch (Throwable t) {
-            getLogger().warning("WorldGuard-Flag 'sit' konnte nicht registriert werden: " + t.getMessage());
         }
         try {
             de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.registerForcePvpFlag();
@@ -149,7 +142,6 @@ public class Ztone extends JavaPlugin {
         boolean playrewardsEnabled = configManager.isPlayrewardsEnabled();
         boolean deathchestEnabled = configManager.isDeathchestEnabled();
         boolean clearlagEnabled = configManager.isClearlagEnabled();
-        boolean stonesitEnabled = configManager.isStonesitEnabled();
         boolean dragoneggEnabled = configManager.isDragoneggEnabled();
 
         getLogger().info("----------------------------------------");
@@ -164,7 +156,6 @@ public class Ztone extends JavaPlugin {
         getLogger().info("  - PlayRewards: " + (playrewardsEnabled ? "§aAktiviert" : "§cDeaktiviert"));
         getLogger().info("  - Deathchest:  " + (deathchestEnabled ? "§aAktiviert" : "§cDeaktiviert"));
         getLogger().info("  - ClearLag:    " + (clearlagEnabled ? "§aAktiviert" : "§cDeaktiviert"));
-        getLogger().info("  - StoneSit:    " + (stonesitEnabled ? "§aAktiviert" : "§cDeaktiviert"));
         getLogger().info("  - DragonEgg:   " + (dragoneggEnabled ? "§aAktiviert" : "§cDeaktiviert"));
         getLogger().info("----------------------------------------");
 
@@ -333,16 +324,6 @@ public class Ztone extends JavaPlugin {
             }
         }
 
-        if (stonesitEnabled) {
-            try {
-                this.stoneSit = new StoneSitModule(this);
-                this.stoneSit.onEnable();
-            } catch (Throwable t) {
-                handleModuleInitError("StoneSit", t);
-                this.stoneSit = null;
-            }
-        }
-
         if (dragoneggEnabled) {
             try {
                 this.dragonEgg = new DragonEggModule(this);
@@ -401,14 +382,6 @@ public class Ztone extends JavaPlugin {
                 dragonEgg.onDisable();
             } catch (Throwable t) {
                 getLogger().warning("Fehler beim Deaktivieren von DragonEgg: " + t.getMessage());
-            }
-        }
-
-        if (stoneSit != null) {
-            try {
-                stoneSit.onDisable();
-            } catch (Throwable t) {
-                getLogger().warning("Fehler beim Deaktivieren von StoneSit: " + t.getMessage());
             }
         }
 
@@ -540,9 +513,6 @@ public class Ztone extends JavaPlugin {
             moduleCommandFilterListener.recalculateDisabledCommands();
         }
 
-        if (stoneSit != null && configManager.isStonesitEnabled()) {
-            stoneSit.reload();
-        }
         if (dragonEgg != null && configManager.isDragoneggEnabled()) {
             dragonEgg.reload();
         }
@@ -776,8 +746,15 @@ public class Ztone extends JavaPlugin {
         return clearLag;
     }
 
-    public StoneSitModule getStoneSit() {
-        return stoneSit;
+    public void stopExternalStoneSit(Player player) {
+        if (player == null) return;
+        try {
+            var p = Bukkit.getPluginManager().getPlugin("Stonesit");
+            if (p != null && p.isEnabled()) {
+                p.getClass().getMethod("stopAllForPlayer", Player.class).invoke(p, player);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public ModuleCommandFilterListener getModuleCommandFilterListener() {

@@ -19,7 +19,6 @@
 #  - PlayRewards: plugins/Ztone/playrewards/ (config.yml, rewards/)
 #  - Deathchest:  plugins/Ztone/deathchest/ (config.yml)
 #  - ClearLag:    plugins/Ztone/clearlag/ (config.yml)
-#  - StoneSit:    plugins/Ztone/stonesit/ (config.yml)
 #  - DragonEgg:   plugins/Ztone/dragonegg/ (config.yml)
 # ==============================================================================
 
@@ -83,11 +82,6 @@ modules:
   # Befehle: /clearlag
   # Detaillierte Config: plugins/Ztone/clearlag/
   clearlag: true
-
-  # StoneSit: Performantes Sit- & PlayerSit-Modul (Stufen/Treppen/Teppiche & Spieler-Stapeln)
-  # Befehle: /sit, /gsit, /stonesitreload, /gsitreload
-  # Detaillierte Config: plugins/Ztone/stonesit/
-  stonesit: true
 
   # DragonEgg: Permanentes Glowing, optionales permanentes PvP & Claim-Betretungssperre für das gesicherte Drachenei
   # Befehle: /dragonegg
