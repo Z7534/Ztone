@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.3.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.3.2).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -1021,3 +1021,10 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Claims & PvPManager:** Automatisches Pruning für `ProtectionListener.recentMonsterVictims` (> 30s), `CombatManager`-Task wird nun sauber gespeichert & bei `onDisable()` gestoppt (inkl. periodischem `LootProtectionManager.cleanup()` und Bereinigung abgelaufener Offline-Tags).
 * **PlayRewards, DeathChest & DragonEgg:** Quit-Eviction für `cachedPlayerData`, `cachedPlaytimeSeconds`, `lastClickTime`, `eggHolders` & `lastClaimWarning`; `activeChestSnapshots`-Leak bei abgelaufener Todeskiste behoben.
 * **Shutdown & Hygiene:** `ClanPlaceholders` werden bei `onDisable()` sauber `unregister()`-t, `AbstractGUI.openGuis` auf `ConcurrentHashMap` + `clearAll()`, `GlowManager` räumt stale Offline-Referenzen auf, `Bukkit.getScheduler().cancelTasks(this)` bei `onDisable()`, und `HttpClient` in `GitHubUpdateChecker` schließt via `try-with-resources`.
+
+---
+
+## Changelog v1.3.2
+
+* **Versionierung:** Patch-Update auf $(System.Collections.Hashtable.T).
+* **Build-Fix: Die Version in der plugin.yml wurde nicht neu erzeugt, daher zeigte /pl eine alte Version. processResources registriert Version und Beschreibung nun als Task-Inputs.**
