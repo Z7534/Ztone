@@ -32,12 +32,8 @@ Combat Tag:
   WindCharge Renews Tag: true
 
   # Commands executed as the player when tagged, this allows for huge customization, {player} is the tagged player
-  Commands On Tag:
-    - '!CONSOLE examplecommand'
-    - '!PLAYER examplecommand'
-  Commands On Untag:
-    - '!CONSOLE examplecommand'
-    - '!PLAYER examplecommand'
+  Commands On Tag: []
+  Commands On Untag: []
   # Name of regions where players will not get tagged
   WorldGuard Exclusions:
     - 'example'
@@ -154,18 +150,15 @@ PvP Toggle:
   State Cooldown:
     Enabled: false
     Time: 30
-    Commands On Cooldown Start:
-      - '!CONSOLE examplecommand {player}'
+    Commands On Cooldown Start: []
   # What should the player's prefix/suffix be when pvp is on/off
   NameTags:
     Enabled: false
     Prefix On: '&4ᴘᴠᴘ ᴀɴ ⚔ '
     Prefix Off: '&2ᴘᴠᴘ ᴀᴜꜱ ⚔ '
   # Command list to execute on PvP toggle, use '{player}' for player name
-  Commands PvP On:
-    - 'examplecommand {player} turned pvp on'
-  Commands PvP Off:
-    - 'examplecommand {player} turned pvp off'
+  Commands PvP On: []
+  Commands PvP Off: []
   # PvP Toggle is forcibly enabled on an attack in all regions with WG's pvp flag set to ALLOW
   # If you want it only on specific regions instead, set WorldGuard Overrides to false and use the pvp-protection flag set to DENY
   # NOTE: A region with the pvp flag set to DENY is ALWAYS respected regardless of this setting
@@ -234,10 +227,9 @@ Player Kills:
     Cooldown: -1
     # Commands to execute on kill ({player} is the killer, {victim} is the victim, {item} is the item material in hand)
     Commands:
-      - 'announce {player} ʜᴀᴛ {victim} ᴍɪᴛ {item} ɢᴇᴛÖᴛᴇᴛ'
+      - 'announce {player} ʜᴀᴛ {victim} ᴍɪᴛ {item} ɢᴇᴛöᴛᴇᴛ'
   # Commands to execute on respawn ({player} is the respawning player)
-  Commands On Respawn:
-    - 'examplecommand {player} respawned after dying in PvP combat'
+  Commands On Respawn: []
   # WorldGuard regions where rewards, penalties and commands will not be executed
   WorldGuard Exclusions:
     - 'exampleregion'

@@ -5,6 +5,7 @@ import de.Z7534.ztone.pvpmanager.database.models.PlayerData;
 import de.Z7534.ztone.pvpmanager.permissions.Permissions;
 import de.Z7534.ztone.pvpmanager.utils.ColorUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -71,7 +72,10 @@ public class PvpToggleManager {
         Bukkit.getScheduler().runTaskLater(plugin.getPlugin(), () -> {
             Boolean state = pendingState.remove(uuid);
             Player target = Bukkit.getPlayer(uuid);
-            if (state != null && target != null) {
+            if (state != null && target != null && target.isOnline()) {
+                if (plugin.getCombatManager().isTagged(uuid)) {
+                    return;
+                }
                 applyState(target, state);
             }
         }, stateCooldown * 20L);
@@ -88,14 +92,16 @@ public class PvpToggleManager {
         runCommands(cmdPath, player);
     }
 
-    public void setPvpEnabled(Player target, boolean newState, Player actor) {
+    public void setPvpEnabled(Player target, boolean newState, CommandSender actor) {
         applyState(target, newState);
         String stateText = ColorUtils.colorize(plugin.getLocaleManager().raw(newState ? "Enabled" : "Disabled"));
         plugin.getMessageDispatcher().send(actor, "PvPToggle_Admin_Changed",
                 Map.of("player", target.getName(), "state", stateText));
     }
 
-    public void applyDimensionDefault(Player player, boolean newState) {
+    public void onQuit(UUID uuid) {
+        lastToggleAt.remove(uuid);
+        pendingState.remove(uuid);
     }
 
     private void runCommands(String path, Player player) {

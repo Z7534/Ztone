@@ -42,12 +42,8 @@ commands:
     description: Entfernt den Combat-Tag von einem oder allen Spielern
   teleportoverride:
     description: Setzt einen Teleport-Bypass-Flag fÃ¼r einen Spieler
-  testrace:
-    description: Debug-Command zum Testen von Race-Conditions
   announce:
     description: Sendet eine serverweite Broadcast-Nachricht
-  soup:
-    description: FÃ¼llt alle leeren SchÃ¼sseln im Inventar mit Suppe
   pvpdimensiontoggle:
     description: Schaltet das Standard-PvP fÃ¼r eine Dimension an/aus
     usage: /pvpdimensiontoggle <dimension> <on|off> [--force]

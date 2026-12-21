@@ -309,13 +309,7 @@ public class CombatListener implements Listener {
 
         if (!ownerPvP || !attackerPvP) {
             event.setCancelled(true);
-            if (!ownerPvP) {
-                attacker.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(
-                        "&c\u1d05\u026a\u1d07\ua731\u1d07\ua731 \u029c\u1d00\u1d1c\ua731\u1d1b\u026a\u1d07\u0280 \u0262\u1d07\u029c\u00f6\u0280\u1d1b \u1d07\u026a\u0274\u1d07\u1d0d \ua731\u1d18\u026a\u1d07\u029f\u1d07\u0280 \u1d0d\u026a\u1d1b \u1d05\u1d07\u1d00\u1d0b\u1d1b\u026a\u1d20\u026a\u1d07\u0280\u1d1b\u1d07\u1d0d \u1d18\u1d20\u1d18!"));
-            } else {
-                attacker.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(
-                        "&c\u1d1c\u029c\u1d00\ua731\u1d1b \u1d18\u1d20\u1d18 \u1d05\u1d07\u1d00\u1d0b\u1d1b\u026a\u1d20\u026a\u1d07\u0280\u1d1b \u1d1c\u0274\u1d05 \u1d0b\u1d00\u0274\u0274\ua731\u1d1b \u1d0b\u1d07\u026a\u0274\u1d07 \u029c\u1d00\u1d1c\ua731\u1d1b\u026a\u1d07\u0280\u1d07 \u1d00\u0274\u0262\u0280\u1d07\u026a\ua730\u1d07\u0274!"));
-            }
+            plugin.getMessageDispatcher().send(attacker, !ownerPvP ? "Pet_Protected_Owner" : "Pet_Protected_Attacker");
         }
     }
 

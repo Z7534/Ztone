@@ -46,17 +46,12 @@ public class PvpCommand extends AbstractCommand {
             }
 
             if (!canTogglePvp(target)) {
-                if (sender instanceof Player player) {
-                    plugin.getMessageDispatcher().send(player, "pvp_cant_change_dimension");
-                } else {
-                    sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvp_cant_change_dimension")));
-                }
+                plugin.getMessageDispatcher().send(sender, "pvp_cant_change_dimension");
                 return true;
             }
             boolean newState = args.length == 2 ? args[1].equalsIgnoreCase("on")
                     : !plugin.getPvpToggleManager().isPvpEnabled(target.getUniqueId());
-            Player actor = sender instanceof Player p ? p : null;
-            plugin.getPvpToggleManager().setPvpEnabled(target, newState, actor != null ? actor : target);
+            plugin.getPvpToggleManager().setPvpEnabled(target, newState, sender);
             return true;
         }
 
@@ -73,11 +68,22 @@ public class PvpCommand extends AbstractCommand {
             return true;
         }
 
-        boolean newState = args.length >= 1 ? args[0].equalsIgnoreCase("on")
-                : !plugin.getPvpToggleManager().isPvpEnabled(player.getUniqueId());
+        boolean newState;
+        if (args.length >= 1) {
+            if (args[0].equalsIgnoreCase("on")) {
+                newState = true;
+            } else if (args[0].equalsIgnoreCase("off")) {
+                newState = false;
+            } else {
+                plugin.getMessageDispatcher().send(player, "PvP_Usage");
+                return true;
+            }
+        } else {
+            newState = !plugin.getPvpToggleManager().isPvpEnabled(player.getUniqueId());
+        }
 
         if (!newState && plugin.getPlugin().isDragonEggPvpForced(player)) {
-            player.sendMessage(ColorUtils.colorize("&cDu trägst das gesicherte Drachenei und kannst PvP nicht ausschalten!"));
+            plugin.getMessageDispatcher().send(player, "PvP_DragonEgg_Forced");
             return true;
         }
 

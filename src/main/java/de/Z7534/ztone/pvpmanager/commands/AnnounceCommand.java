@@ -24,11 +24,7 @@ public class AnnounceCommand extends AbstractCommand {
             return true;
         }
         if (args.length < 1) {
-            if (sender instanceof Player player) {
-                plugin.getMessageDispatcher().send(player, "announce_usage");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("announce_usage")));
-            }
+            plugin.getMessageDispatcher().send(sender, "announce_usage");
             return true;
         }
 

@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.5.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.5.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -1053,3 +1053,20 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Ist der Träger 7 Tage offline oder erfüllt die Wochen-Quest nicht rechtzeitig, wird der **exakte Original-ItemStack** (inkl. Custom-Lore/Name/PDC) in den Admin-Vault verschoben und bei Offline-Spielern beim nächsten Join sofort aus dem Inventar entfernt.
   * Admins (OP / `*` / `dragonegg.admin`) erhalten sofort und bei jedem Join eine klickbare SmallCaps-Benachrichtigung, die direkt `/dragonegg vault` öffnet.
   * Ist der Vault leer, zeigt `/dragonegg vault` eine Fallback-Nachricht (inkl. aktuellem Träger, falls jemand das Ei im Inventar hat).
+
+---
+
+## Changelog v1.5.1
+
+### 🛡️ Claims Entity-Cramming-Limit & PvPManager Fixes
+* **Versionierung:** Plugin auf Version `1.5.1` (`+0.0.1` Patch) angehoben.
+* **Claims – Entity-Cramming-Limit deaktiviert:** Neue Config-Option `entity-cramming.disable-in-claims: true` in `claims/config.yml` (Standard: `true` → kein Entity-Cramming-Schaden/Limit mehr in Claims).
+* **PvPManager – Nachrichten & Auto-Sync gefixt:**
+  * Alle fehlenden Keys in `pvpmanager/locale/messages_de.properties` ergänzt (`Container_Blocked_InCombat`, `Egapple_Cooldown`, `Error_Not_Player`, `Error_Player_Not_Found`, `PvP_Usage`, `PvP_DragonEgg_Forced`, `Pet_Protected_Owner`, `Pet_Protected_Attacker`, `pvtg_tagged_manual`, `untag_*`, `teleporoverride_*`) und Tippfehler behoben (`/ᴘᴠᴘᴍ ʀᴇʟᴏᴀᴅ`, `ᴅᴇᴀᴋᴛɪᴠɪᴇʀᴇɴ`, `ᴅᴜ ʜᴀꜱᴛ`).
+  * `LocaleManager` synchronisiert fehlende Keys in `messages_de.properties` nun automatisch beim Start/Reload und kollidiert nicht mehr mit unpräfixten Clan-Message-Keys.
+  * `MessageDispatcher` unterstützt nun alle `CommandSender` (inkl. Konsole), sodass `{prefix}` und SmallCaps überall sauber ersetzt werden; `/pvptag`-Restzeit-Bug behoben.
+* **PvPManager – Bugfixes & Cleanup:**
+  * `examplecommand`-Standardeinträge aus `pvpmanager/config.yml` entfernt (kein Konsolen-Spam mehr).
+  * `ActionBlockListener` respektiert nun alle Config-Flags (`Open Inventory`, `Teleport`, `Disable On Hit.Fly`, `Commands.Enabled`/`Whitelist`/`Command List`) sowie `EXEMPT`-Permissions.
+  * `/pvp <ungültig>` zeigt nun Usage statt PvP auszuschalten; `PvpToggleManager` räumt bei Quit auf und bricht laufende State-Cooldowns bei Kampf-Tag ab.
+  * Relikt-Commands `/testrace` und `/soup` entfernt.

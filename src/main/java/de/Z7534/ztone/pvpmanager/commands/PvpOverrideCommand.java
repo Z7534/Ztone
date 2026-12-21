@@ -32,25 +32,9 @@ public class PvpOverrideCommand extends AbstractCommand {
                 return true;
             }
             boolean nowEnabled = plugin.getOverrideManager().toggle(target.getUniqueId());
-            if (nowEnabled) {
-                if (sender instanceof Player player) {
-                    Map<String, String> placeholders = new HashMap<>();
-                    placeholders.put("target", target.getName());
-                    plugin.getMessageDispatcher().send(player, "pvpoverride_enabled_others", placeholders);
-                } else {
-                    String message = plugin.getLocaleManager().raw("pvpoverride_enabled_others").replace("{target}", target.getName());
-                    sender.sendMessage(ColorUtils.colorize(message));
-                }
-            } else {
-                if (sender instanceof Player player) {
-                    Map<String, String> placeholders = new HashMap<>();
-                    placeholders.put("target", target.getName());
-                    plugin.getMessageDispatcher().send(player, "pvpoverride_disabled_others", placeholders);
-                } else {
-                    String message = plugin.getLocaleManager().raw("pvpoverride_disabled_others").replace("{target}", target.getName());
-                    sender.sendMessage(ColorUtils.colorize(message));
-                }
-            }
+            plugin.getMessageDispatcher().send(sender,
+                    nowEnabled ? "pvpoverride_enabled_others" : "pvpoverride_disabled_others",
+                    Map.of("target", target.getName()));
             return true;
         }
 
@@ -62,19 +46,8 @@ public class PvpOverrideCommand extends AbstractCommand {
             return true;
         }
         boolean nowEnabled = plugin.getOverrideManager().toggle(player.getUniqueId());
-        if (nowEnabled) {
-            if (sender instanceof Player p) {
-                plugin.getMessageDispatcher().send(p, "pvpoverride_enabled_self");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvpoverride_enabled_self")));
-            }
-        } else {
-            if (sender instanceof Player p) {
-                plugin.getMessageDispatcher().send(p, "pvpoverride_disabled_self");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvpoverride_disabled_self")));
-            }
-        }
+        plugin.getMessageDispatcher().send(sender,
+                nowEnabled ? "pvpoverride_enabled_self" : "pvpoverride_disabled_self");
         return true;
     }
 }

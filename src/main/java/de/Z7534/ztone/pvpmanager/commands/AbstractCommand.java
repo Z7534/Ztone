@@ -22,11 +22,7 @@ public abstract class AbstractCommand implements CommandExecutor {
 
     protected boolean requirePermission(CommandSender sender, String permission) {
         if (!sender.hasPermission(permission)) {
-            if (sender instanceof Player player) {
-                plugin.getMessageDispatcher().send(player, "Error_Permission");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("Error_Permission")));
-            }
+            plugin.getMessageDispatcher().send(sender, "Error_Permission");
             return false;
         }
         return true;
@@ -36,7 +32,7 @@ public abstract class AbstractCommand implements CommandExecutor {
         if (sender instanceof Player player) {
             return player;
         }
-        sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("Error_Not_Player")));
+        plugin.getMessageDispatcher().send(sender, "Error_Not_Player");
         return null;
     }
 
@@ -45,11 +41,7 @@ public abstract class AbstractCommand implements CommandExecutor {
     }
 
     protected void notFound(CommandSender sender, String name) {
-        if (sender instanceof Player player) {
-            plugin.getMessageDispatcher().send(player, "Error_Player_Not_Found", Map.of("player", name));
-        } else {
-            sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("Error_Player_Not_Found").replace("{player}", name)));
-        }
+        plugin.getMessageDispatcher().send(sender, "Error_Player_Not_Found", Map.of("player", name));
     }
 
     protected boolean canExecuteCommand(CommandSender sender) {

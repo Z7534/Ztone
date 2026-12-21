@@ -157,6 +157,10 @@ public final class ConfigManager {
         return Math.max(0, cfg.getInt("explosions.claim-border-radius", 5));
     }
 
+    public boolean disableEntityCrammingInClaims() {
+        return cfg.getBoolean("entity-cramming.disable-in-claims", true);
+    }
+
     public FileConfiguration getConfig() {
         return cfg;
     }

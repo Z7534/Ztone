@@ -38,6 +38,7 @@ public class PlayerJoinQuitListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        plugin.getPvpToggleManager().onQuit(event.getPlayer().getUniqueId());
         plugin.getPlayerDataManager().saveAndUnload(event.getPlayer());
     }
 

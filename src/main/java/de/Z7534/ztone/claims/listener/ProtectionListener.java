@@ -1038,8 +1038,10 @@ public final class ProtectionListener implements Listener {
    public void onEntityCramming(EntityDamageEvent e) {
       if (e.getCause() == DamageCause.CRAMMING) {
          Entity victim = e.getEntity();
-         if (this.claimManager.getClaimAt(victim.getLocation()) != null && this.shouldCancelClaimCramming(victim)) {
-            e.setCancelled(true);
+         if (this.claimManager.getClaimAt(victim.getLocation()) != null) {
+            if (this.config.disableEntityCrammingInClaims() || this.shouldCancelClaimCramming(victim)) {
+               e.setCancelled(true);
+            }
          }
       }
    }

@@ -105,6 +105,12 @@ explosions:
   claim-border-radius: 5
 
 # ---------------------------------------------------------
+# Entity-Cramming in Claims (Standard: deaktiviert = kein Limit)
+# ---------------------------------------------------------
+entity-cramming:
+  disable-in-claims: true
+
+# ---------------------------------------------------------
 # Partikel-Grenzmarkierung
 # ---------------------------------------------------------
 particles:

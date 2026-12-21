@@ -123,9 +123,7 @@ public class Pvpmanager {
         registerCmd("pvptag", new PvpTagCommand(this));
         registerCmd("untag", new UntagCommand(this));
         registerCmd("teleportoverride", new TeleportOverrideCommand(this));
-        registerCmd("testrace", new TestRaceCommand(this));
         registerCmd("announce", new AnnounceCommand(this));
-        registerCmd("soup", new SoupCommand(this));
         registerCmd("pvpdimensiontoggle", new PvpDimensionToggleCommand(this));
     }
 

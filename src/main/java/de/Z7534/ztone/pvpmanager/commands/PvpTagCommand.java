@@ -32,14 +32,7 @@ public class PvpTagCommand extends AbstractCommand {
                 return true;
             }
             plugin.getCombatManager().tag(target, null);
-            if (sender instanceof Player player) {
-                Map<String, String> placeholders = new HashMap<>();
-                placeholders.put("target", target.getName());
-                plugin.getMessageDispatcher().send(player, "pvtg_tagged_manual", placeholders);
-            } else {
-                String message = plugin.getLocaleManager().raw("pvtg_tagged_manual").replace("{target}", target.getName());
-                sender.sendMessage(ColorUtils.colorize(message));
-            }
+            plugin.getMessageDispatcher().send(sender, "pvtg_tagged_manual", Map.of("target", target.getName()));
             return true;
         }
 
@@ -57,13 +50,7 @@ public class PvpTagCommand extends AbstractCommand {
         }
 
         long remaining = plugin.getCombatManager().remainingSeconds(player.getUniqueId());
-        String message = plugin.getLocaleManager().raw("Tag_Timeleft")
-                .replace("{time}", de.Z7534.ztone.pvpmanager.utils.TimeFormatter.format(plugin, remaining));
-        if (sender instanceof Player p) {
-            plugin.getMessageDispatcher().send(p, message);
-        } else {
-            sender.sendMessage(ColorUtils.colorize(message));
-        }
+        plugin.getMessageDispatcher().sendWithTime(player, "Tag_Timeleft", remaining);
         return true;
     }
 }

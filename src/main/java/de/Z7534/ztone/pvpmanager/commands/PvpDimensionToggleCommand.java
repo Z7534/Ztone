@@ -30,8 +30,8 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
         }
 
         if (args.length < 2) {
-            sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvpdimensiontoggle_usage")));
-            sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvpdimensiontoggle_example")));
+            plugin.getMessageDispatcher().send(sender, "pvpdimensiontoggle_usage");
+            plugin.getMessageDispatcher().send(sender, "pvpdimensiontoggle_example");
             return true;
         }
 
@@ -49,10 +49,11 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
         } else if (stateInput.equals("off")) {
             enabled = false;
         } else {
-            sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvpdimensiontoggle_invalid_state")));
+            plugin.getMessageDispatcher().send(sender, "pvpdimensiontoggle_invalid_state");
             return true;
         }
 
+        String prefix = plugin.getLocaleManager().raw("Prefix");
         if (applyToAllDimensions) {
             plugin.getOverrideManager().setAllDimensionsDefault(enabled, force);
 
@@ -63,17 +64,14 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
                 rawBroadcast = rawBroadcast + "{force}";
             }
             String message = rawBroadcast
+                    .replace("{prefix}", prefix)
                     .replace("{state}", stateText)
                     .replace("{force}", forceText);
             Bukkit.broadcastMessage(ColorUtils.colorize(message));
         } else {
             String dimensionKey = normalizeDimension(dimensionInput);
             if (dimensionKey == null) {
-                if (sender instanceof Player player) {
-                    plugin.getMessageDispatcher().send(player, "pvpdimensiontoggle_invalid_dimension");
-                } else {
-                    sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("pvpdimensiontoggle_invalid_dimension")));
-                }
+                plugin.getMessageDispatcher().send(sender, "pvpdimensiontoggle_invalid_dimension");
                 return true;
             }
 
@@ -86,6 +84,7 @@ public class PvpDimensionToggleCommand extends AbstractCommand implements TabExe
                 rawBroadcast = rawBroadcast + "{force}";
             }
             String message = rawBroadcast
+                    .replace("{prefix}", prefix)
                     .replace("{dimension}", dimensionKey)
                     .replace("{state}", stateText)
                     .replace("{force}", forceText);

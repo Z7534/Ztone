@@ -26,11 +26,7 @@ public class TeleportOverrideCommand extends AbstractCommand {
             return true;
         }
         if (args.length < 2 || !(args[1].equalsIgnoreCase("true") || args[1].equalsIgnoreCase("false"))) {
-            if (sender instanceof Player player) {
-                plugin.getMessageDispatcher().send(player, "teleporoverride_usage");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("teleporoverride_usage")));
-            }
+            plugin.getMessageDispatcher().send(sender, "teleporoverride_usage");
             return true;
         }
         Player target = resolveTarget(args[0]);
@@ -40,17 +36,8 @@ public class TeleportOverrideCommand extends AbstractCommand {
         }
         boolean bypass = Boolean.parseBoolean(args[1]);
         plugin.getCombatManager().setTeleportBypass(target.getUniqueId(), bypass);
-        if (sender instanceof Player player) {
-            Map<String, String> placeholders = new HashMap<>();
-            placeholders.put("target", target.getName());
-            placeholders.put("bypass", Boolean.toString(bypass));
-            plugin.getMessageDispatcher().send(player, "teleporoverride_set", placeholders);
-        } else {
-            String message = plugin.getLocaleManager().raw("teleporoverride_set")
-                    .replace("{target}", target.getName())
-                    .replace("{bypass}", Boolean.toString(bypass));
-            sender.sendMessage(ColorUtils.colorize(message));
-        }
+        plugin.getMessageDispatcher().send(sender, "teleporoverride_set",
+                Map.of("target", target.getName(), "bypass", Boolean.toString(bypass)));
         return true;
     }
 }

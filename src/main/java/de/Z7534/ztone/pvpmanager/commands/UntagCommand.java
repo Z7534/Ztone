@@ -26,21 +26,13 @@ public class UntagCommand extends AbstractCommand {
             return true;
         }
         if (args.length < 1) {
-            if (sender instanceof Player player) {
-                plugin.getMessageDispatcher().send(player, "untag_usage");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("untag_usage")));
-            }
+            plugin.getMessageDispatcher().send(sender, "untag_usage");
             return true;
         }
 
         if (args[0].equals("*") || args[0].equalsIgnoreCase("all")) {
             plugin.getCombatManager().untagAll();
-            if (sender instanceof Player player) {
-                plugin.getMessageDispatcher().send(player, "untag_all");
-            } else {
-                sender.sendMessage(ColorUtils.colorize(plugin.getLocaleManager().raw("untag_all")));
-            }
+            plugin.getMessageDispatcher().send(sender, "untag_all");
             return true;
         }
 
@@ -50,14 +42,7 @@ public class UntagCommand extends AbstractCommand {
             return true;
         }
         plugin.getCombatManager().untag(target);
-        if (sender instanceof Player player) {
-            Map<String, String> placeholders = new HashMap<>();
-            placeholders.put("target", target.getName());
-            plugin.getMessageDispatcher().send(player, "untag_one", placeholders);
-        } else {
-            String message = plugin.getLocaleManager().raw("untag_one").replace("{target}", target.getName());
-            sender.sendMessage(ColorUtils.colorize(message));
-        }
+        plugin.getMessageDispatcher().send(sender, "untag_one", Map.of("target", target.getName()));
         return true;
     }
 }

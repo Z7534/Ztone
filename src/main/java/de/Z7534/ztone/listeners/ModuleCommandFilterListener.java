@@ -46,7 +46,7 @@ public class ModuleCommandFilterListener implements Listener {
             registerDisabled(new String[]{
                     "pvpmanager", "pmr", "pvpm", "pm", "pvp", "togglepvp", "pvptoggle", "pvpoverride", "pvpo",
                     "pvpinfo", "pvpstatus", "pvplist", "listpvp", "pvptag", "combattag", "tag", "untag",
-                    "teleportoverride", "testrace", "announce", "soup", "pvpdimensiontoggle"
+                    "teleportoverride", "announce", "pvpdimensiontoggle"
             }, "§cDas PvPManager-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
