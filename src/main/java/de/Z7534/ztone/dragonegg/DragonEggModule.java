@@ -2,10 +2,12 @@ package de.Z7534.ztone.dragonegg;
 
 import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.dragonegg.command.DragonEggCommand;
+import de.Z7534.ztone.dragonegg.command.DragonQuestCommand;
 import de.Z7534.ztone.dragonegg.config.DragonEggConfig;
 import de.Z7534.ztone.dragonegg.listener.DragonEggListener;
 import de.Z7534.ztone.dragonegg.manager.DragonEggBypassManager;
 import de.Z7534.ztone.dragonegg.manager.DragonEggManager;
+import de.Z7534.ztone.dragonegg.manager.DragonEggQuestManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -16,8 +18,10 @@ public class DragonEggModule {
     private DragonEggConfig config;
     private DragonEggBypassManager bypassManager;
     private DragonEggManager manager;
+    private DragonEggQuestManager questManager;
     private DragonEggListener listener;
     private DragonEggCommand command;
+    private DragonQuestCommand questCommand;
 
     public DragonEggModule(Ztone plugin) {
         this.plugin = plugin;
@@ -36,20 +40,33 @@ public class DragonEggModule {
         this.manager.start();
         this.manager.scanAllOnlinePlayers();
 
-        this.listener = new DragonEggListener(plugin, config, manager, bypassManager);
+        this.questManager = new DragonEggQuestManager(plugin, config, manager, bypassManager);
+        this.questManager.start();
+
+        this.listener = new DragonEggListener(plugin, config, manager, bypassManager, questManager);
         Bukkit.getPluginManager().registerEvents(listener, plugin);
 
-        this.command = new DragonEggCommand(plugin, config, manager, bypassManager);
+        this.command = new DragonEggCommand(plugin, config, manager, bypassManager, questManager);
         PluginCommand cmd = plugin.getCommand("dragonegg");
         if (cmd != null) {
             cmd.setExecutor(command);
             cmd.setTabCompleter(command);
         }
 
+        this.questCommand = new DragonQuestCommand(config, manager, questManager);
+        PluginCommand qCmd = plugin.getCommand("dragonquest");
+        if (qCmd != null) {
+            qCmd.setExecutor(questCommand);
+            qCmd.setTabCompleter(questCommand);
+        }
+
         plugin.getLogger().info("DragonEgg-Modul wurde aktiviert.");
     }
 
     public void onDisable() {
+        if (questManager != null) {
+            questManager.stop();
+        }
         if (manager != null) {
             manager.stop();
         }
@@ -78,5 +95,9 @@ public class DragonEggModule {
 
     public DragonEggManager getManager() {
         return manager;
+    }
+
+    public DragonEggQuestManager getQuestManager() {
+        return questManager;
     }
 }

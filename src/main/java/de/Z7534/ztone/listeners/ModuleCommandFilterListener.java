@@ -100,7 +100,7 @@ public class ModuleCommandFilterListener implements Listener {
 
         if (!cfg.isDragoneggEnabled()) {
             registerDisabled(new String[]{
-                    "dragonegg"
+                    "dragonegg", "dragonquest", "dq", "eggquest"
             }, "§cDas DragonEgg-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 

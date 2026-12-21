@@ -2,8 +2,10 @@ package de.Z7534.ztone.dragonegg.listener;
 
 import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.dragonegg.config.DragonEggConfig;
+import de.Z7534.ztone.dragonegg.gui.DragonEggQuestGui;
 import de.Z7534.ztone.dragonegg.manager.DragonEggBypassManager;
 import de.Z7534.ztone.dragonegg.manager.DragonEggManager;
+import de.Z7534.ztone.dragonegg.manager.DragonEggQuestManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -12,6 +14,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.*;
@@ -27,13 +31,15 @@ public class DragonEggListener implements Listener {
     private final DragonEggConfig config;
     private final DragonEggManager manager;
     private final DragonEggBypassManager bypassManager;
+    private final DragonEggQuestManager questManager;
 
     public DragonEggListener(Ztone plugin, DragonEggConfig config, DragonEggManager manager,
-                             DragonEggBypassManager bypassManager) {
+                             DragonEggBypassManager bypassManager, DragonEggQuestManager questManager) {
         this.plugin = plugin;
         this.config = config;
         this.manager = manager;
         this.bypassManager = bypassManager;
+        this.questManager = questManager;
     }
 
     private void scheduleCheck(Player player) {
@@ -227,6 +233,65 @@ public class DragonEggListener implements Listener {
         }
     }
 
+    // ==================== QUEST- & VAULT-GUI ====================
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onQuestOrVaultGuiClick(InventoryClickEvent event) {
+        Inventory top = event.getView().getTopInventory();
+        if (top.getHolder() instanceof DragonEggQuestGui.QuestHolder) {
+            event.setCancelled(true);
+            return;
+        }
+        if (top.getHolder() instanceof DragonEggQuestGui.VaultHolder) {
+            event.setCancelled(true);
+            if (!(event.getWhoClicked() instanceof Player admin) || !questManager.isAdmin(admin)) {
+                return;
+            }
+            int rawSlot = event.getRawSlot();
+            if (rawSlot < 0 || rawSlot >= top.getSize()) {
+                return;
+            }
+            ItemStack clicked = top.getItem(rawSlot);
+            if (clicked == null || clicked.getType().isAir()) {
+                return;
+            }
+            ItemStack taken = questManager.takeFromVault(rawSlot);
+            if (taken != null) {
+                admin.getInventory().addItem(taken).values()
+                        .forEach(rem -> admin.getWorld().dropItemNaturally(admin.getLocation(), rem));
+                admin.sendMessage(config.getMessage("vault-taken"));
+                if (questManager.isVaultEmpty()) {
+                    admin.closeInventory();
+                } else {
+                    DragonEggQuestGui.openVaultGui(admin, questManager);
+                }
+                scheduleCheck(admin);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onQuestOrVaultGuiDrag(InventoryDragEvent event) {
+        Inventory top = event.getView().getTopInventory();
+        if (top.getHolder() instanceof DragonEggQuestGui.QuestHolder
+                || top.getHolder() instanceof DragonEggQuestGui.VaultHolder) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockBreakQuest(BlockBreakEvent event) {
+        questManager.recordBlockBreak(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onEntityDeathQuest(EntityDeathEvent event) {
+        Player killer = event.getEntity().getKiller();
+        if (killer != null) {
+            questManager.recordMobKill(killer);
+        }
+    }
+
     // ==================== GLOW-, PVP- & CLAIM-TRACKING ====================
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -235,12 +300,14 @@ public class DragonEggListener implements Listener {
         if (bypassManager.handleJoin(player)) {
             player.sendMessage(config.getMessage("bypass-auto-join"));
         }
+        questManager.handleJoin(player);
         scheduleCheck(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        questManager.handleQuit(player);
         bypassManager.reset(player.getUniqueId());
         manager.handleQuit(player);
         player.setGlowing(false);

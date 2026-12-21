@@ -118,8 +118,12 @@ commands:
     permission: clearlag.admin
 
   dragonegg:
-    description: Verwaltet das DragonEgg-Modul (Bypass, Give, Reload)
-    usage: /dragonegg <bypass|give|reload> [on|off] [spieler]
+    description: Verwaltet das DragonEgg-Modul (Bypass, Give, Vault, Reload)
+    usage: /dragonegg <bypass|give|vault|reload> [on|off] [spieler]
+  dragonquest:
+    description: Zeigt deine wöchentliche Drachenei-Quest im GUI an
+    usage: /dragonquest
+    aliases: [dq, eggquest]
 
 permissions:
   clansystem.use:

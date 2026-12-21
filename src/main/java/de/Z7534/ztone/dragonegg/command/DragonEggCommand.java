@@ -3,8 +3,10 @@ package de.Z7534.ztone.dragonegg.command;
 import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.util.Text;
 import de.Z7534.ztone.dragonegg.config.DragonEggConfig;
+import de.Z7534.ztone.dragonegg.gui.DragonEggQuestGui;
 import de.Z7534.ztone.dragonegg.manager.DragonEggBypassManager;
 import de.Z7534.ztone.dragonegg.manager.DragonEggManager;
+import de.Z7534.ztone.dragonegg.manager.DragonEggQuestManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -26,13 +28,15 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
     private final DragonEggConfig config;
     private final DragonEggManager manager;
     private final DragonEggBypassManager bypassManager;
+    private final DragonEggQuestManager questManager;
 
     public DragonEggCommand(Ztone plugin, DragonEggConfig config, DragonEggManager manager,
-                            DragonEggBypassManager bypassManager) {
+                            DragonEggBypassManager bypassManager, DragonEggQuestManager questManager) {
         this.plugin = plugin;
         this.config = config;
         this.manager = manager;
         this.bypassManager = bypassManager;
+        this.questManager = questManager;
     }
 
     @Override
@@ -46,6 +50,27 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "bypass" -> {
                 handleBypass(sender, args);
+                return true;
+            }
+            case "vault" -> {
+                if (!(sender instanceof Player admin)) {
+                    sender.sendMessage(Text.line(config.getPrefix() + " <red>Dieser Befehl ist nur für Spieler!</red>"));
+                    return true;
+                }
+                if (!questManager.isAdmin(admin)) {
+                    admin.sendMessage(config.getMessage("no-permission"));
+                    return true;
+                }
+                if (questManager.isVaultEmpty()) {
+                    String holder = questManager.findCurrentHolderName();
+                    if (holder != null) {
+                        admin.sendMessage(config.getMessage("vault-empty-holder", Map.of("player", holder)));
+                    } else {
+                        admin.sendMessage(config.getMessage("vault-empty"));
+                    }
+                    return true;
+                }
+                DragonEggQuestGui.openVaultGui(admin, questManager);
                 return true;
             }
             case "give" -> {
@@ -167,8 +192,8 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendHelp(CommandSender sender) {
-        if (sender.hasPermission("dragonegg.admin")) {
-            sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/dragonegg <bypass|give|reload></yellow></gray>"));
+        if (sender.hasPermission("dragonegg.admin") || sender.isOp() || sender.hasPermission("*")) {
+            sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/dragonegg <bypass|give|vault|reload></yellow></gray>"));
         } else if (sender.hasPermission(DragonEggBypassManager.PERMISSION)) {
             sender.sendMessage(config.getMessage("bypass-usage"));
         } else {
@@ -184,8 +209,9 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission(DragonEggBypassManager.PERMISSION)) {
                 sub.add("bypass");
             }
-            if (sender.hasPermission("dragonegg.admin")) {
+            if (sender.hasPermission("dragonegg.admin") || sender.isOp() || sender.hasPermission("*")) {
                 sub.add("give");
+                sub.add("vault");
                 sub.add("reload");
             }
             for (String s : sub) {

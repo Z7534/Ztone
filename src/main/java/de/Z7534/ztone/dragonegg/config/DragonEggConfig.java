@@ -36,6 +36,12 @@ public class DragonEggConfig {
     private boolean permanentPvp;
     private boolean allowClaimEntry;
     private boolean blockContainers;
+    private boolean questEnabled;
+    private int questCycleDays;
+    private int questOfflineMaxDays;
+    private int questPlaytimeHours;
+    private int questBlocksBroken;
+    private int questMobsKilled;
 
     private String securedName;
     private List<String> securedLore;
@@ -58,6 +64,12 @@ public class DragonEggConfig {
         this.permanentPvp = config.getBoolean("permanent-pvp", true);
         this.allowClaimEntry = config.getBoolean("allow-claim-entry", false);
         this.blockContainers = config.getBoolean("block-containers", true);
+        this.questEnabled = config.getBoolean("quest.enabled", true);
+        this.questCycleDays = Math.max(1, config.getInt("quest.cycle-days", 7));
+        this.questOfflineMaxDays = Math.max(1, config.getInt("quest.offline-max-days", 7));
+        this.questPlaytimeHours = Math.max(1, config.getInt("quest.playtime-hours", 8));
+        this.questBlocksBroken = Math.max(1, config.getInt("quest.blocks-broken", 1500));
+        this.questMobsKilled = Math.max(1, config.getInt("quest.mobs-killed", 150));
 
         this.securedName = config.getString("egg.secured.name", "<light_purple><bold>Drachenei</bold></light_purple>");
         this.securedLore = config.getStringList("egg.secured.lore");
@@ -246,10 +258,20 @@ public class DragonEggConfig {
         return getMessage(key, Map.of());
     }
 
+    public String getRawMessage(String key, String def) {
+        return config.getString("messages." + key, def);
+    }
+
     public boolean isMatchAnyEgg() { return matchAnyEgg; }
     public boolean isPermanentPvp() { return permanentPvp; }
     public boolean isAllowClaimEntry() { return allowClaimEntry; }
     public boolean isBlockContainers() { return blockContainers; }
+    public boolean isQuestEnabled() { return questEnabled; }
+    public int getQuestCycleDays() { return questCycleDays; }
+    public int getQuestOfflineMaxDays() { return questOfflineMaxDays; }
+    public int getQuestPlaytimeHours() { return questPlaytimeHours; }
+    public int getQuestBlocksBroken() { return questBlocksBroken; }
+    public int getQuestMobsKilled() { return questMobsKilled; }
     public String getSecuredName() { return securedName; }
     public List<String> getSecuredLore() { return securedLore; }
     public String getSecuredDateFormat() { return securedDateFormat; }

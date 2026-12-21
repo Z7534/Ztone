@@ -27,6 +27,18 @@ allow-claim-entry: false
 # bleiben normal erlaubt (umgehbar mit /dragonegg bypass).
 block-containers: true
 
+# Wöchentliche DragonEgg-Quest & Offline-Einzug
+# Fortschritt zählt NUR solange das Drachenei im Inventar ist.
+# Bei Ablauf der Wochenfrist (ohne Erfüllung) ODER nach offline-max-days Tagen Offline-Zeit
+# wandert das exakte Original-Drachenei (inkl. Custom-Lore) automatisch in den Admin-Vault (/dragonegg vault).
+quest:
+  enabled: true
+  cycle-days: 7
+  offline-max-days: 7
+  playtime-hours: 8
+  blocks-broken: 1500
+  mobs-killed: 150
+
 # Definition des gesicherten Dracheneis (nur dieses spezifische Item aktiviert das Modul!)
 egg:
   secured:
@@ -53,6 +65,17 @@ messages:
   cannot-enter-claim: "<prefix> <red>Du trägst das Drachenei und darfst keine Claims betreten!</red>"
   claim-evicted: "<prefix> <red>Du trägst das Drachenei und wurdest aus dem Claim teleportiert!</red>"
   cannot-store: "<prefix> <red>Du kannst das Drachenei nicht in einen Container legen!</red>"
+  # Quest- & Vault-Nachrichten
+  quest-no-egg: "<prefix> <red>Du trägst aktuell kein Drachenei im Inventar!</red>"
+  quest-completed: "<prefix> <green>Du hast die wöchentliche Drachenei-Quest erfüllt! Dein Ei ist für diese Woche gesichert.</green>"
+  quest-cycle-reset: "<prefix> <light_purple>Eine neue Drachenei-Quest-Woche hat begonnen! Nutze <yellow>/dragonquest</yellow>.</light_purple>"
+  egg-confiscated-online: "<prefix> <red>Du hast die wöchentliche Drachenei-Quest nicht rechtzeitig erfüllt. Dein Drachenei wurde eingezogen!</red>"
+  egg-confiscated-offline: "<prefix> <red>Dein Drachenei wurde wegen Inaktivität oder abgelaufener Quest eingezogen!</red>"
+  vault-empty: "<prefix> <gray>Im DragonEgg-Vault liegt aktuell kein Drachenei.</gray>"
+  vault-empty-holder: "<prefix> <gray>Im DragonEgg-Vault liegt aktuell kein Drachenei. Aktueller Träger: <yellow>{player}</yellow>.</gray>"
+  vault-taken: "<prefix> <green>Du hast das Drachenei aus dem Admin-Vault entnommen.</green>"
+  vault-admin-notify: "<prefix> <yellow>Ein Drachenei wurde eingezogen ({reason}) und liegt im Admin-Vault!</yellow> <green><bold>[Vault öffnen]</bold></green>"
+  vault-admin-join: "<prefix> <yellow>Es liegt noch <white>{count}</white> eingezogenes Drachenei im Admin-Vault!</yellow> <green><bold>[Vault öffnen]</bold></green>"
   # Bypass-Nachrichten (/dragonegg bypass [on|off] [spieler])
   bypass-usage: "<prefix> <gray>Verwendung: <yellow>/dragonegg bypass [on|off] [spieler]</yellow></gray>"
   bypass-enabled: "<prefix> <green>DragonEgg-Bypass aktiviert (kein Glowing, normales PvP, freier Claim-Zutritt).</green>"

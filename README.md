@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.4.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.5.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -61,7 +61,7 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 * **MapControl:** Erzwingen von Fairplay-Regeln für Client-Minimaps (Xaero, JourneyMap, VoxelMap).
 * **Stonelog:** Hochperformantes Discord-Audit-Logging mit automatischem Multi-Embed-Batching (bis zu 10 Embeds/Request), parallelen URL-Queues und Exempt-Berechtigung.
 * **StoneSit:** *Wurde ab Version 1.2.0 als eigenständiges Plugin (`Stonesit`) ausgelagert (volle Claims- & PvP-Integration bleibt über optionale Hooks erhalten).*
-* **DragonEgg:** Schutz- und PvP-System für das gesicherte Drachenei (permanentes Leuchten des Trägers, erzwungenes PvP, Claim-Betretungsverbot sowie Admin-Befehl /dragonegg <bypass|give|reload>).
+* **DragonEgg:** Schutz-, Quest- und PvP-System für das gesicherte Drachenei (permanentes Leuchten des Trägers, erzwungenes PvP, Claim-Betretungsverbot, volle Container-Sperre, wöchentliche `/dragonquest`-Quest inkl. 7-Tage-Offline-/Ablauf-Einzug in den Admin-Vault `/dragonegg vault` mit Original-ItemStack).
 * **Auto-Config-Sync:** Automatisches Ergänzen neuer Funktionen und Konfigurationsoptionen bei Versionsupdates direkt in bestehende `.yml`-Dateien.
 
 ---
@@ -1037,3 +1037,19 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 - Neue konfigurierbare Option lock-containers: true in dragonegg/config.yml (wird per Config-Auto-Sync automatisch ergänzt).
 - Blockiert das Ablegen des Dracheneis in **allen** externen Containern (Kisten, Enderchest, Werkbank inkl. 2x2-Grid, Shulkerboxen, Bundles, Backpacks/externe Plugin-GUIs, Hopper, ItemFrames, ArmorStands usw. – umgehbar mit /dragonegg bypass).
 - Eigenes Inventar, Platzieren, Droppen, Einsammeln und Deathchest bleiben normal erlaubt.
+
+---
+
+## Changelog v1.5.0
+
+### 🥚 DragonEgg Wöchentliche Quest & Admin-Vault
+* **Versionierung:** Plugin auf Version `1.5.0` (`+0.1.0` Minor) angehoben.
+* **Wöchentliche Quest (`/dragonquest`, Aliase: `/dq`, `/eggquest`):**
+  * Zählt nur solange das Drachenei im eigenen Inventar liegt (Standard: 8h Spielzeit, 1.500 Blöcke abbauen, 150 Mobs besiegen innerhalb von 7 Tagen; konfigurierbar in `dragonegg/config.yml`).
+  * Anti-Exploit-Temp-Save pro Spieler in `dragonegg/quest-data.yml`: Droppen/Platzieren und Wiederaufheben setzt Zyklus und Fortschritt nicht zurück.
+  * Aufgeräumtes 3×9-Quest-GUI ohne unnötige Lore; Fallback-Nachricht, falls der Spieler kein Drachenei im Inventar hat.
+  * `/dragonegg bypass` pausiert Quest- und Offline-Timer; beim Tod landet das Ei weiterhin normal in der Deathchest.
+* **7-Tage-Offline-/Ablauf-Einzug & Admin-Vault (`/dragonegg vault`):**
+  * Ist der Träger 7 Tage offline oder erfüllt die Wochen-Quest nicht rechtzeitig, wird der **exakte Original-ItemStack** (inkl. Custom-Lore/Name/PDC) in den Admin-Vault verschoben und bei Offline-Spielern beim nächsten Join sofort aus dem Inventar entfernt.
+  * Admins (OP / `*` / `dragonegg.admin`) erhalten sofort und bei jedem Join eine klickbare SmallCaps-Benachrichtigung, die direkt `/dragonegg vault` öffnet.
+  * Ist der Vault leer, zeigt `/dragonegg vault` eine Fallback-Nachricht (inkl. aktuellem Träger, falls jemand das Ei im Inventar hat).
