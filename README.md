@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.2).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.3).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -51,6 +51,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 43. [Changelog v1.6.0](#changelog-v160)
 44. [Changelog v1.6.1](#changelog-v161)
 45. [Changelog v1.6.2](#changelog-v162)
+46. [Changelog v1.6.3](#changelog-v163)
 
 ---
 
@@ -1127,3 +1128,14 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * `shallowClone()` vor Paket-Änderungen verhindert Cross-Viewer-Glow-Leaks.
   * `PvpGlowPacketHook.unregister()` entfernt nur noch seinen eigenen Listener statt alle Ztone-Listener (inkl. Clan-Glow).
   * Metadata-Refresh (`setGlowing(false)` → `setGlowing(true)`) beim Ende von Combat- oder DragonEgg-Glow bei aktivem Clan-Glow, sodass Außenstehende den Spieler sofort nicht mehr glowen sehen.
+
+---
+
+## Changelog v1.6.3
+
+### ⌨️ Vollständige `/clan` Tab-Completion
+* **Versionierung:** Plugin auf Version `1.6.3` (`+0.0.1` Patch) angehoben.
+* **Tab-Completion vervollständigt (`ClanCommand.java`):**
+  * `/clan war <declare|surrender|invite|accept|deny>` inkl. kontextbezogener Clan-Vorschläge (`invite` zeigt nur einladbare Allianzen, `accept`/`deny` nur offene Kriegs-Einladungen, `surrender` nur aktive Kriegsgegner).
+  * `/clan ally <invite|accept|deny|remove>` inkl. kontextbezogener Vorschläge.
+  * `/clan accept` / `/clan deny`, `/clan applyaccept` / `/clan applydeny`, `/clan home` / `/clan delhome` und `/clan rank delete|rename` komplett mit Tab-Completion ausgestattet.

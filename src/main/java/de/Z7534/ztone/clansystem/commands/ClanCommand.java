@@ -1695,7 +1695,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
 
-                    MessageManager.of("usage", "/clan ally <invite|accept|remove> <clanname>"));
+                    MessageManager.of("usage", "/clan ally <invite|accept|deny|remove> <clanname>"));
 
             return;
 
@@ -1920,7 +1920,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             default -> plugin.getMessageManager().send(player, "general.invalid-usage",
 
-                    MessageManager.of("usage", "/clan ally <invite|accept|remove> <clanname>"));
+                    MessageManager.of("usage", "/clan ally <invite|accept|deny|remove> <clanname>"));
 
         }
 
@@ -1940,7 +1940,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             plugin.getMessageManager().send(player, "general.invalid-usage",
 
-                    MessageManager.of("usage", "/clan war <declare|surrender> <clanname>"));
+                    MessageManager.of("usage", "/clan war <declare|surrender|invite|accept|deny> <clanname>"));
 
             return;
 
@@ -3592,7 +3592,8 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             List<String> subCommands = new ArrayList<>(Arrays.asList(
 
-                    "create", "rename", "disband", "leave", "kick", "invite", "accept", "apply", "join",
+                    "create", "rename", "disband", "leave", "kick", "invite", "accept", "deny",
+                    "apply", "applyaccept", "applydeny", "join",
 
                     "sethome", "home", "delhome", "homes", "setwarp", "warp", "delwarp", "warps",
 
@@ -3654,6 +3655,43 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
+                case "accept", "deny" -> {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .filter(c -> c.hasInvite(player.getUniqueId()))
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                }
+
+                case "applyaccept", "applydeny" -> {
+
+                    Clan clan = plugin.getClanManager().getClanByPlayer(player);
+
+                    if (clan != null) {
+
+                        completions = clan.getPendingApplications().keySet().stream()
+
+                                .map(uuid -> {
+                                    org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
+                                    return op.getName();
+                                })
+
+                                .filter(Objects::nonNull)
+
+                                .filter(n -> n.toLowerCase().startsWith(input))
+
+                                .collect(Collectors.toList());
+
+                    }
+
+                }
+
                 case "apply", "join", "info" -> {
 
                     completions = plugin.getClanManager().getAllClans().stream()
@@ -3666,6 +3704,22 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 }
 
+                case "home", "delhome" -> {
+
+                    Clan clan = plugin.getClanManager().getClanByPlayer(player);
+
+                    if (clan != null) {
+
+                        completions = clan.getHomes().keySet().stream()
+
+                                .filter(n -> n.toLowerCase().startsWith(input))
+
+                                .collect(Collectors.toList());
+
+                    }
+
+                }
+
                 case "warp", "delwarp" -> {
 
                     Clan clan = plugin.getClanManager().getClanByPlayer(player);
@@ -3674,7 +3728,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                         completions = clan.getWarps().keySet().stream()
 
-                                .filter(n -> n.startsWith(input))
+                                .filter(n -> n.toLowerCase().startsWith(input))
 
                                 .collect(Collectors.toList());
 
@@ -3684,7 +3738,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 case "ally" -> {
 
-                    completions = Arrays.asList("invite", "accept", "remove").stream()
+                    completions = Arrays.asList("invite", "accept", "deny", "remove").stream()
 
                             .filter(s -> s.startsWith(input))
 
@@ -3694,7 +3748,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 case "war" -> {
 
-                    completions = Arrays.asList("declare", "surrender").stream()
+                    completions = Arrays.asList("declare", "surrender", "invite", "accept", "deny").stream()
 
                             .filter(s -> s.startsWith(input))
 
@@ -3750,27 +3804,147 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
             String subCommand = args[0].toLowerCase();
 
+            String subArg = args[1].toLowerCase();
+
             String input = args[2].toLowerCase();
 
-            if (subCommand.equals("ally") || subCommand.equals("war")) {
+            Clan clan = plugin.getClanManager().getClanByPlayer(player);
 
-                completions = plugin.getClanManager().getAllClans().stream()
+            if (subCommand.equals("war")) {
 
-                        .map(Clan::getName)
+                if (clan != null && subArg.equals("invite")) {
 
-                        .filter(n -> n.toLowerCase().startsWith(input))
+                    completions = plugin.getWarManager().getInvitableAllies(clan).stream()
 
-                        .collect(Collectors.toList());
+                            .map(Clan::getName)
 
-            } else if (subCommand.equals("rank") && args[1].equalsIgnoreCase("set")) {
+                            .filter(n -> n.toLowerCase().startsWith(input))
 
-                Clan clan = plugin.getClanManager().getClanByPlayer(player);
+                            .collect(Collectors.toList());
+
+                } else if (clan != null && (subArg.equals("accept") || subArg.equals("deny"))) {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .filter(c -> plugin.getWarManager().getPendingAllyInvite(c.getId(), clan.getId()) != null)
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                } else if (clan != null && subArg.equals("surrender")) {
+
+                    completions = clan.getActiveWars().stream()
+
+                            .map(id -> plugin.getClanManager().getClan(id))
+
+                            .filter(Objects::nonNull)
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                } else if (clan != null && subArg.equals("declare")) {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .filter(c -> c.getId() != clan.getId() && !clan.isAlliedWith(c.getId()))
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                } else {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                }
+
+            } else if (subCommand.equals("ally")) {
+
+                if (clan != null && subArg.equals("remove")) {
+
+                    completions = clan.getAllies().stream()
+
+                            .map(id -> plugin.getClanManager().getClan(id))
+
+                            .filter(Objects::nonNull)
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                } else if (clan != null && (subArg.equals("accept") || subArg.equals("deny"))) {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .filter(c -> plugin.getAllianceManager().hasPendingRequest(c, clan))
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                } else if (clan != null && subArg.equals("invite")) {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .filter(c -> c.getId() != clan.getId() && !clan.isAlliedWith(c.getId()))
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                } else {
+
+                    completions = plugin.getClanManager().getAllClans().stream()
+
+                            .map(Clan::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                }
+
+            } else if (subCommand.equals("rank") && subArg.equals("set")) {
 
                 if (clan != null) {
 
                     completions = clan.getMembers().values().stream()
 
                             .map(ClanMember::getName)
+
+                            .filter(n -> n.toLowerCase().startsWith(input))
+
+                            .collect(Collectors.toList());
+
+                }
+
+            } else if (subCommand.equals("rank") && (subArg.equals("delete") || subArg.equals("rename"))) {
+
+                if (clan != null) {
+
+                    completions = clan.getRanks().values().stream()
+
+                            .map(ClanRank::getName)
 
                             .filter(n -> n.toLowerCase().startsWith(input))
 
