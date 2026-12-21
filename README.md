@@ -44,6 +44,10 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 36. [Changelog v1.2.0](#35-changelog-v120)
 37. [Changelog v1.3.0](#36-changelog-v130)
 38. [Changelog v1.3.1](#37-changelog-v131)
+39. [Changelog v1.3.2](#changelog-v132)
+40. [Changelog v1.4.0](#changelog-v140)
+41. [Changelog v1.5.0](#changelog-v150)
+42. [Changelog v1.5.1](#changelog-v151)
 
 ---
 
@@ -1026,8 +1030,8 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 
 ## Changelog v1.3.2
 
-* **Versionierung:** Patch-Update auf $(System.Collections.Hashtable.T).
-* **Build-Fix: Die Version in der plugin.yml wurde nicht neu erzeugt, daher zeigte /pl eine alte Version. processResources registriert Version und Beschreibung nun als Task-Inputs.**
+* **Versionierung:** Patch-Update auf `1.3.2`.
+* **Build-Fix:** Die Version in der `plugin.yml` wurde nicht neu erzeugt, daher zeigte `/pl` eine alte Version. `processResources` registriert Version und Beschreibung nun als Task-Inputs.
 
 ---
 
