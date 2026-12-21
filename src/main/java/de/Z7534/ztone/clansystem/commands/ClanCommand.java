@@ -3175,7 +3175,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
     private void handleClanTaxesInfo(Player player, Clan clan) {
         if (!plugin.getConfigManager().isTaxesEnabled()) {
-            player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&cDas Steuersystem ist aktuell deaktiviert!"));
+            plugin.getMessageManager().send(player, "admin.taxes-disabled");
             return;
         }
 
@@ -3493,7 +3493,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         if (suffix.contains("&") || suffix.contains("§") || suffix.matches(".*<[^>]+>.*")
                 || !de.Z7534.ztone.clansystem.utils.ColorUtils.stripColors(suffix).equals(suffix)) {
             player.sendMessage(de.Z7534.ztone.util.Text.line(
-                    plugin.getMessageManager().getPrefix() + " <red>Farb- oder Formatierungscodes (&, §, <...>) sind im Suffix nicht erlaubt!</red>"));
+                    plugin.getMessageManager().getPrefix() + "<red>Farb- oder Formatierungscodes (&, §, <...>) sind im Suffix nicht erlaubt!</red>"));
             return;
         }
 
@@ -3532,48 +3532,29 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendHelp(Player player) {
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m----------&8[ &6Clan-Hilfe &8]&m----------"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan create <name> &8- &7Clan erstellen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan join <name> &8- &7Clan beitreten"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan leave &8- &7Clan verlassen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan invite <spieler> &8- &7Spieler einladen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan kick <spieler> &8- &7Spieler kicken"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan home &8- &7Zum Home teleportieren"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan warp <name> &8- &7Zum Warp teleportieren"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan chest &8- &7Clan-Truhe öffnen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan chat [nachricht] &8- &7Clan-Chat (ohne Text: Umschalten)"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan ac [nachricht] &8- &7Allianz-Chat (ohne Text: Umschalten)"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan list &8- &7Clan-Liste anzeigen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan top [points|balance] &8- &7Top 10 Clans (Punkte oder Clankasse)"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan deposit <betrag> &8- &7Geld in Clankasse einzahlen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan withdraw <betrag> &8- &7Geld aus Clankasse abheben"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan bank &8- &7Clankasse öffnen"));
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan taxes &8- &7Steuerinfo anzeigen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan info [clan] &8- &7Clan-Info anzeigen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan settings &8- &7Einstellungen öffnen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clan transfer <spieler> &8- &7Eigentümerschaft übertragen"));
-
-        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m---------------------------------"));
-
+        java.util.function.Consumer<String> send = s -> player.sendMessage(
+                de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(s)));
+        send.accept("&8&m----------&r &6&lClan-Hilfe &8&m----------");
+        send.accept("&e/clan create <name> &8- &7Clan erstellen");
+        send.accept("&e/clan join <name> &8- &7Clan beitreten");
+        send.accept("&e/clan leave &8- &7Clan verlassen");
+        send.accept("&e/clan invite <spieler> &8- &7Spieler einladen");
+        send.accept("&e/clan kick <spieler> &8- &7Spieler kicken");
+        send.accept("&e/clan home &8- &7Zum Home teleportieren");
+        send.accept("&e/clan warp <name> &8- &7Zum Warp teleportieren");
+        send.accept("&e/clan chest &8- &7Clan-Truhe öffnen");
+        send.accept("&e/clan chat [nachricht] &8- &7Clan-Chat (ohne Text: Umschalten)");
+        send.accept("&e/clan ac [nachricht] &8- &7Allianz-Chat (ohne Text: Umschalten)");
+        send.accept("&e/clan list &8- &7Clan-Liste anzeigen");
+        send.accept("&e/clan top [points|balance] &8- &7Top 10 Clans (Punkte oder Clankasse)");
+        send.accept("&e/clan deposit <betrag> &8- &7Geld in Clankasse einzahlen");
+        send.accept("&e/clan withdraw <betrag> &8- &7Geld aus Clankasse abheben");
+        send.accept("&e/clan bank &8- &7Clankasse öffnen");
+        send.accept("&e/clan taxes &8- &7Steuerinfo anzeigen");
+        send.accept("&e/clan info [clan] &8- &7Clan-Info anzeigen");
+        send.accept("&e/clan settings &8- &7Einstellungen öffnen");
+        send.accept("&e/clan transfer <spieler> &8- &7Eigentümerschaft übertragen");
+        send.accept("&8&m---------------------------------");
     }
 
     @Override

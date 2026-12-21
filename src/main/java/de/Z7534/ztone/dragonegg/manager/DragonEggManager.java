@@ -44,8 +44,11 @@ public class DragonEggManager {
         }
         for (UUID uuid : eggHolders) {
             Player p = Bukkit.getPlayer(uuid);
-            if (p != null) {
-                p.setGlowing(false);
+            if (p != null && p.isOnline()) {
+                boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(p);
+                if (!clanGlow && !isOtherExternalGlowActive(p)) {
+                    p.setGlowing(false);
+                }
             }
         }
         eggHolders.clear();
@@ -57,6 +60,10 @@ public class DragonEggManager {
         UUID uuid = player.getUniqueId();
         eggHolders.remove(uuid);
         lastClaimWarning.remove(uuid);
+        boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(player);
+        if (!clanGlow && !isOtherExternalGlowActive(player)) {
+            player.setGlowing(false);
+        }
     }
 
     public void scanAllOnlinePlayers() {
@@ -127,18 +134,20 @@ public class DragonEggManager {
             return true;
         }
 
-        if (item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox box) {
-            for (ItemStack content : box.getInventory().getContents()) {
-                if (config.isSecuredEgg(content)) {
-                    return true;
+        if (item.hasItemMeta()) {
+            if (item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox box) {
+                for (ItemStack content : box.getInventory().getContents()) {
+                    if (isOrContainsEgg(content)) {
+                        return true;
+                    }
                 }
             }
-        }
 
-        if (item.getItemMeta() instanceof BundleMeta bundleMeta) {
-            for (ItemStack content : bundleMeta.getItems()) {
-                if (config.isSecuredEgg(content)) {
-                    return true;
+            if (item.getItemMeta() instanceof BundleMeta bundleMeta) {
+                for (ItemStack content : bundleMeta.getItems()) {
+                    if (isOrContainsEgg(content)) {
+                        return true;
+                    }
                 }
             }
         }
@@ -146,12 +155,15 @@ public class DragonEggManager {
         return false;
     }
 
+    private final Set<UUID> activeGlowingHolders = ConcurrentHashMap.newKeySet();
+
     public void updatePlayer(Player player) {
         if (player == null || !player.isOnline()) return;
 
         boolean holdsEgg = checkHoldsEgg(player);
         UUID uuid = player.getUniqueId();
         boolean wasHolder = eggHolders.contains(uuid);
+        boolean wasEggGlowing = activeGlowingHolders.contains(uuid);
 
         if (holdsEgg) {
             if (!wasHolder) {
@@ -162,12 +174,25 @@ public class DragonEggManager {
             boolean bypassed = bypassManager.isActive(player);
 
             if (!bypassed) {
+                activeGlowingHolders.add(uuid);
                 if (!player.isGlowing()) {
+                    player.setGlowing(true);
+                } else if (!wasEggGlowing) {
+                    // War bereits wegen Clan-Glow am Leuchten -> Metadata-Refresh, damit alle Spieler den DragonEgg-Glow sehen
+                    player.setGlowing(false);
                     player.setGlowing(true);
                 }
             } else {
-                if (!isOtherGlowActive(player) && player.isGlowing()) {
+                activeGlowingHolders.remove(uuid);
+                boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(player);
+                boolean otherExternal = isOtherExternalGlowActive(player);
+                if (!clanGlow && !otherExternal) {
+                    if (player.isGlowing()) {
+                        player.setGlowing(false);
+                    }
+                } else if (wasEggGlowing && clanGlow && !otherExternal) {
                     player.setGlowing(false);
+                    player.setGlowing(true);
                 }
             }
 
@@ -178,13 +203,14 @@ public class DragonEggManager {
                 }
             }
         } else {
+            activeGlowingHolders.remove(uuid);
             if (wasHolder) {
                 eggHolders.remove(uuid);
                 lastClaimWarning.remove(uuid);
                 player.sendMessage(config.getMessage("egg-lost"));
 
                 boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(player);
-                boolean otherExternal = isOtherGlowActive(player);
+                boolean otherExternal = isOtherExternalGlowActive(player);
                 if (!clanGlow && !otherExternal) {
                     player.setGlowing(false);
                 } else if (clanGlow && !otherExternal) {
@@ -204,14 +230,20 @@ public class DragonEggManager {
         player.sendMessage(config.getMessage("cannot-enter-claim"));
     }
 
-    private boolean isOtherGlowActive(Player player) {
-        if (plugin.getGlowManager() != null && plugin.getGlowManager().isExternalGlowActive(player)) {
+    private boolean isOtherExternalGlowActive(Player player) {
+        if (player.hasPotionEffect(org.bukkit.potion.PotionEffectType.GLOWING)) {
             return true;
         }
-        if (plugin.getPvpManager() != null && plugin.getPvpManager().getCombatManager() != null
-                && plugin.getPvpManager().getCombatManager().isTagged(player.getUniqueId())) {
-            return true;
-        }
+        try {
+            if (plugin.getPvpManager() != null && plugin.getPvpManager().getGlowManager() != null
+                    && plugin.getPvpManager().getGlowManager().isGlowing(player.getUniqueId())) {
+                return true;
+            }
+            if (plugin.getPvpManager() != null && plugin.getPvpManager().getCombatManager() != null
+                    && plugin.getPvpManager().getCombatManager().isTagged(player.getUniqueId())) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
         return false;
     }
 

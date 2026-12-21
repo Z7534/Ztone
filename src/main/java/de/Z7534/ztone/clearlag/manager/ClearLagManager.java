@@ -22,12 +22,12 @@ public class ClearLagManager {
     public ClearLagManager(Ztone plugin, ClearLagConfig config) {
         this.plugin = plugin;
         this.config = config;
-        this.remainingSeconds = config.getIntervalSeconds();
+        this.remainingSeconds = Math.max(1, config.getIntervalSeconds());
     }
 
     public void start() {
         stop();
-        this.remainingSeconds = config.getIntervalSeconds();
+        this.remainingSeconds = Math.max(1, config.getIntervalSeconds());
         this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
     }
 
@@ -48,7 +48,7 @@ public class ClearLagManager {
         } else if (remainingSeconds <= 0) {
             int cleared = clearGroundItems();
             Bukkit.broadcast(config.getMessage("cleared", Map.of("count", String.valueOf(cleared))));
-            remainingSeconds = config.getIntervalSeconds();
+            remainingSeconds = Math.max(1, config.getIntervalSeconds());
         }
     }
 
@@ -71,7 +71,14 @@ public class ClearLagManager {
     }
 
     public void resetTimer() {
-        this.remainingSeconds = config.getIntervalSeconds();
+        this.remainingSeconds = Math.max(1, config.getIntervalSeconds());
+    }
+
+    public void syncWithConfig() {
+        int interval = Math.max(1, config.getIntervalSeconds());
+        if (this.remainingSeconds > interval || this.remainingSeconds <= 0) {
+            this.remainingSeconds = interval;
+        }
     }
 
     public int getRemainingSeconds() {

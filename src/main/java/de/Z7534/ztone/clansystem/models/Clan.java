@@ -260,7 +260,7 @@ public class Clan {
     }
 
     public boolean isLeader(UUID uuid) {
-        return leaderUuid.equals(uuid);
+        return leaderUuid != null && leaderUuid.equals(uuid);
     }
 
     public int getMemberCount() {

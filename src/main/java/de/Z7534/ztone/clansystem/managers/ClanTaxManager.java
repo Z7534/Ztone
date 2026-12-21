@@ -50,7 +50,7 @@ public class ClanTaxManager {
             return;
         }
 
-        this.task = Bukkit.getScheduler().runTaskTimer(plugin, this::checkTaxes, 1200L, 1200L);
+        this.task = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::checkTaxes, 1200L, 1200L);
     }
 
     public void stop() {
@@ -60,7 +60,7 @@ public class ClanTaxManager {
         }
     }
 
-    public void checkTaxes() {
+    public synchronized void checkTaxes() {
         if (!plugin.getConfigManager().isClansystemEnabled() || !plugin.getConfigManager().isTaxesEnabled()) {
             return;
         }
@@ -79,7 +79,7 @@ public class ClanTaxManager {
         }
     }
 
-    public TaxResult collectTaxes(CommandSender initiator) {
+    public synchronized TaxResult collectTaxes(CommandSender initiator) {
         if (!plugin.getConfigManager().isTaxesEnabled()) {
             if (initiator != null) {
                 plugin.getMessageManager().send(initiator, "admin.taxes-disabled");
@@ -111,7 +111,9 @@ public class ClanTaxManager {
             taxed++;
             totalCollected += taxAmount;
 
-            clan.setBalance(clan.getBalance() - taxAmount);
+            synchronized (clan) {
+                clan.setBalance(clan.getBalance() - taxAmount);
+            }
             plugin.getDatabaseManager().updateClan(clan);
 
             ClanBankTransaction tx = new ClanBankTransaction(
@@ -131,7 +133,7 @@ public class ClanTaxManager {
                     MessageManager.of("amount", formattedTax, "balance", formattedBalance)));
 
             if (clan.isInDebt()) {
-                String formattedDebt = eco != null ? eco.format(clan.getDebt()) : (clan.getDebt() + " $");
+                String formattedDebt = String.format(java.util.Locale.GERMANY, "%,.2f", clan.getDebt());
                 clan.broadcastMessage(plugin.getMessageManager().get("bank.taxes-debt-warning",
                         MessageManager.of("debt", formattedDebt)));
             }

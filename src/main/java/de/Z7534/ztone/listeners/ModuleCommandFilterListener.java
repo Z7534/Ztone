@@ -39,7 +39,7 @@ public class ModuleCommandFilterListener implements Listener {
         if (!cfg.isClansystemEnabled()) {
             registerDisabled(new String[]{
                     "clan", "clanadmin"
-            }, de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&b&lᴄʟᴀɴꜱʏꜱᴛᴇᴍ &8>> &cDas Clan-System ist auf diesem Server deaktiviert."), pluginPrefix);
+            }, de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§b§lᴄʟᴀɴꜱʏꜱᴛᴇᴍ §8>> §cDas Clan-System ist auf diesem Server deaktiviert."), pluginPrefix);
         }
 
         if (!cfg.isPvpmanagerEnabled()) {
@@ -52,7 +52,8 @@ public class ModuleCommandFilterListener implements Listener {
 
         if (!cfg.isClaimsEnabled()) {
             registerDisabled(new String[]{
-                    "claim", "staffclaim"
+                    "claim", "staffclaim", "claimspvpoverride", "pvpclaimbypass",
+                    "claimnametags", "claimnametag", "claimsnametags", "claimsnametag"
             }, "§cDas Claims-Modul ist auf diesem Server deaktiviert.", pluginPrefix);
         }
 
@@ -124,17 +125,10 @@ public class ModuleCommandFilterListener implements Listener {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void unregisterFromCommandMap() {
         try {
-            Field commandMapField = Bukkit.getServer().getClass().getDeclaredField("commandMap");
-            commandMapField.setAccessible(true);
-            CommandMap commandMap = (CommandMap) commandMapField.get(Bukkit.getServer());
-
-            Field knownCommandsField = SimpleCommandMap.class.getDeclaredField("knownCommands");
-            knownCommandsField.setAccessible(true);
-            Map<String, Command> knownCommands = (Map<String, Command>) knownCommandsField.get(commandMap);
-
+            CommandMap commandMap = Bukkit.getCommandMap();
+            Map<String, Command> knownCommands = commandMap.getKnownCommands();
             for (String disabled : disabledCommands) {
                 Command cmd = knownCommands.remove(disabled);
                 if (cmd != null) {

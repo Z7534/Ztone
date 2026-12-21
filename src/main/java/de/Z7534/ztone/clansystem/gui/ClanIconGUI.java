@@ -33,10 +33,10 @@ public class ClanIconGUI extends AbstractGUI {
             while (slot % 9 == 0 || slot % 9 == 8) {
                 slot++;
             }
-            if (slot >= 44) break;
+            if (slot >= 35) break;
 
             int requiredLevel = plugin.getLevelManager().getRequiredLevelForIcon(iconName);
-            boolean unlocked = clan.getLevel() >= requiredLevel;
+            boolean unlocked = adminView || clan.getLevel() >= requiredLevel;
             boolean selected = material.name().equalsIgnoreCase(clan.getIcon());
 
             if (!unlocked) {

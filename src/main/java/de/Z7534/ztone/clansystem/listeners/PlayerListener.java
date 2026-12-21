@@ -126,11 +126,11 @@ public class PlayerListener implements Listener {
                 player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m--------------------------------------------------"));
 
                 Title title = Title.title(
-                        Component.text(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§c§lClankrieg aktiv!")),
-                        Component.text(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
-                                (isFighter && !eliminated) ? "§eDu bist als §cKämpfer §eim Krieg!"
-                                        : eliminated ? "§7Du bist bereits ausgeschieden."
-                                        : "§7Dein Clan ist im Krieg!")),
+                        de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&c&lClankrieg aktiv!")),
+                        de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                                (isFighter && !eliminated) ? "&eDu bist als &cKämpfer &eim Krieg!"
+                                        : eliminated ? "&7Du bist bereits ausgeschieden."
+                                        : "&7Dein Clan ist im Krieg!")),
                         Title.Times.times(Duration.ofMillis(500), Duration.ofMillis(3500), Duration.ofMillis(1000))
                 );
                 player.showTitle(title);

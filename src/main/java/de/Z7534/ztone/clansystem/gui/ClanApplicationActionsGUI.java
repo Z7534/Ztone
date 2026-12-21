@@ -76,7 +76,6 @@ public class ClanApplicationActionsGUI extends AbstractGUI {
 
     private void accept() {
         Player applicantPlayer = Bukkit.getPlayer(applicantUuid);
-        clan.removeApplication(applicantUuid);
 
         if (applicantPlayer == null) {
             plugin.getMessageManager().send(player, "general.player-not-found",
@@ -84,6 +83,23 @@ public class ClanApplicationActionsGUI extends AbstractGUI {
             new ClanApplicationsGUI(plugin, player, clan, adminView).open();
             return;
         }
+
+        if (plugin.getClanManager().isInClan(applicantPlayer)) {
+            clan.removeApplication(applicantUuid);
+            plugin.getMessageManager().send(player, "clan.target-already-in-clan");
+            new ClanApplicationsGUI(plugin, player, clan, adminView).open();
+            return;
+        }
+
+        int maxMembers = plugin.getLevelManager().getMaxMembers(clan.getLevel());
+        if (clan.getMemberCount() >= maxMembers) {
+            plugin.getMessageManager().send(player, "clan.clan-full",
+                    MessageManager.of("count", String.valueOf(clan.getMemberCount()), "max", String.valueOf(maxMembers)));
+            new ClanApplicationsGUI(plugin, player, clan, adminView).open();
+            return;
+        }
+
+        clan.removeApplication(applicantUuid);
 
         ClanRank lowestRank = clan.getLowestRank();
         plugin.getClanManager().addMember(clan, applicantPlayer, lowestRank);

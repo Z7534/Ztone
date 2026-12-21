@@ -32,11 +32,13 @@ public class GUIListener implements Listener {
             return;
         }
 
-        ClanChestGUI chestGui = ClanChestGUI.getOpenChest(player);
-        if (chestGui != null) {
-            chestGui.handleClick(event);
-        } else if (holder instanceof ClanChestGUI holderChest) {
-            holderChest.handleClick(event);
+        if (holder instanceof ClanChestGUI holderChest) {
+            ClanChestGUI chestGui = ClanChestGUI.getOpenChest(player);
+            if (chestGui != null) {
+                chestGui.handleClick(event);
+            } else {
+                holderChest.handleClick(event);
+            }
         }
     }
 
@@ -53,11 +55,13 @@ public class GUIListener implements Listener {
             return;
         }
 
-        ClanChestGUI chestGui = ClanChestGUI.getOpenChest(player);
-        if (chestGui != null) {
-            chestGui.handleDrag(event);
-        } else if (holder instanceof ClanChestGUI holderChest) {
-            holderChest.handleDrag(event);
+        if (holder instanceof ClanChestGUI holderChest) {
+            ClanChestGUI chestGui = ClanChestGUI.getOpenChest(player);
+            if (chestGui != null) {
+                chestGui.handleDrag(event);
+            } else {
+                holderChest.handleDrag(event);
+            }
         }
     }
 
@@ -74,11 +78,13 @@ public class GUIListener implements Listener {
             return;
         }
 
-        ClanChestGUI chestGui = ClanChestGUI.getOpenChest(player);
-        if (chestGui != null) {
-            chestGui.handleClose(event);
-        } else if (holder instanceof ClanChestGUI holderChest) {
-            holderChest.handleClose(event);
+        if (holder instanceof ClanChestGUI holderChest) {
+            ClanChestGUI chestGui = ClanChestGUI.getOpenChest(player);
+            if (chestGui != null) {
+                chestGui.handleClose(event);
+            } else {
+                holderChest.handleClose(event);
+            }
         }
     }
 }

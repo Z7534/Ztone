@@ -54,7 +54,25 @@ public class ClanChestGUI implements InventoryHolder {
     public void open() {
         int expectedSize = clan.getChestSize();
         Inventory shared = activeClanInventories.get(clan.getId());
-        if (shared == null || shared.getSize() != expectedSize) {
+        if (shared != null && shared.getSize() != expectedSize) {
+            for (HumanEntity viewer : new ArrayList<>(shared.getViewers())) {
+                ItemStack cursor = viewer.getItemOnCursor();
+                if (cursor != null && !cursor.getType().isAir()) {
+                    viewer.setItemOnCursor(null);
+                    if (viewer instanceof Player p) {
+                        Map<Integer, ItemStack> leftover = p.getInventory().addItem(cursor);
+                        for (ItemStack drop : leftover.values()) {
+                            p.getWorld().dropItemNaturally(p.getLocation(), drop);
+                        }
+                    }
+                }
+                viewer.closeInventory();
+            }
+            clan.setChestContents(cloneContents(shared.getContents()));
+            activeClanInventories.remove(clan.getId());
+            shared = null;
+        }
+        if (shared == null) {
             String title = plugin.getMessageManager().getRaw("gui.chest");
             shared = Bukkit.createInventory(this, expectedSize, ColorUtils.colorize(title));
 
@@ -88,6 +106,11 @@ public class ClanChestGUI implements InventoryHolder {
         int topSize = inventory.getSize();
 
         if (!allowWithdraw) {
+            if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
+                event.setCancelled(true);
+                plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
+                return;
+            }
             if (rawSlot >= 0 && rawSlot < topSize) {
                 ItemStack current = inventory.getItem(rawSlot);
                 if (current != null && !current.getType().isAir()) {
@@ -95,16 +118,11 @@ public class ClanChestGUI implements InventoryHolder {
                     plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
                     return;
                 }
-                if (event.getClick() == ClickType.NUMBER_KEY) {
+                if (event.getClick() == ClickType.NUMBER_KEY || event.getClick() == ClickType.SWAP_OFFHAND) {
                     event.setCancelled(true);
                     plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
                     return;
                 }
-            } else if (event.isShiftClick() && rawSlot >= topSize) {
-            } else if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
-                event.setCancelled(true);
-                plugin.getMessageManager().send(clicker, "chest.no-withdraw-access");
-                return;
             }
         }
 
@@ -169,7 +187,7 @@ public class ClanChestGUI implements InventoryHolder {
     }
 
     public void handleClose(InventoryCloseEvent event) {
-        if (inventory == null) return;
+        if (inventory == null || !event.getInventory().equals(inventory)) return;
         Player closer = (event.getPlayer() instanceof Player p) ? p : this.player;
 
         ItemStack[] contents = new ItemStack[inventory.getSize()];
@@ -187,12 +205,14 @@ public class ClanChestGUI implements InventoryHolder {
         long itemsBefore = countItems(baseline);
         long itemsAfter = countItems(contents);
 
-        if (itemsAfter > itemsBefore) {
-            clan.broadcastMessage(plugin.getMessageManager().get("chest.deposit",
-                    de.Z7534.ztone.clansystem.managers.MessageManager.of("player", closer.getName())));
-        } else if (itemsAfter < itemsBefore) {
-            clan.broadcastMessage(plugin.getMessageManager().get("chest.withdraw",
-                    de.Z7534.ztone.clansystem.managers.MessageManager.of("player", closer.getName())));
+        if (!adminView) {
+            if (itemsAfter > itemsBefore) {
+                clan.broadcastMessage(plugin.getMessageManager().get("chest.deposit",
+                        de.Z7534.ztone.clansystem.managers.MessageManager.of("player", closer.getName())));
+            } else if (itemsAfter < itemsBefore) {
+                clan.broadcastMessage(plugin.getMessageManager().get("chest.withdraw",
+                        de.Z7534.ztone.clansystem.managers.MessageManager.of("player", closer.getName())));
+            }
         }
 
         lastClanSnapshots.put(clan.getId(), cloneContents(contents));

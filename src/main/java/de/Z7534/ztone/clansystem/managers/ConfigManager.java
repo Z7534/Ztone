@@ -244,8 +244,10 @@ public class ConfigManager {
         }
         if (backupSec != null) {
             this.backupEnabled = backupSec.getBoolean("enabled", true);
-            this.backupIntervalMinutes = backupSec.getInt("interval-minutes", 5);
-            this.backupMaxCount = backupSec.getInt("max-count", 50);
+            this.backupIntervalMinutes = Math.max(1, backupSec.getInt("interval-minutes", 5));
+            this.backupMaxCount = Math.max(5, backupSec.contains("max-backups")
+                    ? backupSec.getInt("max-backups", 50)
+                    : backupSec.getInt("max-count", 50));
         }
     }
 
@@ -322,54 +324,61 @@ public class ConfigManager {
 
     private void loadDefaultRanks() {
         defaultRanks.clear();
-        ConfigurationSection ranks = clanConfig.getConfigurationSection("default-ranks");
-        if (ranks != null) {
-            for (String key : ranks.getKeys(false)) {
-                ConfigurationSection rank = ranks.getConfigurationSection(key);
-                if (rank != null) {
-                    String name = rank.getString("name", key);
-                    int priority = rank.getInt("priority", 0);
-                    List<String> permStrings = rank.getStringList("permissions");
-                    ClanRank rankObj = new ClanRank(name, priority);
-                    for (String permStr : permStrings) {
-                        try {
-                            rankObj.getPermissions().add(Permission.valueOf(permStr.toUpperCase()));
-                        } catch (IllegalArgumentException ignored) {}
+
+        List<Map<?, ?>> rankList = clanConfig.getMapList("default-ranks");
+        if (rankList != null && !rankList.isEmpty()) {
+            for (Map<?, ?> map : rankList) {
+                Object nameObj = map.get("name");
+                if (nameObj == null) continue;
+                String name = String.valueOf(nameObj);
+                int priority = map.get("priority") instanceof Number n ? n.intValue() : 0;
+                ClanRank rankObj = new ClanRank(name, priority);
+                Object permsObj = map.get("permissions");
+                if (permsObj instanceof List<?> permList) {
+                    for (Object p : permList) {
+                        if (p == null) continue;
+                        Permission perm = Permission.fromString(String.valueOf(p));
+                        if (perm != null) {
+                            rankObj.getPermissions().add(perm);
+                        }
                     }
-                    defaultRanks.add(rankObj);
+                }
+                defaultRanks.add(rankObj);
+            }
+        } else {
+            ConfigurationSection ranks = clanConfig.getConfigurationSection("default-ranks");
+            if (ranks != null) {
+                for (String key : ranks.getKeys(false)) {
+                    ConfigurationSection rank = ranks.getConfigurationSection(key);
+                    if (rank != null) {
+                        String name = rank.getString("name", key);
+                        int priority = rank.getInt("priority", 0);
+                        List<String> permStrings = rank.getStringList("permissions");
+                        ClanRank rankObj = new ClanRank(name, priority);
+                        for (String permStr : permStrings) {
+                            Permission perm = Permission.fromString(permStr);
+                            if (perm != null) {
+                                rankObj.getPermissions().add(perm);
+                            }
+                        }
+                        defaultRanks.add(rankObj);
+                    }
                 }
             }
         }
 
         if (defaultRanks.isEmpty()) {
-            ClanRank leader = new ClanRank("Leader", 100);
-            leader.getPermissions().addAll(Arrays.asList(Permission.values()));
-            defaultRanks.add(leader);
+            ClanRank coOwner = new ClanRank("Co. Owner", 100);
+            coOwner.getPermissions().addAll(Arrays.asList(Permission.values()));
+            coOwner.getPermissions().remove(Permission.DISBAND);
+            defaultRanks.add(coOwner);
 
-            ClanRank coLeader = new ClanRank("Co-Leader", 80);
-            coLeader.getPermissions().addAll(List.of(
-                    Permission.INVITE, Permission.KICK, Permission.SET_HOME,
-                    Permission.DEL_HOME, Permission.SET_WARP, Permission.DEL_WARP,
+            ClanRank member = new ClanRank("Member", 5);
+            member.getPermissions().addAll(List.of(
                     Permission.CHEST_ACCESS, Permission.CHEST_WITHDRAW,
-                    Permission.BANK_DEPOSIT, Permission.BANK_WITHDRAW, Permission.BANK_VIEW_TRANSACTIONS
-            ));
-            defaultRanks.add(coLeader);
-
-            ClanRank elder = new ClanRank("Elder", 50);
-            elder.getPermissions().addAll(List.of(
-                    Permission.INVITE, Permission.CHEST_ACCESS,
                     Permission.BANK_DEPOSIT, Permission.BANK_VIEW_TRANSACTIONS
             ));
-            defaultRanks.add(elder);
-
-            ClanRank member = new ClanRank("Member", 20);
-            member.getPermissions().addAll(List.of(
-                    Permission.CHEST_ACCESS, Permission.BANK_DEPOSIT
-            ));
             defaultRanks.add(member);
-
-            ClanRank recruit = new ClanRank("Recruit", 0);
-            defaultRanks.add(recruit);
         }
     }
 

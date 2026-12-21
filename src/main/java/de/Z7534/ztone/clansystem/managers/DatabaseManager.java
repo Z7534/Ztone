@@ -1066,6 +1066,7 @@ public class DatabaseManager {
     }
 
     public CompletableFuture<Void> logChestAction(int clanId, UUID playerUuid, String action, ItemStack item) {
+        final String serializedItem = item != null ? ItemSerializer.serializeItem(item) : null;
         return CompletableFuture.runAsync(() -> {
             String sql = "INSERT INTO " + tablePrefix + "chest_logs (clan_id, player_uuid, action, item_data, timestamp) VALUES (?, ?, ?, ?, ?)";
 
@@ -1075,7 +1076,7 @@ public class DatabaseManager {
                 ps.setInt(1, clanId);
                 ps.setString(2, playerUuid.toString());
                 ps.setString(3, action);
-                ps.setString(4, item != null ? ItemSerializer.serializeItem(item) : null);
+                ps.setString(4, serializedItem);
                 ps.setLong(5, System.currentTimeMillis());
 
                 ps.executeUpdate();
@@ -1485,26 +1486,33 @@ public class DatabaseManager {
             ps.setInt(1, clanId);
             ps.setInt(2, limit);
 
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                String uuidStr = rs.getString("player_uuid");
-                UUID uuid = null;
-                if (uuidStr != null && !uuidStr.isEmpty()) {
-                    try {
-                        uuid = UUID.fromString(uuidStr);
-                    } catch (IllegalArgumentException ignored) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String uuidStr = rs.getString("player_uuid");
+                    UUID uuid = null;
+                    if (uuidStr != null && !uuidStr.isEmpty()) {
+                        try {
+                            uuid = UUID.fromString(uuidStr);
+                        } catch (IllegalArgumentException ignored) {
+                        }
                     }
+                    ClanBankTransaction.Type txType;
+                    try {
+                        txType = ClanBankTransaction.Type.valueOf(rs.getString("action"));
+                    } catch (IllegalArgumentException | NullPointerException ex) {
+                        continue;
+                    }
+                    ClanBankTransaction tx = new ClanBankTransaction(
+                            rs.getInt("id"),
+                            rs.getInt("clan_id"),
+                            uuid,
+                            rs.getString("player_name"),
+                            txType,
+                            rs.getDouble("amount"),
+                            rs.getLong("timestamp")
+                    );
+                    list.add(tx);
                 }
-                ClanBankTransaction tx = new ClanBankTransaction(
-                        rs.getInt("id"),
-                        rs.getInt("clan_id"),
-                        uuid,
-                        rs.getString("player_name"),
-                        ClanBankTransaction.Type.valueOf(rs.getString("action")),
-                        rs.getDouble("amount"),
-                        rs.getLong("timestamp")
-                );
-                list.add(tx);
             }
 
         } catch (SQLException e) {
@@ -1555,7 +1563,7 @@ public class DatabaseManager {
             } catch (SQLException e) {
                 plugin.getLogger().warning("Fehler beim Speichern von Metadata '" + key + "': " + e.getMessage());
             }
-        });
+        }, dbExecutor);
     }
 
     public long getLastTaxRun() {

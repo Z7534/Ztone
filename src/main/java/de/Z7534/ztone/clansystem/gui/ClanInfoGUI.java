@@ -127,7 +127,7 @@ public class ClanInfoGUI extends AbstractGUI {
                 .name("&c&l⚔ Diplomatie")
                 .lore(diplomacyLore)
                 .hideFlags()
-                .glow(!clan.getActiveWars().isEmpty())
+                .glow(activeWarCount > 0)
                 .build());
 
         Clan playerClan = plugin.getClanManager().getClanByPlayer(player);

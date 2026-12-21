@@ -526,7 +526,7 @@ public class Ztone extends JavaPlugin {
         configManager.reload();
 
         if (databaseBackupManager != null) {
-            databaseBackupManager.stop();
+            databaseBackupManager.cancelTask();
             databaseBackupManager.start();
         }
 

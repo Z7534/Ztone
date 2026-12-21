@@ -101,9 +101,6 @@ public class MessageManager {
             if (text.contains("{" + key + "}")) {
                 text = text.replace("{" + key + "}", val);
             }
-            if (!text.contains("%" + key + "%") && !text.contains("{" + key + "}") && text.contains(key)) {
-                text = text.replace(key, val);
-            }
         }
         return text;
     }

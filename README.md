@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.3).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.4).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -52,6 +52,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 44. [Changelog v1.6.1](#changelog-v161)
 45. [Changelog v1.6.2](#changelog-v162)
 46. [Changelog v1.6.3](#changelog-v163)
+47. [Changelog v1.6.4](#changelog-v164)
 
 ---
 
@@ -1139,3 +1140,27 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * `/clan war <declare|surrender|invite|accept|deny>` inkl. kontextbezogener Clan-Vorschläge (`invite` zeigt nur einladbare Allianzen, `accept`/`deny` nur offene Kriegs-Einladungen, `surrender` nur aktive Kriegsgegner).
   * `/clan ally <invite|accept|deny|remove>` inkl. kontextbezogener Vorschläge.
   * `/clan accept` / `/clan deny`, `/clan applyaccept` / `/clan applydeny`, `/clan home` / `/clan delhome` und `/clan rank delete|rename` komplett mit Tab-Completion ausgestattet.
+
+---
+
+## Changelog v1.6.4
+
+### 🛡️ Großes Bugfix-, Exploit- & Stabilitäts-Update (Audit-Release)
+* **Versionierung:** Plugin auf Version `1.6.4` (`+0.0.1` Patch) angehoben.
+* **Clansystem & GUIs:**
+  * `ConfigManager.loadDefaultRanks()` liest `default-ranks` nun korrekt als YAML-Liste (statt immer auf alte Hardcoded-Ränge zurückzufallen); `database-backup.max-backups` wird korrekt ausgewertet.
+  * `/clanadmin taxes info` nutzt jetzt den richtigen Message-Key `admin.taxes.taxes-info`; `clansystem.admin.taxes` in `ClanAdminCommand` Tab-Completion ergänzt.
+  * `MessageManager.applyPlaceholders()` korrumpiert keine Wörter mehr durch Substring-Ersetzung (`maximal` → `%max%`).
+  * `ColorUtils.translateColors()` übersetzt nun auch `&x`-Hex-Codes (fix für kaputte Gradient-Placeholders); `stripColors()` entfernt alle `§`- und Großbuchstaben-Codes.
+  * **Exploit-Fixes:** `ClanChestGUI` blockiert `COLLECT_TO_CURSOR` & `SWAP_OFFHAND` für Mitglieder ohne `CHEST_WITHDRAW` + behebt Resize-Dupe; `ClanBankTransactionsGUI` prüft Berechtigungen im Chat-Callback erneut und bucht atomar vor Auszahlung ab (Anti-TOCTOU); `ClanRankEditGUI` verhindert Privilege-Escalation & ungültige Prioritäten/Namen; `ClanSettingsGUI` benennt im `adminView` den Ziel-Clan statt des eigenen; `ClanApplicationActionsGUI` verhindert Doppel-Clan-Beitritt und vorzeitiges Löschen.
+  * `ClanTopGUI` (Slot-Überlauf auf Rand & `§`-Codes), `ClanIconGUI` (Slot-Überlauf auf untere Reihe), `ClanInfoGUI` (Ally-War-Glow), `TeleportManager` (Warmup-Abbruch), `EconomyManager` (`ThreadLocal<DecimalFormat>`), `ClanTaxManager` (async + Doppel-`$$`-Fix) und `SqliteDialect` (`busy_timeout=10000` in `connectionInitSql`) gehärtet.
+* **DragonEgg & ProtocolLib-Glow:**
+  * **Dupe-Fixes:** `DragonEggQuestManager` entfernt Eier beim Einzug nun auch vom Maus-Cursor, sammelt mehrere Eier sauber in den Vault und setzt `currentlyHolding` beim Bypass-Logout zurück.
+  * `DragonEggManager`: rekursive `isOrContainsEgg()`-Prüfung (Bundle in Shulkerbox), Metadata-Refresh beim Aufheben/Bypass-Wechsel bei aktivem Clan-Glow, kein Clan-Glow-Flackern bei `/dragonegg bypass on`.
+  * `DragonEggListener`: blockiert Mob-Pickup von gedroppten Dracheneiern, MC-26.2-`*_SHELF`-Blöcke, Quest/Vault-GUI-Konflikt & `cannot-store`-Doppelmeldungen; `onEntityDeathQuest` zählt nur noch echte Mobs.
+* **Deathchest, ClearLag, PlayRewards & Core:**
+  * `DeathChestListener` & `DeathChestManager`: respektiert `keepInventory` & `itemsToKeep`, droppt Überschüsse >54 Slots sicher, blockiert `SWAP_OFFHAND`/`HOTBAR_MOVE_AND_READD`, respektiert `persistence: false`, schützt Nachbar-Hologramme & Bedrock, fix für `?`→`»` im GUI-Titel und Spielernamen in Hologrammen.
+  * `PlayRewards`: MariaDB/MySQL-Upsert via `SqlDialect`, `tier_1` (`0.5h`) per `getDouble`, `isStreakClaimedToday` gesetzt (kein Join-Spam), `ConcurrentHashMap.newKeySet()` + `volatile`, MC-26.2-Sound-Keys + Volume/Pitch, `Text.line()` (keine kursiven GUI-Items), Prefix & Streak-Saver-Anzeige gefixt.
+  * `ModuleCommandFilterListener`: rohe `&`-Codes gefixt, fehlende Claims-Subcommands ergänzt, Paper-API `Bukkit.getCommandMap()`.
+  * `DatabaseBackupManager`: `/ztone reload` blockiert Main-Thread nicht mehr durch synchrones Backup (`cancelTask()`), `-wal`/`-shm`-Cleanup & SQL-Quote-Escaping.
+  * `GitHubUpdateChecker`, `ClanCommand` & `plugin.yml`: einheitliche `»`-Prefixe, SmallCaps-Fixes & UTF-8-Mojibake behoben.

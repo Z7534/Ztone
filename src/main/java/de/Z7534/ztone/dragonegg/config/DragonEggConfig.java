@@ -246,12 +246,9 @@ public class DragonEggConfig {
     }
 
     public Component getMessage(String key, Map<String, String> placeholders) {
-        String template = config.getString("messages." + key, "");
+        String template = config.getString("messages." + key, "<prefix> <red>Fehlende Nachricht: " + key + "</red>");
         template = template.replace("<prefix>", prefix);
-        for (Map.Entry<String, String> e : placeholders.entrySet()) {
-            template = template.replace("{" + e.getKey() + "}", MM.escapeTags(e.getValue()));
-        }
-        return MM.deserialize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(template)).decoration(TextDecoration.ITALIC, false);
+        return de.Z7534.ztone.util.Text.line(template, placeholders);
     }
 
     public Component getMessage(String key) {

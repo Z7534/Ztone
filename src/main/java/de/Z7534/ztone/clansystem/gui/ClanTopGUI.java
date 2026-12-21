@@ -27,7 +27,7 @@ public class ClanTopGUI extends AbstractGUI {
 
     public ClanTopGUI(Ztone plugin, Player player, Mode mode) {
         super(plugin, player,
-                mode == Mode.BALANCE ? "§6💰 Clan-Rangliste (Clankasse)" : "§6🏆 Clan-Rangliste (Punkte)",
+                mode == Mode.BALANCE ? "&6💰 Clan-Rangliste (Clankasse)" : "&6🏆 Clan-Rangliste (Punkte)",
                 54);
         this.mode = mode != null ? mode : Mode.POINTS;
     }
@@ -48,32 +48,32 @@ public class ClanTopGUI extends AbstractGUI {
 
         List<String> headerLore = new ArrayList<>();
         if (mode == Mode.BALANCE) {
-            headerLore.add("§7Die reichsten Clans des Servers,");
-            headerLore.add("§7gemessen an ihrer §6Clankasse§7!");
+            headerLore.add("&7Die reichsten Clans des Servers,");
+            headerLore.add("&7gemessen an ihrer &6Clankasse&7!");
             headerLore.add("");
-            headerLore.add("§7Einzahlen mit:");
-            headerLore.add("§8» §e/clan deposit <Betrag>");
-            headerLore.add("§8» §e/clan bank");
+            headerLore.add("&7Einzahlen mit:");
+            headerLore.add("&8» &e/clan deposit <Betrag>");
+            headerLore.add("&8» &e/clan bank");
             headerLore.add("");
-            headerLore.add("§8Sortierung: Höchstes Clan-Guthaben zuerst");
+            headerLore.add("&8Sortierung: Höchstes Clan-Guthaben zuerst");
 
             setItem(4, new ItemBuilder(Material.GOLD_INGOT)
-                    .name("§6§l💰 CLAN-RANGLISTE: CLANKASSE (TOP 10) 💰")
+                    .name("&6&l💰 CLAN-RANGLISTE: CLANKASSE (TOP 10) 💰")
                     .lore(headerLore)
                     .glow()
                     .build());
         } else {
-            headerLore.add("§7Die stärksten Clans des Servers,");
-            headerLore.add("§7gemessen an ihren §eClan-Punkten§7!");
+            headerLore.add("&7Die stärksten Clans des Servers,");
+            headerLore.add("&7gemessen an ihren &eClan-Punkten&7!");
             headerLore.add("");
-            headerLore.add("§7Punkte erhält man durch:");
-            headerLore.add("§8» §fGewonnene Clankriege (§e+400 Punkte§f)");
-            headerLore.add("§8» §fClan-Level Aufstiege & Quests");
+            headerLore.add("&7Punkte erhält man durch:");
+            headerLore.add("&8» &fGewonnene Clankriege (&e+400 Punkte&f)");
+            headerLore.add("&8» &fClan-Level Aufstiege & Quests");
             headerLore.add("");
-            headerLore.add("§8Sortierung: Höchste Clan-Punkte zuerst");
+            headerLore.add("&8Sortierung: Höchste Clan-Punkte zuerst");
 
             setItem(4, new ItemBuilder(Material.NETHER_STAR)
-                    .name("§6§l🏆 CLAN-RANGLISTE: PUNKTE (TOP 10) 🏆")
+                    .name("&6&l🏆 CLAN-RANGLISTE: PUNKTE (TOP 10) 🏆")
                     .lore(headerLore)
                     .glow()
                     .build());
@@ -84,7 +84,7 @@ public class ClanTopGUI extends AbstractGUI {
                 : plugin.getClanManager().getClansSortedByPoints();
 
         int[] top3Slots = {13, 12, 14};
-        String[] medals = {"§6§l🥇 #1", "§f§l🥈 #2", "§6§l🥉 #3"};
+        String[] medals = {"&6&l🥇 #1", "&f&l🥈 #2", "&6&l🥉 #3"};
 
         for (int i = 0; i < 3; i++) {
             int slot = top3Slots[i];
@@ -99,13 +99,13 @@ public class ClanTopGUI extends AbstractGUI {
                 setItem(slot, ib.build(), () -> new ClanInfoGUI(plugin, player, c).open());
             } else {
                 setItem(slot, new ItemBuilder(Material.BARRIER)
-                        .name("§8" + medals[i] + " Nicht belegt")
-                        .lore("§7Es gibt noch keinen Clan auf diesem Platz.")
+                        .name("&8" + medals[i] + " Nicht belegt")
+                        .lore("&7Es gibt noch keinen Clan auf diesem Platz.")
                         .build());
             }
         }
 
-        int[] ranks4to10Slots = {20, 21, 22, 23, 24, 25, 26};
+        int[] ranks4to10Slots = {19, 20, 21, 22, 23, 24, 25};
         for (int i = 0; i < ranks4to10Slots.length; i++) {
             int slot = ranks4to10Slots[i];
             int clanIdx = i + 3;
@@ -115,14 +115,14 @@ public class ClanTopGUI extends AbstractGUI {
                 Clan c = sortedClans.get(clanIdx);
                 ItemBuilder ib = new ItemBuilder(Material.PLAYER_HEAD)
                         .skullOwner(c.getLeaderUuid())
-                        .name("§e§l#" + rankNum + " " + c.getColoredName())
+                        .name("&e&l#" + rankNum + " " + c.getColoredName())
                         .lore(buildClanLore(c, clankasseEnabled));
 
                 setItem(slot, ib.build(), () -> new ClanInfoGUI(plugin, player, c).open());
             } else {
                 setItem(slot, new ItemBuilder(Material.GRAY_DYE)
-                        .name("§8#" + rankNum + " Nicht belegt")
-                        .lore("§7Es gibt noch keinen Clan auf diesem Platz.")
+                        .name("&8#" + rankNum + " Nicht belegt")
+                        .lore("&7Es gibt noch keinen Clan auf diesem Platz.")
                         .build());
             }
         }
@@ -135,21 +135,21 @@ public class ClanTopGUI extends AbstractGUI {
                 ownRank++;
             }
             List<String> ownLore = new ArrayList<>();
-            ownLore.add("§7Platzierung: §6§l#" + ownRank + " §7von §e" + sortedClans.size());
+            ownLore.add("&7Platzierung: &6&l#" + ownRank + " &7von &e" + sortedClans.size());
             if (mode == Mode.BALANCE) {
-                ownLore.add("§7Deine Clankasse: §6§l" + formatBalance(ownClan.getBalance()));
-                ownLore.add("§7Deine Clan-Punkte: §e" + ownClan.getPoints() + " Punkte");
+                ownLore.add("&7Deine Clankasse: &6&l" + formatBalance(ownClan.getBalance()));
+                ownLore.add("&7Deine Clan-Punkte: &e" + ownClan.getPoints() + " Punkte");
             } else {
-                ownLore.add("§7Deine Clan-Punkte: §e§l" + ownClan.getPoints() + " Punkte");
+                ownLore.add("&7Deine Clan-Punkte: &e&l" + ownClan.getPoints() + " Punkte");
                 if (clankasseEnabled) {
-                    ownLore.add("§7Deine Clankasse: §6" + formatBalance(ownClan.getBalance()));
+                    ownLore.add("&7Deine Clankasse: &6" + formatBalance(ownClan.getBalance()));
                 }
             }
             ownLore.add("");
-            ownLore.add("§a▶ §7Klicke für dein Clan-Hauptmenü");
+            ownLore.add("&a▶ &7Klicke für dein Clan-Hauptmenü");
 
             setItem(31, new ItemBuilder(Material.BEACON)
-                    .name("§b§lDein Clan: " + ownClan.getColoredName())
+                    .name("&b&lDein Clan: " + ownClan.getColoredName())
                     .lore(ownLore)
                     .glow()
                     .build(), () -> new ClanMainGUI(plugin, player, ownClan).open());
@@ -158,12 +158,12 @@ public class ClanTopGUI extends AbstractGUI {
         if (clankasseEnabled) {
             boolean pointsActive = (mode == Mode.POINTS);
             setItem(47, new ItemBuilder(Material.NETHER_STAR)
-                    .name(pointsActive ? "§e§l🏆 Punkte-Leaderboard §a(Aktiv)" : "§7🏆 Punkte-Leaderboard")
+                    .name(pointsActive ? "&e&l🏆 Punkte-Leaderboard &a(Aktiv)" : "&7🏆 Punkte-Leaderboard")
                     .lore(
-                            "§7Zeigt die Top 10 Clans sortiert",
-                            "§7nach ihren §eClan-Punkten§7.",
+                            "&7Zeigt die Top 10 Clans sortiert",
+                            "&7nach ihren &eClan-Punkten&7.",
                             "",
-                            pointsActive ? "§a✔ Aktuell ausgewählt" : "§a▶ §7Klicke zum Wechseln"
+                            pointsActive ? "&a✔ Aktuell ausgewählt" : "&a▶ &7Klicke zum Wechseln"
                     )
                     .glow(pointsActive)
                     .build(), () -> {
@@ -174,12 +174,12 @@ public class ClanTopGUI extends AbstractGUI {
 
             boolean balanceActive = (mode == Mode.BALANCE);
             setItem(51, new ItemBuilder(Material.GOLD_INGOT)
-                    .name(balanceActive ? "§6§l💰 Clankasse-Leaderboard §a(Aktiv)" : "§7💰 Clankasse-Leaderboard")
+                    .name(balanceActive ? "&6&l💰 Clankasse-Leaderboard &a(Aktiv)" : "&7💰 Clankasse-Leaderboard")
                     .lore(
-                            "§7Zeigt die Top 10 Clans sortiert",
-                            "§7nach ihrem §6Clankasse-Guthaben§7.",
+                            "&7Zeigt die Top 10 Clans sortiert",
+                            "&7nach ihrem &6Clankasse-Guthaben&7.",
                             "",
-                            balanceActive ? "§a✔ Aktuell ausgewählt" : "§a▶ §7Klicke zum Wechseln"
+                            balanceActive ? "&a✔ Aktuell ausgewählt" : "&a▶ &7Klicke zum Wechseln"
                     )
                     .glow(balanceActive)
                     .build(), () -> {
@@ -204,20 +204,20 @@ public class ClanTopGUI extends AbstractGUI {
 
         List<String> lore = new ArrayList<>();
         if (mode == Mode.BALANCE) {
-            lore.add("§7Clankasse: §6§l" + formatBalance(c.getBalance()));
-            lore.add("§7Clan-Punkte: §e" + c.getPoints() + " Punkte");
+            lore.add("&7Clankasse: &6&l" + formatBalance(c.getBalance()));
+            lore.add("&7Clan-Punkte: &e" + c.getPoints() + " Punkte");
         } else {
-            lore.add("§7Clan-Punkte: §e§l" + c.getPoints() + " Punkte");
+            lore.add("&7Clan-Punkte: &e&l" + c.getPoints() + " Punkte");
             if (clankasseEnabled) {
-                lore.add("§7Clankasse: §6" + formatBalance(c.getBalance()));
+                lore.add("&7Clankasse: &6" + formatBalance(c.getBalance()));
             }
         }
-        lore.add("§7Clan-Level: §b" + c.getLevel());
-        lore.add("§7Mitglieder: §a" + c.getMemberCount());
-        lore.add("§7Anführer: §e★ " + leaderName);
-        lore.add("§7Suffix: §r" + (c.getSuffix().isEmpty() ? "§8Keiner" : c.getColoredSuffix()));
+        lore.add("&7Clan-Level: &b" + c.getLevel());
+        lore.add("&7Mitglieder: &a" + c.getMemberCount());
+        lore.add("&7Anführer: &e★ " + leaderName);
+        lore.add("&7Suffix: &r" + (c.getSuffix().isEmpty() ? "&8Keiner" : c.getColoredSuffix()));
         lore.add("");
-        lore.add("§a▶ §7Klicke für Clan-Details");
+        lore.add("&a▶ &7Klicke für Clan-Details");
         return lore;
     }
 }

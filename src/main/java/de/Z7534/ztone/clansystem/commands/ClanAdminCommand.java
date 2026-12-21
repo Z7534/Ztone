@@ -35,7 +35,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("clansystem.admin")
                 && !sender.hasPermission("clansystem.admin.war")
-                && !sender.hasPermission("clansystem.admin.bank")) {
+                && !sender.hasPermission("clansystem.admin.bank")
+                && !sender.hasPermission("clansystem.admin.taxes")) {
             plugin.getMessageManager().send(sender, "general.no-permission");
             return true;
         }
@@ -139,7 +140,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         }
 
         if (baseClan.getId() == enemyClan.getId()) {
-            sender.sendMessage("§cEin Clan kann keinen Krieg gegen sich selbst fuehren.");
+            sender.sendMessage(ColorUtils.colorize(plugin.getMessageManager().getPrefix()
+                    + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&cEin Clan kann keinen Krieg gegen sich selbst führen.")));
             return;
         }
 
@@ -895,9 +897,9 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             String lastRunStr = lastRun > 0 ? sdf.format(new java.util.Date(lastRun)) : "Noch nie";
             String nextRunStr = nextRun > 0 ? sdf.format(new java.util.Date(nextRun)) : "Unbekannt";
 
-            plugin.getMessageManager().send(sender, "admin.taxes-info",
+            plugin.getMessageManager().send(sender, "admin.taxes.taxes-info",
                     MessageManager.of(
-                            "enabled", plugin.getConfigManager().isTaxesEnabled() ? "§aAktiviert" : "§cDeaktiviert",
+                            "enabled", plugin.getConfigManager().isTaxesEnabled() ? "&aAktiviert" : "&cDeaktiviert",
                             "interval", String.valueOf(plugin.getConfigManager().getTaxesIntervalDays()),
                             "grace", String.valueOf(plugin.getConfigManager().getTaxesGracePeriodDays()),
                             "last_run", lastRunStr,
@@ -940,7 +942,10 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                 return;
             }
             plugin.getConfigManager().setLevelBaseTax(level, parsed);
-            sender.sendMessage("§aBasis-Steuer für Level §e" + level + " §aauf §e" + plugin.getEconomyManager().format(parsed) + " §agesetzt.");
+            EconomyManager eco = plugin.getEconomyManager();
+            String formatted = eco != null ? eco.format(parsed) : String.format(Locale.GERMANY, "%,.2f $", parsed);
+            sender.sendMessage(ColorUtils.colorize(plugin.getMessageManager().getPrefix()
+                    + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&aBasis-Steuer für Level &e" + level + " &aauf &e" + formatted + " &agesetzt.")));
             return;
         }
 
@@ -1089,7 +1094,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!sender.hasPermission("clansystem.admin")
                 && !sender.hasPermission("clansystem.admin.war")
-                && !sender.hasPermission("clansystem.admin.bank")) {
+                && !sender.hasPermission("clansystem.admin.bank")
+                && !sender.hasPermission("clansystem.admin.taxes")) {
             return Collections.emptyList();
         }
 

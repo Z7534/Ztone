@@ -88,7 +88,7 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
                 } else if (sender instanceof Player p) {
                     target = p;
                 } else {
-                    sender.sendMessage(Text.line(config.getPrefix() + " <red>Verwendung: /dragonegg give <spieler></red>"));
+                    sender.sendMessage(Text.line(config.getPrefix() + " <red>Verwendung: /dragonegg give [spieler]</red>"));
                     return true;
                 }
 
@@ -193,7 +193,7 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         if (sender.hasPermission("dragonegg.admin") || sender.isOp() || sender.hasPermission("*")) {
-            sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/dragonegg <bypass|give|vault|reload></yellow></gray>"));
+            sender.sendMessage(Text.line(config.getPrefix() + " <gray>Verwendung: <yellow>/dragonegg [bypass|give|vault|reload]</yellow></gray>"));
         } else if (sender.hasPermission(DragonEggBypassManager.PERMISSION)) {
             sender.sendMessage(config.getMessage("bypass-usage"));
         } else {

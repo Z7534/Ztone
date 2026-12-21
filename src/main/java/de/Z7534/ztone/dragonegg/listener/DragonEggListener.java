@@ -57,7 +57,20 @@ public class DragonEggListener implements Listener {
         return item.hasItemMeta() && item.getItemMeta() instanceof BundleMeta;
     }
 
+    private final java.util.Map<java.util.UUID, Long> lastStoreWarning = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private void sendCannotStore(Player player) {
+        long now = System.currentTimeMillis();
+        Long last = lastStoreWarning.get(player.getUniqueId());
+        if (last != null && now - last < 250L) return;
+        lastStoreWarning.put(player.getUniqueId(), now);
+        player.sendMessage(config.getMessage("cannot-store"));
+    }
+
     private boolean isBlockedBlockContainer(Material type) {
+        if (type.name().endsWith("_SHELF")) {
+            return true;
+        }
         return switch (type) {
             case DECORATED_POT, CHISELED_BOOKSHELF, CAMPFIRE, SOUL_CAMPFIRE,
                     COMPOSTER, JUKEBOX, LECTERN, FLOWER_POT, RESPAWN_ANCHOR -> true;
@@ -86,6 +99,10 @@ public class DragonEggListener implements Listener {
         if (bypassManager.isActive(player)) return;
 
         Inventory topInv = event.getView().getTopInventory();
+        if (topInv.getHolder(false) instanceof DragonEggQuestGui.QuestHolder
+                || topInv.getHolder(false) instanceof DragonEggQuestGui.VaultHolder) {
+            return;
+        }
         int topSize = topInv.getSize();
         int rawSlot = event.getRawSlot();
         boolean clickedTop = rawSlot >= 0 && rawSlot < topSize;
@@ -153,6 +170,10 @@ public class DragonEggListener implements Listener {
         }
 
         Inventory topInv = event.getView().getTopInventory();
+        if (topInv.getHolder(false) instanceof DragonEggQuestGui.QuestHolder
+                || topInv.getHolder(false) instanceof DragonEggQuestGui.VaultHolder) {
+            return;
+        }
         int topSize = topInv.getSize();
         for (int slot : event.getRawSlots()) {
             if (slot < topSize) {
@@ -192,7 +213,7 @@ public class DragonEggListener implements Listener {
 
         if (manager.isOrContainsEgg(used)) {
             event.setCancelled(true);
-            player.sendMessage(config.getMessage("cannot-store"));
+            sendCannotStore(player);
         }
     }
 
@@ -209,7 +230,7 @@ public class DragonEggListener implements Listener {
 
         if (manager.isOrContainsEgg(used)) {
             event.setCancelled(true);
-            player.sendMessage(config.getMessage("cannot-store"));
+            sendCannotStore(player);
         }
     }
 
@@ -284,8 +305,18 @@ public class DragonEggListener implements Listener {
         questManager.recordBlockBreak(event.getPlayer());
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMobPickupEgg(EntityPickupItemEvent event) {
+        if (!config.isBlockContainers()) return;
+        if (event.getEntity() instanceof Player) return;
+        if (manager.isOrContainsEgg(event.getItem().getItemStack())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDeathQuest(EntityDeathEvent event) {
+        if (!(event.getEntity() instanceof Mob)) return;
         Player killer = event.getEntity().getKiller();
         if (killer != null) {
             questManager.recordMobKill(killer);
@@ -307,10 +338,10 @@ public class DragonEggListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        lastStoreWarning.remove(player.getUniqueId());
         questManager.handleQuit(player);
         bypassManager.reset(player.getUniqueId());
         manager.handleQuit(player);
-        player.setGlowing(false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

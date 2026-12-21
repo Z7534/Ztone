@@ -183,6 +183,7 @@ public class RewardClaimService {
                     break;
                 }
                 data.getClaimedStreakMilestones().add(item.getRequiredStreakDays());
+                data.setStreakClaimedToday(true);
                 executeRewardCommands(player, item);
                 claimedCount++;
             }
@@ -257,6 +258,7 @@ public class RewardClaimService {
         PlayerData data = plugin.getDatabaseManager().getCachedData(player.getUniqueId());
         if (data != null) {
             data.getClaimedStreakMilestones().add(item.getRequiredStreakDays());
+            data.setStreakClaimedToday(true);
             plugin.getDatabaseManager().savePlayerDataAsync(data);
         }
 
@@ -329,14 +331,20 @@ public class RewardClaimService {
         try {
             String soundName = plugin.getConfig().getString(configPath);
             Sound sound = fallback;
-            if (soundName != null) {
-                NamespacedKey key = NamespacedKey.minecraft(soundName.toLowerCase().replace('.', '_'));
-                Sound found = Registry.SOUNDS.get(key);
+            if (soundName != null && !soundName.isBlank()) {
+                String lower = soundName.trim().toLowerCase(java.util.Locale.ROOT);
+                Sound found = Registry.SOUNDS.get(NamespacedKey.minecraft(lower.replace('_', '.')));
+                if (found == null) {
+                    found = Registry.SOUNDS.get(NamespacedKey.minecraft(lower));
+                }
                 if (found != null) {
                     sound = found;
                 }
             }
-            player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
+            String basePath = configPath.endsWith(".sound") ? configPath.substring(0, configPath.length() - 6) : configPath;
+            float volume = (float) plugin.getConfig().getDouble(basePath + ".volume", 1.0);
+            float pitch = (float) plugin.getConfig().getDouble(basePath + ".pitch", 1.0);
+            player.playSound(player.getLocation(), sound, volume, pitch);
         } catch (Exception ignored) {
             player.playSound(player.getLocation(), fallback, 1.0f, 1.0f);
         }

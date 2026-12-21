@@ -233,11 +233,14 @@ public class DeathChestManager {
         } catch (Throwable ignored) {}
 
         DeathChestHolder holder = new DeathChestHolder();
-        Inventory deathInv = Bukkit.createInventory(holder, 54, Text.line("&4Todeskiste &8? &c" + victimName));
+        Inventory deathInv = Bukkit.createInventory(holder, 54, Text.line("&4Todeskiste &8» &c{victim}", Map.of("victim", victimName)));
         holder.setInventory(deathInv);
         for (ItemStack item : items) {
             if (item != null && !item.getType().isAir()) {
-                deathInv.addItem(item);
+                Map<Integer, ItemStack> overflow = deathInv.addItem(item);
+                for (ItemStack rem : overflow.values()) {
+                    b1.getWorld().dropItemNaturally(deathLoc, rem);
+                }
             }
         }
 
@@ -288,6 +291,8 @@ public class DeathChestManager {
         chestsByPos.put(BlockPos.from(loc1), chestData);
         chestsByPos.put(BlockPos.from(loc2), chestData);
 
+        saveActiveChests();
+
         Player onlineVictim = Bukkit.getPlayer(victimUuid);
         if (onlineVictim != null && onlineVictim.isOnline()) {
             onlineVictim.sendMessage(config.getMessage("chest-created", Map.of(
@@ -314,11 +319,24 @@ public class DeathChestManager {
         d.text(buildHologramText(chest));
     }
 
+    private boolean isActiveDisplay(TextDisplay td) {
+        UUID tdUuid = td.getUniqueId();
+        for (DeathChestData chest : chestsById.values()) {
+            if (tdUuid.equals(chest.getTextDisplayUuid())) {
+                return true;
+            }
+            if (td.getScoreboardTags().contains("dc_" + chest.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void cleanNearbyHolograms(Location loc) {
         if (loc == null || loc.getWorld() == null) return;
         try {
             for (Entity e : loc.getWorld().getNearbyEntities(loc, 2.0, 2.0, 2.0)) {
-                if (e instanceof TextDisplay td && td.getScoreboardTags().contains("ztone_deathchest")) {
+                if (e instanceof TextDisplay td && td.getScoreboardTags().contains("ztone_deathchest") && !isActiveDisplay(td)) {
                     td.remove();
                 }
             }
@@ -473,13 +491,13 @@ public class DeathChestManager {
     }
 
     public Component buildHologramText(DeathChestData chest) {
-        Component line1 = Text.line(config.getHologramLine1().replace("{victim}", chest.getVictimName()));
+        Component line1 = Text.line(config.getHologramLine1(), Map.of("victim", chest.getVictimName()));
 
         Component line2;
         if (chest.isKillerLocked()) {
-            line2 = Text.line(config.getHologramLine2Locked()
-                    .replace("{killer}", chest.getKillerName() != null ? chest.getKillerName() : "Killer")
-                    .replace("{seconds}", String.valueOf(chest.getRemainingKillerLockSeconds())));
+            line2 = Text.line(config.getHologramLine2Locked(), Map.of(
+                    "killer", chest.getKillerName() != null ? chest.getKillerName() : "Killer",
+                    "seconds", String.valueOf(chest.getRemainingKillerLockSeconds())));
         } else {
             line2 = Text.line(config.getHologramLine2Unlocked());
         }
@@ -487,9 +505,9 @@ public class DeathChestManager {
         long despawnSec = chest.getRemainingDespawnSeconds();
         long mins = despawnSec / 60;
         long secs = despawnSec % 60;
-        Component line3 = Text.line(config.getHologramLine3()
-                .replace("{minutes}", String.valueOf(mins))
-                .replace("{seconds}", String.format("%02d", secs)));
+        Component line3 = Text.line(config.getHologramLine3(), Map.of(
+                "minutes", String.valueOf(mins),
+                "seconds", String.format("%02d", secs)));
 
         return line1.append(Component.newline()).append(line2).append(Component.newline()).append(line3);
     }
@@ -547,12 +565,19 @@ public class DeathChestManager {
 
         Block fallback1 = center.getBlock();
         Block fallback2 = fallback1.getRelative(BlockFace.EAST);
+        if (fallback1.getType() == Material.BEDROCK || fallback2.getType() == Material.BEDROCK
+                || isDeathChest(fallback1) || isDeathChest(fallback2)) {
+            int safeY = Math.min(maxHeight - 2, Math.max(minHeight + 2, startY + 2));
+            fallback1 = world.getBlockAt(center.getBlockX(), safeY, center.getBlockZ());
+            fallback2 = fallback1.getRelative(BlockFace.EAST);
+        }
         return new Location[]{fallback1.getLocation(), fallback2.getLocation()};
     }
 
     private boolean isReplaceable(Block b) {
-        if (b == null) return false;
+        if (b == null || isDeathChest(b)) return false;
         Material m = b.getType();
+        if (m == Material.BEDROCK) return false;
         if (m.isAir() || m == Material.WATER) return true;
         if (b.isPassable() && m != Material.LAVA) return true;
         return false;
@@ -638,6 +663,10 @@ public class DeathChestManager {
             }
         }
 
+        if (!config.isPersistenceEnabled()) {
+            return;
+        }
+
         File folder = new File(plugin.getDataFolder(), "deathchest");
         if (!folder.exists()) folder.mkdirs();
         File file = new File(folder, "chests.yml");
@@ -704,6 +733,9 @@ public class DeathChestManager {
     }
 
     public void loadActiveChests() {
+        if (!config.isPersistenceEnabled()) {
+            return;
+        }
         File file = new File(plugin.getDataFolder(), "deathchest/chests.yml");
         if (!file.exists()) return;
 
@@ -748,7 +780,7 @@ public class DeathChestManager {
                         yaml.getString(path + "s2.blockdata"), yaml.getString(path + "s2.tiletype"), yaml.getString(path + "s2.extradata"));
 
                 DeathChestHolder holder = new DeathChestHolder();
-                Inventory deathInv = Bukkit.createInventory(holder, 54, Text.line("&4Todeskiste &8? &c" + victimName));
+                Inventory deathInv = Bukkit.createInventory(holder, 54, Text.line("&4Todeskiste &8» &c{victim}", Map.of("victim", victimName)));
                 holder.setInventory(deathInv);
                 List<?> rawItems = yaml.getList(path + "items");
                 if (rawItems != null) {

@@ -32,6 +32,7 @@ public class DatabaseBackupManager {
     }
 
     public void start() {
+        cancelTask();
         ConfigManager cfg = plugin.getConfigManager();
         if (cfg != null && !cfg.isBackupEnabled()) {
             plugin.getLogger().info("Automatisches Datenbank-Backup ist deaktiviert.");
@@ -45,11 +46,15 @@ public class DatabaseBackupManager {
         plugin.getLogger().info("Automatisches Datenbank-Backup aktiv (alle " + intervalMinutes + " Minuten). Zielordner: plugins/Ztone/backups/");
     }
 
-    public void stop() {
+    public void cancelTask() {
         if (task != null && !task.isCancelled()) {
             task.cancel();
             task = null;
         }
+    }
+
+    public void stop() {
+        cancelTask();
         createBackup();
     }
 
@@ -124,7 +129,7 @@ public class DatabaseBackupManager {
         if (conn == null) return false;
         try (Statement st = conn.createStatement()) {
             st.execute("PRAGMA wal_checkpoint(PASSIVE)");
-            String path = target.getAbsolutePath().replace('\\', '/');
+            String path = target.getAbsolutePath().replace('\\', '/').replace("'", "''");
             st.execute("VACUUM INTO '" + path + "'");
             return target.exists() && target.length() > 0;
         } catch (Exception e) {
@@ -164,7 +169,10 @@ public class DatabaseBackupManager {
             Arrays.sort(files, Comparator.comparingLong(File::lastModified));
             int toDelete = files.length - maxBackups;
             for (int i = 0; i < toDelete; i++) {
-                files[i].delete();
+                File old = files[i];
+                old.delete();
+                new File(old.getAbsolutePath() + "-wal").delete();
+                new File(old.getAbsolutePath() + "-shm").delete();
             }
         }
     }
