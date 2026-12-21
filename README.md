@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.3.2).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.4.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -1028,3 +1028,12 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 
 * **Versionierung:** Patch-Update auf $(System.Collections.Hashtable.T).
 * **Build-Fix: Die Version in der plugin.yml wurde nicht neu erzeugt, daher zeigte /pl eine alte Version. processResources registriert Version und Beschreibung nun als Task-Inputs.**
+
+---
+
+## Changelog v1.4.0
+
+### DragonEgg Container-Sperre (v1.4.0)
+- Neue konfigurierbare Option lock-containers: true in dragonegg/config.yml (wird per Config-Auto-Sync automatisch ergänzt).
+- Blockiert das Ablegen des Dracheneis in **allen** externen Containern (Kisten, Enderchest, Werkbank inkl. 2x2-Grid, Shulkerboxen, Bundles, Backpacks/externe Plugin-GUIs, Hopper, ItemFrames, ArmorStands usw. – umgehbar mit /dragonegg bypass).
+- Eigenes Inventar, Platzieren, Droppen, Einsammeln und Deathchest bleiben normal erlaubt.

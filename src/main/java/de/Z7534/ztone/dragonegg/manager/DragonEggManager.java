@@ -120,7 +120,7 @@ public class DragonEggManager {
         return false;
     }
 
-    private boolean isOrContainsEgg(ItemStack item) {
+    public boolean isOrContainsEgg(ItemStack item) {
         if (item == null || item.getType() == Material.AIR) return false;
 
         if (config.isSecuredEgg(item)) {

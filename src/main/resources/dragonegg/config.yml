@@ -21,6 +21,12 @@ permanent-pvp: true
 # sofort per SafeSpotFinder sicher aus dem Claim heraus.
 allow-claim-entry: false
 
+# Wenn true, darf das Drachenei in KEINEN externen Container gelegt werden
+# (Kisten, Enderchest, Werkbank inkl. 2x2-Grid, Shulkerboxen, Bundles, Backpacks/Plugin-GUIs,
+# Hopper, ItemFrames, ArmorStands usw.). Eigenes Inventar, Platzieren, Droppen & Einsammeln
+# bleiben normal erlaubt (umgehbar mit /dragonegg bypass).
+block-containers: true
+
 # Definition des gesicherten Dracheneis (nur dieses spezifische Item aktiviert das Modul!)
 egg:
   secured:
@@ -46,6 +52,7 @@ messages:
   pvp-forced-notice: "<prefix> <red>Du trägst das gesicherte Drachenei und kannst PvP nicht deaktivieren!</red>"
   cannot-enter-claim: "<prefix> <red>Du trägst das Drachenei und darfst keine Claims betreten!</red>"
   claim-evicted: "<prefix> <red>Du trägst das Drachenei und wurdest aus dem Claim teleportiert!</red>"
+  cannot-store: "<prefix> <red>Du kannst das Drachenei nicht in einen Container legen!</red>"
   # Bypass-Nachrichten (/dragonegg bypass [on|off] [spieler])
   bypass-usage: "<prefix> <gray>Verwendung: <yellow>/dragonegg bypass [on|off] [spieler]</yellow></gray>"
   bypass-enabled: "<prefix> <green>DragonEgg-Bypass aktiviert (kein Glowing, normales PvP, freier Claim-Zutritt).</green>"

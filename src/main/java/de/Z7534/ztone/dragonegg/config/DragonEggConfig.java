@@ -35,6 +35,7 @@ public class DragonEggConfig {
     private boolean matchAnyEgg;
     private boolean permanentPvp;
     private boolean allowClaimEntry;
+    private boolean blockContainers;
 
     private String securedName;
     private List<String> securedLore;
@@ -56,6 +57,7 @@ public class DragonEggConfig {
         this.matchAnyEgg = config.getBoolean("match-any-egg", false);
         this.permanentPvp = config.getBoolean("permanent-pvp", true);
         this.allowClaimEntry = config.getBoolean("allow-claim-entry", false);
+        this.blockContainers = config.getBoolean("block-containers", true);
 
         this.securedName = config.getString("egg.secured.name", "<light_purple><bold>Drachenei</bold></light_purple>");
         this.securedLore = config.getStringList("egg.secured.lore");
@@ -247,6 +249,7 @@ public class DragonEggConfig {
     public boolean isMatchAnyEgg() { return matchAnyEgg; }
     public boolean isPermanentPvp() { return permanentPvp; }
     public boolean isAllowClaimEntry() { return allowClaimEntry; }
+    public boolean isBlockContainers() { return blockContainers; }
     public String getSecuredName() { return securedName; }
     public List<String> getSecuredLore() { return securedLore; }
     public String getSecuredDateFormat() { return securedDateFormat; }
