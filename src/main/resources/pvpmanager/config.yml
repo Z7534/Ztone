@@ -227,7 +227,7 @@ Player Kills:
     Cooldown: -1
     # Commands to execute on kill ({player} is the killer, {victim} is the victim, {item} is the item material in hand)
     Commands:
-      - 'announce {player} ʜᴀᴛ {victim} ᴍɪᴛ {item} ɢᴇᴛöᴛᴇᴛ'
+      - 'announce {prefix} &f{player} &7ʜᴀᴛ &f{victim} &7ᴍɪᴛ &e{item} &7ɢᴇᴛöᴛᴇᴛ'
   # Commands to execute on respawn ({player} is the respawning player)
   Commands On Respawn: []
   # WorldGuard regions where rewards, penalties and commands will not be executed

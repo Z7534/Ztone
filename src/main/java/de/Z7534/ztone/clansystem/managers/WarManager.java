@@ -5,6 +5,7 @@ import de.Z7534.ztone.clansystem.models.Clan;
 import de.Z7534.ztone.clansystem.models.ClanMember;
 import de.Z7534.ztone.clansystem.models.ClanWar;
 import de.Z7534.ztone.clansystem.models.Permission;
+import de.Z7534.ztone.clansystem.utils.ColorUtils;
 import de.Z7534.ztone.util.SmallCapsUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
@@ -152,9 +153,9 @@ public class WarManager {
 
         int reqAttacker = war.getRequiredDeathsToLose(attacker.getId());
         int reqDefender = war.getRequiredDeathsToLose(defender.getId());
-        String infoMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §7Teilnehmer: §e" + attackerEligible.size()
-                + " §7vs §e" + defenderEligible.size()
-                + " §8| §7Sieg bei §c75% §7Eliminierungen (§e" + reqDefender + "§7/§e" + reqAttacker + " §7Kills, 1 Leben)!");
+        String infoMsg = formatWithPrefix("&7Teilnehmer: &e" + attackerEligible.size()
+                + " &7vs &e" + defenderEligible.size()
+                + " &8| &7Sieg bei &c75% &7Eliminierungen (&e" + reqDefender + "&7/&e" + reqAttacker + " &7Kills, 1 Leben)!");
         attacker.broadcastMessage(infoMsg);
         defender.broadcastMessage(infoMsg);
 
@@ -195,7 +196,7 @@ public class WarManager {
             plugin.getDatabaseManager().addWarParticipant(war.getId(), clan.getId(), uuid);
             Player p = Bukkit.getPlayer(uuid);
             if (p != null && p.isOnline()) {
-                p.sendMessage(SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §c§lDu wurdest dem laufenden Clankrieg als Kämpfer hinzugefügt! §7(1 Leben)"));
+                sendPrefixed(p, "&c&lDu wurdest dem laufenden Clankrieg als Kämpfer hinzugefügt! &7(1 Leben)");
             }
             if (plugin.getGlowManager() != null) {
                 plugin.getGlowManager().refresh(clan);
@@ -268,7 +269,7 @@ public class WarManager {
         String error = validateAllyInvite(mainClan, allyClan);
         if (error != null) {
             if (inviter != null) {
-                inviter.sendMessage(plugin.getMessageManager().getPrefix() + error);
+                sendPrefixed(inviter, error);
             }
             return false;
         }
@@ -282,19 +283,17 @@ public class WarManager {
         String enemyName = enemy != null ? enemy.getColoredName() : "?";
 
         if (inviter != null) {
-            inviter.sendMessage(plugin.getMessageManager().getPrefix()
-                    + SmallCapsUtil.toSmallCaps("§aDu hast die Allianz §e" + allyClan.getColoredName() + " §ain euren Clankrieg eingeladen!"));
+            sendPrefixed(inviter, "&aDu hast die Allianz &e" + allyClan.getColoredName() + " &ain euren Clankrieg eingeladen!");
         }
 
-        String inviteText = plugin.getMessageManager().getPrefix()
-                + SmallCapsUtil.toSmallCaps("§e" + mainClan.getColoredName() + " §7lädt euch als Kriegs-Allianz gegen §c" + enemyName + " §7ein!");
+        String inviteBody = "&e" + mainClan.getColoredName() + " &7lädt euch als Kriegs-Allianz gegen &c" + enemyName + " &7ein!";
         String acceptCmd = "/clan war accept " + mainClan.getName();
         String denyCmd = "/clan war deny " + mainClan.getName();
 
         for (ClanMember m : allyClan.getMembers().values()) {
             Player p = Bukkit.getPlayer(m.getUuid());
             if (p != null && p.isOnline()) {
-                p.sendMessage(inviteText);
+                sendPrefixed(p, inviteBody);
                 if (m.hasPermission(Permission.WAR_MANAGE) || m.hasPermission(Permission.ALLY_MANAGE) || allyClan.isLeader(m.getUuid())) {
                     plugin.getMessageManager().sendClickableDecision(p, acceptCmd, denyCmd);
                 }
@@ -318,8 +317,7 @@ public class WarManager {
         WarAllyInvite invite = getPendingAllyInvite(invitingMainClan.getId(), allyClan.getId());
         if (invite == null) {
             if (acceptor != null) {
-                acceptor.sendMessage(plugin.getMessageManager().getPrefix()
-                        + SmallCapsUtil.toSmallCaps("§cEs liegt keine aktive Kriegs-Einladung von §e" + invitingMainClan.getName() + " §cvor!"));
+                sendPrefixed(acceptor, "&cEs liegt keine aktive Kriegs-Einladung von &e" + invitingMainClan.getName() + " &cvor!");
             }
             return false;
         }
@@ -328,7 +326,7 @@ public class WarManager {
         String error = validateAllyInvite(invitingMainClan, allyClan);
         if (error != null) {
             if (acceptor != null) {
-                acceptor.sendMessage(plugin.getMessageManager().getPrefix() + error);
+                sendPrefixed(acceptor, error);
             }
             return false;
         }
@@ -336,8 +334,7 @@ public class WarManager {
         ClanWar war = activeWars.get(invite.warId);
         if (war == null || !war.isActive()) {
             if (acceptor != null) {
-                acceptor.sendMessage(plugin.getMessageManager().getPrefix()
-                        + SmallCapsUtil.toSmallCaps("§cDieser Clankrieg ist bereits beendet!"));
+                sendPrefixed(acceptor, "&cDieser Clankrieg ist bereits beendet!");
             }
             return false;
         }
@@ -354,9 +351,9 @@ public class WarManager {
         plugin.getDatabaseManager().saveWarAlly(war.getId(), invitingMainClan.getId(), allyClan.getId());
         plugin.getDatabaseManager().saveWarParticipants(war.getId(), allyClan.getId(), allyFighters);
 
-        String joinedMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §aDie Allianz §e" + allyClan.getColoredName()
-                + " §aist dem Clankrieg auf der Seite von §e" + invitingMainClan.getColoredName()
-                + " §abeigetreten! §7(" + allyFighters.size() + " Kämpfer, 1 Leben)");
+        String joinedMsg = formatWithPrefix("&aDie Allianz &e" + allyClan.getColoredName()
+                + " &aist dem Clankrieg auf der Seite von &e" + invitingMainClan.getColoredName()
+                + " &abeigetreten! &7(" + allyFighters.size() + " Kämpfer, 1 Leben)");
         broadcastToAllWarClans(war, joinedMsg);
         notifyClanMembersOfWarStatus(allyClan, war);
 
@@ -370,19 +367,16 @@ public class WarManager {
         WarAllyInvite invite = getPendingAllyInvite(invitingMainClan.getId(), allyClan.getId());
         if (invite == null) {
             if (denier != null) {
-                denier.sendMessage(plugin.getMessageManager().getPrefix()
-                        + SmallCapsUtil.toSmallCaps("§cEs liegt keine aktive Kriegs-Einladung von §e" + invitingMainClan.getName() + " §cvor!"));
+                sendPrefixed(denier, "&cEs liegt keine aktive Kriegs-Einladung von &e" + invitingMainClan.getName() + " &cvor!");
             }
             return false;
         }
         pendingAllyInvites.remove(getAllyInviteKey(invitingMainClan.getId(), allyClan.getId()));
 
         if (denier != null) {
-            denier.sendMessage(plugin.getMessageManager().getPrefix()
-                    + SmallCapsUtil.toSmallCaps("§7Ihr habt die Kriegs-Einladung von §e" + invitingMainClan.getColoredName() + " §7abgelehnt."));
+            sendPrefixed(denier, "&7Ihr habt die Kriegs-Einladung von &e" + invitingMainClan.getColoredName() + " &7abgelehnt.");
         }
-        invitingMainClan.broadcastMessage(plugin.getMessageManager().getPrefix()
-                + SmallCapsUtil.toSmallCaps("§cDie Allianz §e" + allyClan.getColoredName() + " §chat eure Kriegs-Einladung abgelehnt."));
+        invitingMainClan.broadcastMessage(formatWithPrefix("&cDie Allianz &e" + allyClan.getColoredName() + " &chat eure Kriegs-Einladung abgelehnt."));
         return true;
     }
 
@@ -518,7 +512,16 @@ public class WarManager {
                 double moneyShare = Math.round((TOTAL_WIN_MONEY / splitCount) * 100.0) / 100.0;
                 int pointsShare = TOTAL_WIN_POINTS / splitCount;
                 int warpsShare = (splitCount == 1) ? 3 : 1;
+                String warpsText = warpsShare == 1 ? "1 dauerhafter Warp" : (warpsShare + " dauerhafte Warps");
                 String formattedMoney = String.format(java.util.Locale.GERMANY, "%,.0f", moneyShare);
+
+                if (winningClans.size() > 1) {
+                    List<String> allyNames = new ArrayList<>();
+                    for (int i = 1; i < winningClans.size(); i++) {
+                        allyNames.add(winningClans.get(i).getColoredName());
+                    }
+                    winnerName = winnerMain.getColoredName() + " &7(+ " + String.join("&7, ", allyNames) + "&7)";
+                }
 
                 for (Clan wc : winningClans) {
                     plugin.getClanManager().addPointsToClan(wc, pointsShare);
@@ -529,7 +532,7 @@ public class WarManager {
                     wc.broadcastMessage(plugin.getMessageManager().get("war.won",
                             MessageManager.of(
                                     "points", String.valueOf(pointsShare),
-                                    "warps", String.valueOf(warpsShare),
+                                    "warps", warpsText,
                                     "money", formattedMoney)));
                 }
             }
@@ -688,8 +691,8 @@ public class WarManager {
             if (victimIsMainClan) {
                 int dead = war.getDeadMainParticipants(victimClanId);
                 int required = war.getRequiredDeathsToLose(victimClanId);
-                String deathMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §e" + victimName
-                        + " §7wurde im Clankrieg eliminiert! §4(Ausgeschieden §8| §c" + dead + "/" + required + "§4)");
+                String deathMsg = formatWithPrefix("&e" + victimName
+                        + " &7(&e" + victimClan.getColoredName() + "&7) wurde im Clankrieg eliminiert! &4(Ausgeschieden &8| &c" + dead + "/" + required + "&4)");
                 broadcastToAllWarClans(war, deathMsg);
 
                 if (war.hasMainClanLost(victimClanId)) {
@@ -698,8 +701,8 @@ public class WarManager {
                 }
             } else {
                 // Ally-Spieler ausgeschieden – zählt NICHT zur 75%-Siegquote!
-                String deathMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §e" + victimName
-                        + " §7(Allianz §b" + victimClan.getName() + "§7) wurde eliminiert und ist aus dem Krieg ausgeschieden!");
+                String deathMsg = formatWithPrefix("&e" + victimName
+                        + " &7(Allianz &b" + victimClan.getColoredName() + "&7) wurde im Clankrieg eliminiert und ist ausgeschieden!");
                 broadcastToAllWarClans(war, deathMsg);
             }
         }
@@ -723,14 +726,23 @@ public class WarManager {
         return Collections.unmodifiableCollection(activeWars.values());
     }
 
+    private String formatWithPrefix(String body) {
+        return plugin.getMessageManager().getPrefix() + SmallCapsUtil.toSmallCaps(body);
+    }
+
+    private void sendPrefixed(Player player, String body) {
+        if (player == null || !player.isOnline()) return;
+        player.sendMessage(ColorUtils.colorize(formatWithPrefix(body)));
+    }
+
     private void notifyClanMembersOfWarStatus(Clan clan, ClanWar war) {
         for (ClanMember m : clan.getMembers().values()) {
             Player p = Bukkit.getPlayer(m.getUuid());
             if (p != null && p.isOnline()) {
                 if (war.isParticipant(m.getUuid())) {
-                    p.sendMessage(SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §c§lDu nimmst als Kämpfer an diesem Clankrieg teil! §7(1 Leben)"));
+                    sendPrefixed(p, "&c&lDu nimmst als Kämpfer an diesem Clankrieg teil! &7(1 Leben)");
                 } else {
-                    p.sendMessage(SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §7Du nimmst an diesem Clankrieg als Zuschauer teil."));
+                    sendPrefixed(p, "&7Du nimmst an diesem Clankrieg als Zuschauer teil.");
                 }
             }
         }

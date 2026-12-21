@@ -870,10 +870,11 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
             return;
         }
         invitingClan.removeInvite(player.getUniqueId());
-        player.sendMessage(plugin.getMessageManager().getPrefix()
-                + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Du hast die Einladung von §e" + invitingClan.getColoredName() + " §7abgelehnt."));
+        player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(
+                plugin.getMessageManager().getPrefix()
+                + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&7Du hast die Einladung von &e" + invitingClan.getColoredName() + " &7abgelehnt.")));
         invitingClan.broadcastMessage(plugin.getMessageManager().getPrefix()
-                + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§c" + player.getName() + " §7hat die Clan-Einladung abgelehnt."));
+                + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&c" + player.getName() + " &7hat die Clan-Einladung abgelehnt."));
     }
 
     private void handleApplyDecision(Player player, String[] args, boolean accept) {
@@ -1868,11 +1869,12 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
                 plugin.getAllianceManager().removePendingRequest(senderClan, clan);
 
-                player.sendMessage(plugin.getMessageManager().getPrefix()
-                        + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Ihr habt die Allianz-Anfrage von §e" + senderClan.getColoredName() + " §7abgelehnt."));
+                player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(
+                        plugin.getMessageManager().getPrefix()
+                        + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&7Ihr habt die Allianz-Anfrage von &e" + senderClan.getColoredName() + " &7abgelehnt.")));
 
                 senderClan.broadcastMessage(plugin.getMessageManager().getPrefix()
-                        + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cDer Clan §e" + clan.getColoredName() + " §chat eure Allianz-Anfrage abgelehnt."));
+                        + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("&cDer Clan &e" + clan.getColoredName() + " &chat eure Allianz-Anfrage abgelehnt."));
 
             }
 

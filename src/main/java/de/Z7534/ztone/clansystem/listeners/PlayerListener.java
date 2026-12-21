@@ -97,27 +97,40 @@ public class PlayerListener implements Listener {
             if (activeWars.isEmpty()) return;
 
             for (ClanWar war : activeWars) {
-                int enemyClanId = war.getOpponent(clan.getId());
+                int ourMainId = war.getMainClanIdForSide(clan.getId());
+                if (ourMainId == -1) ourMainId = clan.getId();
+                int enemyClanId = war.getOpponent(ourMainId);
                 Clan enemyClan = plugin.getClanManager().getClan(enemyClanId);
                 String enemyName = enemyClan != null ? enemyClan.getColoredName() : ("Clan #" + enemyClanId);
+                boolean isAlly = war.isAllyInWar(clan.getId());
+                String prefix = plugin.getMessageManager().getPrefix();
 
                 boolean isFighter = war.isParticipant(player.getUniqueId());
+                boolean eliminated = war.isEliminated(player.getUniqueId());
 
-                player.sendMessage("§8§m--------------------------------------------------");
-                player.sendMessage("§8[§6Krieg§8] §c§lACHTUNG: §eDein Clan befindet sich aktuell im Clankrieg gegen " + enemyName + "§e!");
-                if (isFighter) {
-                    int deaths = war.getParticipantDeaths(player.getUniqueId());
-                    int remainingLives = Math.max(0, 3 - deaths);
-                    player.sendMessage("§8[§6Krieg§8] §c§lDu wurdest als KÄMPFER ausgewählt! §7(Verbleibende Leben: §e" + remainingLives + "/3§7)");
-                    player.sendMessage("§8[§6Krieg§8] §ePvP gegen die gegnerischen Kämpfer ist außerhalb von Claims aktiv!");
+                player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m--------------------------------------------------"));
+                player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                        "&c&lAchtung: &eDein Clan befindet sich aktuell " + (isAlly ? "als Kriegs-Allianz " : "") + "im Clankrieg gegen " + enemyName + "&e!")));
+                if (isFighter && !eliminated) {
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                            "&c&lDu nimmst als Kämpfer teil! &7(1 Leben)")));
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                            "&ePvP gegen gegnerische Kämpfer ist außerhalb von Claims aktiv!")));
+                } else if (eliminated) {
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                            "&7Du bist in diesem Clankrieg bereits &4ausgeschieden&7.")));
                 } else {
-                    player.sendMessage("§8[§6Krieg§8] §7Du wurdest nicht als aktiver Kämpfer ausgewählt und nimmst als Zuschauer teil.");
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                            "&7Du nimmst an diesem Clankrieg als Zuschauer teil.")));
                 }
-                player.sendMessage("§8§m--------------------------------------------------");
+                player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m--------------------------------------------------"));
 
                 Title title = Title.title(
-                        Component.text("§c§lCLANKRIEG AKTIV!"),
-                        Component.text(isFighter ? "§eDu bist als §cKämpfer §eim Krieg!" : "§7Dein Clan ist im Krieg!"),
+                        Component.text(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§c§lClankrieg aktiv!")),
+                        Component.text(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                                (isFighter && !eliminated) ? "§eDu bist als §cKämpfer §eim Krieg!"
+                                        : eliminated ? "§7Du bist bereits ausgeschieden."
+                                        : "§7Dein Clan ist im Krieg!")),
                         Title.Times.times(Duration.ofMillis(500), Duration.ofMillis(3500), Duration.ofMillis(1000))
                 );
                 player.showTitle(title);

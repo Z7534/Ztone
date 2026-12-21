@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -49,6 +49,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 41. [Changelog v1.5.0](#changelog-v150)
 42. [Changelog v1.5.1](#changelog-v151)
 43. [Changelog v1.6.0](#changelog-v160)
+44. [Changelog v1.6.1](#changelog-v161)
 
 ---
 
@@ -1100,3 +1101,13 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Global-Chat-Broadcasts gefixt:**
   * Bug in `ConfigManager.loadBroadcastSettings()` behoben (las `"broadcast"` statt `"broadcasts"`, wodurch alle Broadcast-Flags `false` blieben).
   * `member-joined`, `member-left`, `member-kicked`, `alliance-formed` und `alliance-broken` werden nun wieder sauber global im Chat ausgegeben (alle konfigurierbar unter `broadcasts:` in `clansystem/config.yml`).
+
+---
+
+## Changelog v1.6.1
+
+### 💬 Einheitliche `>>`-Prefixe, SmallCaps- & Ally-Anzeige-Fixes
+* **Versionierung:** Plugin auf Version `1.6.1` (`+0.0.1` Patch) angehoben.
+* **Keine `[Krieg]`-Prefixe & keine rohen `&`-Farbcodes mehr:** Alle Kriegsmeldungen in `WarManager`, `PlayerListener`, `ClanCommand` und `clansystem/messages.yml` nutzen nun einheitlich `CLANSYSTEM >>` (sauber über `ColorUtils.colorize` + SmallCaps, kein doppeltes `CLANSYSTEM >> [KRIEG]` und kein rohes `&b&l...` mehr).
+* **Ally-Einbindung komplett:** `ClanWarDetailGUI` zeigt nun auch alle Kämpfer der beigetretenen Kriegs-Allianzen (inkl. Status `IM KAMPF` / `☠ AUSGESCHIEDEN`); Sieger-Meldung zeigt bei Ally-Sieg auch die beteiligten Allianzen (`+ Ally`); `PlayerListener` meldet beim Join auch für Kriegs-Allianzen sauber den Gegner & 1-Leben-Status; `war.won` nutzt korrekten Singular/Plural (`1 dauerhafter Warp` vs. `3 dauerhafte Warps`).
+* **SmallCaps-Fixes:** `DragonEggConfig.getMessage` und `ChatInputManager` formatieren nun alle Nachrichten in SmallCaps; PvPManager `Commands On Kill` nutzt nun `{prefix}`.

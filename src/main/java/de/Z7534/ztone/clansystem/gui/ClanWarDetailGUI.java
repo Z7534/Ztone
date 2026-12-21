@@ -147,6 +147,7 @@ public class ClanWarDetailGUI extends AbstractGUI {
             int kills = war.getKillsForPlayer(u);
 
             List<String> pLore = new ArrayList<>();
+            pLore.add("§7Clan: §e" + mainClan.getName());
             pLore.add("§7Rolle: §e" + m.getDisplayRankName());
             pLore.add("§7Status: " + (dead ? "§4§l☠ AUSGESCHIEDEN" : "§a§l❤ IM KAMPF (1 Leben)"));
             pLore.add("§7Kills im Krieg: §b" + kills);
@@ -156,6 +157,30 @@ public class ClanWarDetailGUI extends AbstractGUI {
                     .name((dead ? "§8§m" : colorPrefix) + m.getName())
                     .lore(pLore)
                     .build());
+        }
+        // Auch Kämpfer der beigetretenen Kriegs-Allianzen anzeigen
+        for (int allyId : war.getAlliesForMainClan(mainClan.getId())) {
+            Clan ally = plugin.getClanManager().getClan(allyId);
+            if (ally == null) continue;
+            for (UUID u : war.getParticipantsFor(allyId)) {
+                if (idx >= slots.length) break;
+                ClanMember m = ally.getMember(u);
+                if (m == null) continue;
+                boolean dead = war.isEliminated(u);
+                int kills = war.getKillsForPlayer(u);
+
+                List<String> pLore = new ArrayList<>();
+                pLore.add("§7Allianz: §b" + ally.getName() + " §8(zählt nicht zur Quote)");
+                pLore.add("§7Rolle: §e" + m.getDisplayRankName());
+                pLore.add("§7Status: " + (dead ? "§4§l☠ AUSGESCHIEDEN" : "§b§l❤ ALLIANZ-KÄMPFER (1 Leben)"));
+                pLore.add("§7Kills im Krieg: §b" + kills);
+
+                setItem(slots[idx++], new ItemBuilder(Material.PLAYER_HEAD)
+                        .skullOwner(m.getUuid())
+                        .name((dead ? "§8§m" : "§b") + m.getName())
+                        .lore(pLore)
+                        .build());
+            }
         }
     }
 

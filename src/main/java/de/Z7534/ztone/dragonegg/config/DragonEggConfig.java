@@ -251,7 +251,7 @@ public class DragonEggConfig {
         for (Map.Entry<String, String> e : placeholders.entrySet()) {
             template = template.replace("{" + e.getKey() + "}", MM.escapeTags(e.getValue()));
         }
-        return MM.deserialize(template).decoration(TextDecoration.ITALIC, false);
+        return MM.deserialize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(template)).decoration(TextDecoration.ITALIC, false);
     }
 
     public Component getMessage(String key) {

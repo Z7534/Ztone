@@ -181,9 +181,9 @@ alliance:
 
 # Kriegs-Nachrichten
 war:
-  preparation-started: "&8[&6Krieg&8] &eDie Vorbereitungszeit läuft! PvP zwischen &c%clan% &eund &c%enemy% &ewird in &c%time% Sekunden &eaktiviert!"
-  pvp-activated: "&8[&6Krieg&8] &c&lDie Vorbereitungszeit ist vorbei! PvP zwischen &e%clan% &cund &e%enemy% &cist ab sofort AKTIV!"
-  admin-deleted: "&8[&6Krieg&8] &eDer Clankrieg zwischen &c%clan% &eund &c%enemy% &ewurde von einem Administrator gelöscht!"
+  preparation-started: "&eDie Vorbereitungszeit läuft! PvP zwischen &c%clan% &eund &c%enemy% &ewird in &c%time% Sekunden &eaktiviert!"
+  pvp-activated: "&c&lDie Vorbereitungszeit ist vorbei! PvP zwischen &e%clan% &cund &e%enemy% &cist ab sofort AKTIV!"
+  admin-deleted: "&eDer Clankrieg zwischen &c%clan% &eund &c%enemy% &ewurde von einem Administrator gelöscht!"
   declared: "&c%clan% &7hat &c%enemy% &7den Krieg erklärt!"
   clan-in-debt: "&cDein Clan ist mit &e-%debt%$ &cim Minus! Clan-Kriege sind gesperrt, bis die Schulden per &e/clan deposit &cbeglichen wurden!"
   target-in-debt: "&cDer gegnerische Clan &e%clan% &chat Schulden (&e-%debt%$&c)! Du kannst diesem Clan keinen Krieg erklären."
@@ -200,7 +200,7 @@ war:
   cannot-war-ally: "&cDu kannst keinem Alliierten den Krieg erklären!"
   surrendered: "&e%clan% &7hat im Krieg gegen &e%enemy% &7kapituliert!"
   ended: "&7Der Krieg zwischen &e%clan% &7und &e%enemy% &7ist beendet!"
-  won: "&aDein Clan hat den Krieg gewonnen! Belohnung: &e+%points% Punkte&a, &e+%warps% dauerhafte Warps&a, &e+%money%$ Clankasse&a!"
+  won: "&aDein Clan hat den Krieg gewonnen! Belohnung: &e+%points% Punkte&a, &e+%warps%&a, &e+%money%$ Clankasse&a!"
   lost: "&cDein Clan hat den Krieg verloren! Strafe: &e-%points% Punkte&c, &e-%money%$ Clankasse&c!"
   debt-warning: "&4ACHTUNG: &cDein Clan ist mit &e-%debt%$ &cim Minus! Clan-Aktionen sind gesperrt, bis die Schulden per &e/clan deposit &cbeglichen wurden!"
   winner: "&6Sieger: &e%clan%"
