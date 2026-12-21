@@ -67,7 +67,7 @@ public class ClanTopGUI extends AbstractGUI {
             headerLore.add("§7gemessen an ihren §eClan-Punkten§7!");
             headerLore.add("");
             headerLore.add("§7Punkte erhält man durch:");
-            headerLore.add("§8» §fGewonnene Clankriege (§e+500 Punkte§f)");
+            headerLore.add("§8» §fGewonnene Clankriege (§e+400 Punkte§f)");
             headerLore.add("§8» §fClan-Level Aufstiege & Quests");
             headerLore.add("");
             headerLore.add("§8Sortierung: Höchste Clan-Punkte zuerst");

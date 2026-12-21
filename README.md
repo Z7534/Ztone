@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.2).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -50,6 +50,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 42. [Changelog v1.5.1](#changelog-v151)
 43. [Changelog v1.6.0](#changelog-v160)
 44. [Changelog v1.6.1](#changelog-v161)
+45. [Changelog v1.6.2](#changelog-v162)
 
 ---
 
@@ -1111,3 +1112,18 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Keine `[Krieg]`-Prefixe & keine rohen `&`-Farbcodes mehr:** Alle Kriegsmeldungen in `WarManager`, `PlayerListener`, `ClanCommand` und `clansystem/messages.yml` nutzen nun einheitlich `CLANSYSTEM >>` (sauber über `ColorUtils.colorize` + SmallCaps, kein doppeltes `CLANSYSTEM >> [KRIEG]` und kein rohes `&b&l...` mehr).
 * **Ally-Einbindung komplett:** `ClanWarDetailGUI` zeigt nun auch alle Kämpfer der beigetretenen Kriegs-Allianzen (inkl. Status `IM KAMPF` / `☠ AUSGESCHIEDEN`); Sieger-Meldung zeigt bei Ally-Sieg auch die beteiligten Allianzen (`+ Ally`); `PlayerListener` meldet beim Join auch für Kriegs-Allianzen sauber den Gegner & 1-Leben-Status; `war.won` nutzt korrekten Singular/Plural (`1 dauerhafter Warp` vs. `3 dauerhafte Warps`).
 * **SmallCaps-Fixes:** `DragonEggConfig.getMessage` und `ChatInputManager` formatieren nun alle Nachrichten in SmallCaps; PvPManager `Commands On Kill` nutzt nun `{prefix}`.
+
+---
+
+## Changelog v1.6.2
+
+### ⚔️ War-GUI-Fixes, Doppelte Death-Message & ProtocolLib-Glow-Fixes
+* **Versionierung:** Plugin auf Version `1.6.2` (`+0.0.1` Patch) angehoben.
+* **War-GUIs aktualisiert (`ClanWarsGUI`, `ClanMainGUI`, `ClanInfoGUI`, `ClanTopGUI`):**
+  * `ClanWarsGUI` zeigt nun das neue 1-Leben- / 75 %-System statt altem `0/3 Tode` und zeigt Kriege jetzt auch für beigetretene **Kriegs-Allianzen** an (`getMainClanIdForSide`); `ClanMainGUI` & `ClanInfoGUI` zählen Ally-Kriege mit; `ClanTopGUI` zeigt `+400 Punkte`.
+* **Saubere Join-Kriegsbox (`PlayerListener`):** Kein wiederholtes `CLANSYSTEM >>` mehr vor jeder Zeile innerhalb der Trennlinien-Box.
+* **Keine doppelte PvP-Death-Message (`EntityDeathListener`):** Unterdrückt die Vanilla-Death-Message (`event.deathMessage(null)`), sobald `Commands On Kill` aktiv ist.
+* **ProtocolLib-Glow-Fix (`GlowPacketHook`, `PvpGlowPacketHook`, `pvpmanager.GlowManager`, `DragonEggManager`):**
+  * `shallowClone()` vor Paket-Änderungen verhindert Cross-Viewer-Glow-Leaks.
+  * `PvpGlowPacketHook.unregister()` entfernt nur noch seinen eigenen Listener statt alle Ztone-Listener (inkl. Clan-Glow).
+  * Metadata-Refresh (`setGlowing(false)` → `setGlowing(true)`) beim Ende von Combat- oder DragonEgg-Glow bei aktivem Clan-Glow, sodass Außenstehende den Spieler sofort nicht mehr glowen sehen.

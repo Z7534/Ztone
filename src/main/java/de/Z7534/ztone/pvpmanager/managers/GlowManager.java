@@ -49,23 +49,23 @@ public class GlowManager {
             }
         } else {
             glowing.remove(uuid);
-            boolean keepGlowing = false;
+            boolean clanGlow = false;
             try {
                 if (plugin.getPlugin().getGlowManager() != null
                         && plugin.getPlugin().getGlowManager().isClanGlowActive(player)) {
-                    keepGlowing = true;
+                    clanGlow = true;
                 }
             } catch (Throwable ignored) {}
-            if (player.hasPotionEffect(PotionEffectType.GLOWING)) {
-                keepGlowing = true;
-            }
-            if (plugin.getPlugin().isDragonEggGlowing(player)) {
-                keepGlowing = true;
-            }
-            if (!keepGlowing) {
+            boolean externalGlow = player.hasPotionEffect(PotionEffectType.GLOWING)
+                    || plugin.getPlugin().isDragonEggGlowing(player);
+            if (!clanGlow && !externalGlow) {
                 if (player.isGlowing()) {
                     player.setGlowing(false);
                 }
+            } else if (clanGlow && !externalGlow) {
+                // Metadata-Refresh erzwingen, damit Nicht-Clan-Mitglieder den beendeten Combat-Glow sofort verlieren
+                player.setGlowing(false);
+                player.setGlowing(true);
             }
         }
     }

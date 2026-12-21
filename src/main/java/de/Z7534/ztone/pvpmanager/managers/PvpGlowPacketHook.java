@@ -23,23 +23,28 @@ public class PvpGlowPacketHook {
     private final Pvpmanager plugin;
     private final GlowManager glowManager;
     private final ProtocolManager protocolManager;
+    private PacketAdapter listener;
 
     public PvpGlowPacketHook(Pvpmanager plugin, GlowManager glowManager) {
         this.plugin = plugin;
         this.glowManager = glowManager;
         this.protocolManager = ProtocolLibrary.getProtocolManager();
-        this.protocolManager.addPacketListener(new PacketAdapter(plugin.getPlugin(), ListenerPriority.HIGHEST,
+        this.listener = new PacketAdapter(plugin.getPlugin(), ListenerPriority.HIGHEST,
                 PacketType.Play.Server.ENTITY_METADATA) {
             @Override
             public void onPacketSending(PacketEvent event) {
                 forceGlowBit(event);
             }
-        });
+        };
+        this.protocolManager.addPacketListener(this.listener);
     }
 
     public void unregister() {
-        if (protocolManager != null) {
-            protocolManager.removePacketListeners(plugin.getPlugin());
+        if (protocolManager != null && listener != null) {
+            try {
+                protocolManager.removePacketListener(listener);
+            } catch (Throwable ignored) {}
+            listener = null;
         }
     }
 
@@ -101,7 +106,9 @@ public class PvpGlowPacketHook {
             }
 
             if (changed) {
-                packet.getDataValueCollectionModifier().write(0, updated);
+                PacketContainer cloned = packet.shallowClone();
+                cloned.getDataValueCollectionModifier().write(0, updated);
+                event.setPacket(cloned);
             }
         } catch (Throwable throwable) {
             plugin.getLogger().fine("Glow-Paket konnte nicht angepasst werden: " + throwable.getMessage());

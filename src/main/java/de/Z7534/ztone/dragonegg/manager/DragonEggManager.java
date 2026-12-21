@@ -183,8 +183,14 @@ public class DragonEggManager {
                 lastClaimWarning.remove(uuid);
                 player.sendMessage(config.getMessage("egg-lost"));
 
-                if (!isOtherGlowActive(player)) {
+                boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(player);
+                boolean otherExternal = isOtherGlowActive(player);
+                if (!clanGlow && !otherExternal) {
                     player.setGlowing(false);
+                } else if (clanGlow && !otherExternal) {
+                    // Metadata-Refresh erzwingen, damit Nicht-Clan-Mitglieder den beendeten DragonEgg-Glow sofort verlieren
+                    player.setGlowing(false);
+                    player.setGlowing(true);
                 }
             }
         }

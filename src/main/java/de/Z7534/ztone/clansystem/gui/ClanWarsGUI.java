@@ -4,7 +4,6 @@ import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.clansystem.models.Clan;
 import de.Z7534.ztone.clansystem.models.ClanMember;
 import de.Z7534.ztone.clansystem.models.ClanWar;
-import de.Z7534.ztone.clansystem.models.Permission;
 import de.Z7534.ztone.clansystem.utils.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -19,103 +18,81 @@ import java.util.UUID;
 public class ClanWarsGUI extends AbstractGUI {
 
     private final Clan clan;
-    private final ClanMember member;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm");
 
     public ClanWarsGUI(Ztone plugin, Player player, Clan clan) {
         super(plugin, player, plugin.getMessageManager().getRaw("gui.wars"), 54);
         this.clan = clan;
-        this.member = clan.getMember(player.getUniqueId());
     }
 
     @Override
     public void setup() {
         fillFancyBorder();
 
+        List<ClanWar> activeWars = plugin.getWarManager().getActiveWarsForClan(clan.getId());
+
         setItem(4, new ItemBuilder(Material.IRON_SWORD)
                 .name("&cKriege")
                 .lore(
-                        "&7Aktive Kriege: &e" + clan.getActiveWars().size(),
+                        "&7Aktive Kriege: &e" + activeWars.size(),
                         "",
-                        "&7Kriege bringen Punkte für",
-                        "&7deinen Clan bei Kills!"
+                        "&7Siegbedingung: &c75% &7Eliminierungen (1 Leben)",
+                        "&7Belohnung: &e+400 Punkte&7, &a+100.000$"
                 )
                 .hideFlags()
                 .build());
 
-        List<ClanWar> activeWars = plugin.getWarManager().getActiveWarsForClan(clan.getId());
         int slot = 10;
-
         for (ClanWar war : activeWars) {
             while (slot % 9 == 0 || slot % 9 == 8) {
                 slot++;
             }
             if (slot >= 26) break;
 
-            int opponentId = war.getOpponent(clan.getId());
+            int ourMainId = war.getMainClanIdForSide(clan.getId());
+            if (ourMainId == -1) continue;
+            int opponentId = war.getOpponent(ourMainId);
+
+            Clan ourMain = plugin.getClanManager().getClan(ourMainId);
             Clan opponent = plugin.getClanManager().getClan(opponentId);
             if (opponent == null) continue;
 
-            boolean isAttacker = war.isAttacker(clan.getId());
+            boolean isAlly = war.isAllyInWar(clan.getId());
+            boolean isAttacker = war.isAttacker(ourMainId);
             int ourPoints = isAttacker ? war.getAttackerPoints() : war.getDefenderPoints();
             int theirPoints = isAttacker ? war.getDefenderPoints() : war.getAttackerPoints();
 
+            int ourDead = war.getDeadMainParticipants(ourMainId);
+            int ourReq = war.getRequiredDeathsToLose(ourMainId);
+            int theirDead = war.getDeadMainParticipants(opponentId);
+            int theirReq = war.getRequiredDeathsToLose(opponentId);
+
+            String ourMainName = ourMain != null ? ourMain.getName() : clan.getName();
+
             List<String> lore = new ArrayList<>();
-            lore.add("&7Rolle: " + (isAttacker ? "&cAngreifer" : "&eVerteidiger"));
+            lore.add("&7Rolle: " + (isAlly ? "&bKriegs-Allianz (" + ourMainName + ")" : (isAttacker ? "&cAngreifer" : "&eVerteidiger")));
             lore.add("&7Gestartet: &e" + dateFormat.format(new Date(war.getStartedAt())));
             lore.add("");
             lore.add("&7Punkte:");
-            lore.add("&a" + clan.getName() + ": &e" + ourPoints);
-            lore.add("&c" + opponent.getName() + ": &e" + theirPoints);
+            lore.add(" &a" + ourMainName + ": &e" + ourPoints);
+            lore.add(" &c" + opponent.getName() + ": &e" + theirPoints);
             lore.add("");
-            lore.add("&6Status &8(3 Tode pro Clankrieg-Kämpfer):");
-            lore.add("&a" + clan.getName() + " &8(Dein Clan):");
-            Set<UUID> ourFighters = war.getParticipantsFor(clan.getId());
-            if (ourFighters.isEmpty()) {
-                for (ClanMember m : clan.getMembers().values()) {
-                    if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) {
-                        int d = war.getParticipantDeaths(m.getUuid());
-                        lore.add(" &8- &e" + m.getName() + ": " + (d >= 3 ? "&43/3 K.O." : "&c" + d + "/3 Tode"));
-                    }
-                }
-            } else {
-                for (UUID u : ourFighters) {
-                    ClanMember m = clan.getMember(u);
-                    String name = m != null ? m.getName() : u.toString();
-                    int d = war.getParticipantDeaths(u);
-                    lore.add(" &8- &e" + name + ": " + (d >= 3 ? "&43/3 K.O." : "&c" + d + "/3 Tode"));
-                }
-            }
-            lore.add("&c" + opponent.getName() + " &8(Gegner):");
-            Set<UUID> theirFighters = war.getParticipantsFor(opponent.getId());
-            if (theirFighters.isEmpty()) {
-                for (ClanMember m : opponent.getMembers().values()) {
-                    if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) {
-                        int d = war.getParticipantDeaths(m.getUuid());
-                        lore.add(" &8- &e" + m.getName() + ": " + (d >= 3 ? "&43/3 K.O." : "&c" + d + "/3 Tode"));
-                    }
-                }
-            } else {
-                for (UUID u : theirFighters) {
-                    ClanMember m = opponent.getMember(u);
-                    String name = m != null ? m.getName() : u.toString();
-                    int d = war.getParticipantDeaths(u);
-                    lore.add(" &8- &e" + name + ": " + (d >= 3 ? "&43/3 K.O." : "&c" + d + "/3 Tode"));
-                }
-            }
+            lore.add("&6Fortschritt &8(75% Eliminierungen, 1 Leben):");
+            lore.add("&a" + ourMainName + " &8(" + ourDead + "/" + ourReq + " ausgeschieden):");
+            addParticipantsLore(lore, ourMain, war);
+            lore.add("&c" + opponent.getName() + " &8(" + theirDead + "/" + theirReq + " ausgeschieden):");
+            addParticipantsLore(lore, opponent, war);
 
             lore.add("");
             lore.add("&e▶ Klicke für detaillierte Kriegs-Statistiken");
 
             final ClanWar finalWar = war;
             setItem(slot, new ItemBuilder(Material.IRON_SWORD)
-                    .name("&c⚔ " + opponent.getName())
+                    .name((isAlly ? "&b⚔ " : "&c⚔ ") + opponent.getName() + (isAlly ? " &8(&bAllianz&8)" : ""))
                     .lore(lore)
                     .glow()
                     .hideFlags()
-                    .build(), () -> {
-                new ClanWarDetailGUI(plugin, player, clan, finalWar).open();
-            });
+                    .build(), () -> new ClanWarDetailGUI(plugin, player, clan, finalWar).open());
 
             slot++;
         }
@@ -159,7 +136,34 @@ public class ClanWarsGUI extends AbstractGUI {
         }
 
         addBackButton(49, () -> new ClanMainGUI(plugin, player, clan).open());
-
         fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
+    }
+
+    private void addParticipantsLore(List<String> lore, Clan mainClan, ClanWar war) {
+        if (mainClan == null) return;
+        Set<UUID> fighters = war.getParticipantsFor(mainClan.getId());
+        int shown = 0;
+        for (UUID u : fighters) {
+            if (shown >= 5) {
+                lore.add(" &8... und " + (fighters.size() - shown) + " weitere");
+                break;
+            }
+            ClanMember m = mainClan.getMember(u);
+            String name = m != null ? m.getName() : u.toString();
+            boolean dead = war.isEliminated(u);
+            lore.add(" &8- &e" + name + ": " + (dead ? "&4☠ Ausgeschieden" : "&a❤ Aktiv"));
+            shown++;
+        }
+        Set<Integer> allies = war.getAlliesForMainClan(mainClan.getId());
+        if (!allies.isEmpty()) {
+            List<String> names = new ArrayList<>();
+            for (int allyId : allies) {
+                Clan ally = plugin.getClanManager().getClan(allyId);
+                if (ally != null) names.add(ally.getName());
+            }
+            if (!names.isEmpty()) {
+                lore.add(" &8+ &bAllianz: " + String.join(", ", names));
+            }
+        }
     }
 }

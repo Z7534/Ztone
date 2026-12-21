@@ -286,13 +286,16 @@ public class ClanMainGUI extends AbstractGUI {
             new ClanAlliesGUI(plugin, player, clan).open();
         });
 
-        boolean atWar = !clan.getActiveWars().isEmpty();
+        int activeWarCount = plugin.getWarManager() != null
+                ? plugin.getWarManager().getActiveWarsForClan(clan.getId()).size()
+                : clan.getActiveWars().size();
+        boolean atWar = activeWarCount > 0;
         setItem(38, new ItemBuilder(Material.IRON_SWORD)
                 .name((atWar ? "&c&l⚔ Kriege" : "&c&l➔ Kriege"))
                 .lore(
                         "&7Zeige aktive Kriege und",
                         "&7Kriegshistorie an.",
-                        "&7Aktive Kriege: " + (atWar ? "&c" : "&a") + clan.getActiveWars().size(),
+                        "&7Aktive Kriege: " + (atWar ? "&c" : "&a") + activeWarCount,
                         "",
                         "&a▶ &7Klicke zum Öffnen"
                 )

@@ -64,6 +64,9 @@ public class EntityDeathListener implements Listener {
                 .getStringList("Player Kills.WorldGuard Exclusions").contains(victim.getWorld().getName());
 
         if (!excluded) {
+            if (!plugin.getConfigManager().config().getStringList("Player Kills.Commands On Kill.Commands").isEmpty()) {
+                event.deathMessage(null);
+            }
             handleRewardsAndPenalties(killer, victim);
             handleCommandsOnKill(killer, victim, event);
             handleDeathEffects(victim);

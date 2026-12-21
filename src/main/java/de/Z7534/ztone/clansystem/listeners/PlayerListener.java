@@ -109,18 +109,18 @@ public class PlayerListener implements Listener {
                 boolean eliminated = war.isEliminated(player.getUniqueId());
 
                 player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m--------------------------------------------------"));
-                player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
                         "&c&lAchtung: &eDein Clan befindet sich aktuell " + (isAlly ? "als Kriegs-Allianz " : "") + "im Clankrieg gegen " + enemyName + "&e!")));
                 if (isFighter && !eliminated) {
-                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
                             "&c&lDu nimmst als Kämpfer teil! &7(1 Leben)")));
-                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
                             "&ePvP gegen gegnerische Kämpfer ist außerhalb von Claims aktiv!")));
                 } else if (eliminated) {
-                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
                             "&7Du bist in diesem Clankrieg bereits &4ausgeschieden&7.")));
                 } else {
-                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(prefix + de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
+                    player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(
                             "&7Du nimmst an diesem Clankrieg als Zuschauer teil.")));
                 }
                 player.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m--------------------------------------------------"));
