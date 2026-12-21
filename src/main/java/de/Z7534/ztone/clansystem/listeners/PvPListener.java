@@ -73,8 +73,10 @@ public class PvPListener implements Listener {
 
         boolean inClaim = plugin.isInAnyClaim(victim.getLocation()) || plugin.isInAnyClaim(killer.getLocation());
 
-        ClanWar war = plugin.getWarManager().getWarBetween(killerClan.getId(), victimClan.getId());
-        if (!inClaim && war != null && war.isPvpActive() && war.isParticipant(killer.getUniqueId()) && war.isParticipant(victim.getUniqueId())) {
+        ClanWar war = plugin.getWarManager().getActiveWarBetweenSides(killerClan.getId(), victimClan.getId());
+        if (!inClaim && war != null && war.isPvpActive()
+                && war.isActiveParticipant(killer.getUniqueId())
+                && war.isActiveParticipant(victim.getUniqueId())) {
 
             plugin.getWarManager().recordKill(killer.getUniqueId(), victim.getUniqueId(),
                     killerClan.getId(), victimClan.getId());

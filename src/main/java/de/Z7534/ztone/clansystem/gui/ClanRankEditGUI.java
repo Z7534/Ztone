@@ -82,6 +82,9 @@ public class ClanRankEditGUI extends AbstractGUI {
                     .build(), () -> {
                 rank.togglePermission(permission);
                 plugin.getDatabaseManager().updateRank(rank);
+                if (permission == Permission.WAR_ALWAYS_PVP && plugin.getWarManager() != null) {
+                    plugin.getWarManager().syncClanParticipants(clan);
+                }
                 refresh();
                 player.updateInventory();
             });

@@ -794,6 +794,9 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
 
         targetMember.setRank(nextRank);
         plugin.getDatabaseManager().updateMember(targetMember);
+        if (plugin.getWarManager() != null) {
+            plugin.getWarManager().syncParticipantIfEligible(clan, targetMember.getUuid());
+        }
 
         plugin.getMessageManager().send(sender, "admin.promote-success", MessageManager.of("player", resolvedName, "clan", clan.getName(), "rank", nextRank.getName()));
 
@@ -867,6 +870,9 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
 
         targetMember.setRank(prevRank);
         plugin.getDatabaseManager().updateMember(targetMember);
+        if (plugin.getWarManager() != null) {
+            plugin.getWarManager().syncParticipantIfEligible(clan, targetMember.getUuid());
+        }
 
         plugin.getMessageManager().send(sender, "admin.demote-success", MessageManager.of("player", resolvedName, "clan", clan.getName(), "rank", prevRank.getName()));
 

@@ -116,10 +116,13 @@ public class ConfigManager {
     private boolean disableAllyFire;
     private int warPreparationTimeSeconds = 60;
 
-    private boolean broadcastClanCreated;
-    private boolean broadcastClanDisbanded;
-    private boolean broadcastMemberJoined;
-    private boolean broadcastMemberLeft;
+    private boolean broadcastClanCreated = true;
+    private boolean broadcastClanDisbanded = true;
+    private boolean broadcastMemberJoined = true;
+    private boolean broadcastMemberLeft = true;
+    private boolean broadcastMemberKicked = true;
+    private boolean broadcastAllianceFormed = true;
+    private boolean broadcastAllianceBroken = true;
 
     private final List<ClanRank> defaultRanks;
     private boolean chestLogging;
@@ -302,12 +305,18 @@ public class ConfigManager {
     }
 
     private void loadBroadcastSettings() {
-        ConfigurationSection bc = clanConfig.getConfigurationSection("broadcast");
+        ConfigurationSection bc = clanConfig.getConfigurationSection("broadcasts");
+        if (bc == null) {
+            bc = clanConfig.getConfigurationSection("broadcast");
+        }
         if (bc != null) {
             broadcastClanCreated = bc.getBoolean("clan-created", true);
             broadcastClanDisbanded = bc.getBoolean("clan-disbanded", true);
             broadcastMemberJoined = bc.getBoolean("member-joined", true);
             broadcastMemberLeft = bc.getBoolean("member-left", true);
+            broadcastMemberKicked = bc.getBoolean("member-kicked", true);
+            broadcastAllianceFormed = bc.getBoolean("alliance-formed", true);
+            broadcastAllianceBroken = bc.getBoolean("alliance-broken", true);
         }
     }
 
@@ -480,6 +489,9 @@ public class ConfigManager {
     public boolean isBroadcastClanDisbanded() { return broadcastClanDisbanded; }
     public boolean isBroadcastMemberJoined() { return broadcastMemberJoined; }
     public boolean isBroadcastMemberLeft() { return broadcastMemberLeft; }
+    public boolean isBroadcastMemberKicked() { return broadcastMemberKicked; }
+    public boolean isBroadcastAllianceFormed() { return broadcastAllianceFormed; }
+    public boolean isBroadcastAllianceBroken() { return broadcastAllianceBroken; }
 
     public List<ClanRank> getDefaultRanks() { return defaultRanks; }
     public boolean isChestLogging() { return chestLogging; }

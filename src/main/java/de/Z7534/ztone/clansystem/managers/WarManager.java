@@ -5,6 +5,7 @@ import de.Z7534.ztone.clansystem.models.Clan;
 import de.Z7534.ztone.clansystem.models.ClanMember;
 import de.Z7534.ztone.clansystem.models.ClanWar;
 import de.Z7534.ztone.clansystem.models.Permission;
+import de.Z7534.ztone.util.SmallCapsUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
@@ -18,16 +19,38 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class WarManager {
 
+    private static final double TOTAL_WIN_MONEY = 100_000.0;
+    private static final int TOTAL_WIN_POINTS = 400;
+    private static final double LOSE_MONEY_PENALTY = 50_000.0;
+    private static final int LOSE_POINTS_PENALTY = 200;
+    private static final long ALLY_INVITE_TIMEOUT_MS = 5L * 60L * 1000L;
+
+    public static final class WarAllyInvite {
+        public final int warId;
+        public final int invitingMainClanId;
+        public final int allyClanId;
+        public final long createdAt;
+
+        public WarAllyInvite(int warId, int invitingMainClanId, int allyClanId) {
+            this.warId = warId;
+            this.invitingMainClanId = invitingMainClanId;
+            this.allyClanId = allyClanId;
+            this.createdAt = System.currentTimeMillis();
+        }
+    }
+
     private final Ztone plugin;
     private final Map<Integer, ClanWar> activeWars;
     private final Map<String, ClanWar> warsByClanPair;
     private final Map<Integer, BukkitTask> preparationTasks;
+    private final Map<String, WarAllyInvite> pendingAllyInvites;
 
     public WarManager(Ztone plugin) {
         this.plugin = plugin;
         this.activeWars = new ConcurrentHashMap<>();
         this.warsByClanPair = new ConcurrentHashMap<>();
         this.preparationTasks = new ConcurrentHashMap<>();
+        this.pendingAllyInvites = new ConcurrentHashMap<>();
     }
 
     public void registerWar(ClanWar war) {
@@ -53,6 +76,10 @@ public class WarManager {
         return first + "-" + second;
     }
 
+    private String getAllyInviteKey(int invitingMainClanId, int allyClanId) {
+        return invitingMainClanId + "->" + allyClanId;
+    }
+
     public ClanWar declareWar(Clan attacker, Clan defender) {
         if (!attacker.hasAnyMemberWithPermission(Permission.WAR_ALWAYS_PVP) || !defender.hasAnyMemberWithPermission(Permission.WAR_ALWAYS_PVP)) {
             return null;
@@ -60,7 +87,7 @@ public class WarManager {
         if (attacker.isInDebt() || defender.isInDebt()) {
             return null;
         }
-        if (!attacker.getActiveWars().isEmpty() || !defender.getActiveWars().isEmpty()) {
+        if (getActiveWarForClanOrAlly(attacker.getId()) != null || getActiveWarForClanOrAlly(defender.getId()) != null) {
             return null;
         }
         if (attacker.hasWarCooldown() || defender.hasWarCooldown()) {
@@ -70,6 +97,7 @@ public class WarManager {
             return null;
         }
 
+        // Alle Mitglieder mit WAR_ALWAYS_PVP nehmen teil (kein Limit mehr!)
         List<UUID> attackerEligible = new ArrayList<>();
         for (ClanMember m : attacker.getMembers().values()) {
             if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) {
@@ -84,20 +112,13 @@ public class WarManager {
             }
         }
 
-        int fighterCount = Math.min(attackerEligible.size(), defenderEligible.size());
-        if (fighterCount <= 0) {
+        if (attackerEligible.isEmpty() || defenderEligible.isEmpty()) {
             return null;
         }
 
-        Collections.shuffle(attackerEligible);
-        Collections.shuffle(defenderEligible);
-
-        List<UUID> selectedAttacker = new ArrayList<>(attackerEligible.subList(0, fighterCount));
-        List<UUID> selectedDefender = new ArrayList<>(defenderEligible.subList(0, fighterCount));
-
         ClanWar war = new ClanWar(attacker.getId(), defender.getId());
-        war.setParticipants(attacker.getId(), selectedAttacker);
-        war.setParticipants(defender.getId(), selectedDefender);
+        war.setParticipants(attacker.getId(), attackerEligible);
+        war.setParticipants(defender.getId(), defenderEligible);
 
         int prepSeconds = plugin.getConfigManager().getWarPreparationTimeSeconds();
         if (prepSeconds > 0) {
@@ -118,8 +139,8 @@ public class WarManager {
         war.setId(warId);
         registerWar(war);
 
-        plugin.getDatabaseManager().saveWarParticipants(warId, attacker.getId(), selectedAttacker);
-        plugin.getDatabaseManager().saveWarParticipants(warId, defender.getId(), selectedDefender);
+        plugin.getDatabaseManager().saveWarParticipants(warId, attacker.getId(), attackerEligible);
+        plugin.getDatabaseManager().saveWarParticipants(warId, defender.getId(), defenderEligible);
 
         attacker.addWar(defender.getId());
         defender.addWar(attacker.getId());
@@ -129,9 +150,13 @@ public class WarManager {
         attacker.broadcastMessage(declaredMessage);
         defender.broadcastMessage(declaredMessage);
 
-        String fairnessMsg = "§8[§6Krieg§8] §7Ausgeglichener Clankrieg: §e" + fighterCount + " vs " + fighterCount + " §7Kämpfer (zufällig aus berechtigten Mitgliedern gewählt)!";
-        attacker.broadcastMessage(fairnessMsg);
-        defender.broadcastMessage(fairnessMsg);
+        int reqAttacker = war.getRequiredDeathsToLose(attacker.getId());
+        int reqDefender = war.getRequiredDeathsToLose(defender.getId());
+        String infoMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §7Teilnehmer: §e" + attackerEligible.size()
+                + " §7vs §e" + defenderEligible.size()
+                + " §8| §7Sieg bei §c75% §7Eliminierungen (§e" + reqDefender + "§7/§e" + reqAttacker + " §7Kills, 1 Leben)!");
+        attacker.broadcastMessage(infoMsg);
+        defender.broadcastMessage(infoMsg);
 
         notifyClanMembersOfWarStatus(attacker, war);
         notifyClanMembersOfWarStatus(defender, war);
@@ -146,6 +171,233 @@ public class WarManager {
         }
 
         return war;
+    }
+
+    /**
+     * Nur rein, nicht raus: Bekommt ein Mitglied während eines laufenden Krieges die Permission
+     * WAR_ALWAYS_PVP (z. B. Beförderung, Rang-Update, Beitritt), wird es sofort als Teilnehmer
+     * hinzugefügt. Ein Verlust der Permission entfernt es NICHT mehr aus dem Krieg.
+     */
+    public void syncParticipantIfEligible(Clan clan, UUID uuid) {
+        if (clan == null || uuid == null) return;
+        ClanWar war = getActiveWarForClanOrAlly(clan.getId());
+        if (war == null) return;
+
+        ClanMember member = clan.getMember(uuid);
+        if (member == null || !member.hasPermission(Permission.WAR_ALWAYS_PVP)) {
+            return;
+        }
+        if (war.isParticipant(uuid)) {
+            return;
+        }
+
+        if (war.addParticipant(clan.getId(), uuid)) {
+            plugin.getDatabaseManager().addWarParticipant(war.getId(), clan.getId(), uuid);
+            Player p = Bukkit.getPlayer(uuid);
+            if (p != null && p.isOnline()) {
+                p.sendMessage(SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §c§lDu wurdest dem laufenden Clankrieg als Kämpfer hinzugefügt! §7(1 Leben)"));
+            }
+            if (plugin.getGlowManager() != null) {
+                plugin.getGlowManager().refresh(clan);
+            }
+        }
+    }
+
+    public void syncClanParticipants(Clan clan) {
+        if (clan == null) return;
+        if (getActiveWarForClanOrAlly(clan.getId()) == null) return;
+        for (ClanMember member : clan.getMembers().values()) {
+            if (member.hasPermission(Permission.WAR_ALWAYS_PVP)) {
+                syncParticipantIfEligible(clan, member.getUuid());
+            }
+        }
+    }
+
+    // ==================== WAR-ALLIES ====================
+
+    /**
+     * Prüft, ob ein verbündeter Clan in den aktiven Krieg eingeladen werden darf.
+     * Gibt null zurück, wenn erlaubt; sonst eine SmallCaps-Fehlermeldung.
+     */
+    public String validateAllyInvite(Clan mainClan, Clan allyClan) {
+        if (mainClan == null || allyClan == null) {
+            return SmallCapsUtil.toSmallCaps("§cUngültiger Clan!");
+        }
+        ClanWar war = getActiveMainWar(mainClan.getId());
+        if (war == null) {
+            return SmallCapsUtil.toSmallCaps("§cDein Clan befindet sich aktuell in keinem eigenen Clankrieg!");
+        }
+        if (mainClan.getId() == allyClan.getId()) {
+            return SmallCapsUtil.toSmallCaps("§cDu kannst deinen eigenen Clan nicht einladen!");
+        }
+        if (!mainClan.isAlliedWith(allyClan.getId())) {
+            return SmallCapsUtil.toSmallCaps("§cIhr seid nicht mit §e" + allyClan.getName() + " §cverbündet!");
+        }
+        int enemyMainId = war.getOpponent(mainClan.getId());
+        Clan enemyMain = plugin.getClanManager().getClan(enemyMainId);
+        if (enemyMain != null && enemyMain.isAlliedWith(allyClan.getId())) {
+            return SmallCapsUtil.toSmallCaps("§e" + allyClan.getName() + " §cist mit beiden Kriegsparteien verbündet und kann nicht eingeladen werden!");
+        }
+        if (war.involvesOrAlly(allyClan.getId())) {
+            return SmallCapsUtil.toSmallCaps("§e" + allyClan.getName() + " §cnimmt bereits an diesem Clankrieg teil!");
+        }
+        if (getActiveWarForClanOrAlly(allyClan.getId()) != null) {
+            return SmallCapsUtil.toSmallCaps("§e" + allyClan.getName() + " §cbefindet sich bereits in einem anderen Clankrieg!");
+        }
+        if (!allyClan.hasAnyMemberWithPermission(Permission.WAR_ALWAYS_PVP)) {
+            return SmallCapsUtil.toSmallCaps("§e" + allyClan.getName() + " §chat keine Mitglieder mit Clankrieg-PvP-Rechten!");
+        }
+        return null;
+    }
+
+    public List<Clan> getInvitableAllies(Clan mainClan) {
+        List<Clan> result = new ArrayList<>();
+        if (mainClan == null || getActiveMainWar(mainClan.getId()) == null) {
+            return result;
+        }
+        for (int allyId : mainClan.getAllies()) {
+            Clan ally = plugin.getClanManager().getClan(allyId);
+            if (ally != null && validateAllyInvite(mainClan, ally) == null) {
+                result.add(ally);
+            }
+        }
+        return result;
+    }
+
+    public boolean inviteAllyToWar(Clan mainClan, Clan allyClan, Player inviter) {
+        String error = validateAllyInvite(mainClan, allyClan);
+        if (error != null) {
+            if (inviter != null) {
+                inviter.sendMessage(plugin.getMessageManager().getPrefix() + error);
+            }
+            return false;
+        }
+
+        ClanWar war = getActiveMainWar(mainClan.getId());
+        String key = getAllyInviteKey(mainClan.getId(), allyClan.getId());
+        pendingAllyInvites.put(key, new WarAllyInvite(war.getId(), mainClan.getId(), allyClan.getId()));
+
+        int enemyId = war.getOpponent(mainClan.getId());
+        Clan enemy = plugin.getClanManager().getClan(enemyId);
+        String enemyName = enemy != null ? enemy.getColoredName() : "?";
+
+        if (inviter != null) {
+            inviter.sendMessage(plugin.getMessageManager().getPrefix()
+                    + SmallCapsUtil.toSmallCaps("§aDu hast die Allianz §e" + allyClan.getColoredName() + " §ain euren Clankrieg eingeladen!"));
+        }
+
+        String inviteText = plugin.getMessageManager().getPrefix()
+                + SmallCapsUtil.toSmallCaps("§e" + mainClan.getColoredName() + " §7lädt euch als Kriegs-Allianz gegen §c" + enemyName + " §7ein!");
+        String acceptCmd = "/clan war accept " + mainClan.getName();
+        String denyCmd = "/clan war deny " + mainClan.getName();
+
+        for (ClanMember m : allyClan.getMembers().values()) {
+            Player p = Bukkit.getPlayer(m.getUuid());
+            if (p != null && p.isOnline()) {
+                p.sendMessage(inviteText);
+                if (m.hasPermission(Permission.WAR_MANAGE) || m.hasPermission(Permission.ALLY_MANAGE) || allyClan.isLeader(m.getUuid())) {
+                    plugin.getMessageManager().sendClickableDecision(p, acceptCmd, denyCmd);
+                }
+            }
+        }
+        return true;
+    }
+
+    public WarAllyInvite getPendingAllyInvite(int invitingMainClanId, int allyClanId) {
+        String key = getAllyInviteKey(invitingMainClanId, allyClanId);
+        WarAllyInvite invite = pendingAllyInvites.get(key);
+        if (invite == null) return null;
+        if (System.currentTimeMillis() - invite.createdAt > ALLY_INVITE_TIMEOUT_MS) {
+            pendingAllyInvites.remove(key);
+            return null;
+        }
+        return invite;
+    }
+
+    public boolean acceptWarAllyInvite(Clan allyClan, Clan invitingMainClan, Player acceptor) {
+        WarAllyInvite invite = getPendingAllyInvite(invitingMainClan.getId(), allyClan.getId());
+        if (invite == null) {
+            if (acceptor != null) {
+                acceptor.sendMessage(plugin.getMessageManager().getPrefix()
+                        + SmallCapsUtil.toSmallCaps("§cEs liegt keine aktive Kriegs-Einladung von §e" + invitingMainClan.getName() + " §cvor!"));
+            }
+            return false;
+        }
+        pendingAllyInvites.remove(getAllyInviteKey(invitingMainClan.getId(), allyClan.getId()));
+
+        String error = validateAllyInvite(invitingMainClan, allyClan);
+        if (error != null) {
+            if (acceptor != null) {
+                acceptor.sendMessage(plugin.getMessageManager().getPrefix() + error);
+            }
+            return false;
+        }
+
+        ClanWar war = activeWars.get(invite.warId);
+        if (war == null || !war.isActive()) {
+            if (acceptor != null) {
+                acceptor.sendMessage(plugin.getMessageManager().getPrefix()
+                        + SmallCapsUtil.toSmallCaps("§cDieser Clankrieg ist bereits beendet!"));
+            }
+            return false;
+        }
+
+        List<UUID> allyFighters = new ArrayList<>();
+        for (ClanMember m : allyClan.getMembers().values()) {
+            if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) {
+                allyFighters.add(m.getUuid());
+            }
+        }
+
+        war.addAlly(invitingMainClan.getId(), allyClan.getId());
+        war.setParticipants(allyClan.getId(), allyFighters);
+        plugin.getDatabaseManager().saveWarAlly(war.getId(), invitingMainClan.getId(), allyClan.getId());
+        plugin.getDatabaseManager().saveWarParticipants(war.getId(), allyClan.getId(), allyFighters);
+
+        String joinedMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §aDie Allianz §e" + allyClan.getColoredName()
+                + " §aist dem Clankrieg auf der Seite von §e" + invitingMainClan.getColoredName()
+                + " §abeigetreten! §7(" + allyFighters.size() + " Kämpfer, 1 Leben)");
+        broadcastToAllWarClans(war, joinedMsg);
+        notifyClanMembersOfWarStatus(allyClan, war);
+
+        if (plugin.getGlowManager() != null) {
+            plugin.getGlowManager().refresh(allyClan);
+        }
+        return true;
+    }
+
+    public boolean denyWarAllyInvite(Clan allyClan, Clan invitingMainClan, Player denier) {
+        WarAllyInvite invite = getPendingAllyInvite(invitingMainClan.getId(), allyClan.getId());
+        if (invite == null) {
+            if (denier != null) {
+                denier.sendMessage(plugin.getMessageManager().getPrefix()
+                        + SmallCapsUtil.toSmallCaps("§cEs liegt keine aktive Kriegs-Einladung von §e" + invitingMainClan.getName() + " §cvor!"));
+            }
+            return false;
+        }
+        pendingAllyInvites.remove(getAllyInviteKey(invitingMainClan.getId(), allyClan.getId()));
+
+        if (denier != null) {
+            denier.sendMessage(plugin.getMessageManager().getPrefix()
+                    + SmallCapsUtil.toSmallCaps("§7Ihr habt die Kriegs-Einladung von §e" + invitingMainClan.getColoredName() + " §7abgelehnt."));
+        }
+        invitingMainClan.broadcastMessage(plugin.getMessageManager().getPrefix()
+                + SmallCapsUtil.toSmallCaps("§cDie Allianz §e" + allyClan.getColoredName() + " §chat eure Kriegs-Einladung abgelehnt."));
+        return true;
+    }
+
+    private void broadcastToAllWarClans(ClanWar war, String message) {
+        Set<Integer> clanIds = new LinkedHashSet<>();
+        clanIds.add(war.getAttackerClanId());
+        clanIds.add(war.getDefenderClanId());
+        clanIds.addAll(war.getAttackerAllies());
+        clanIds.addAll(war.getDefenderAllies());
+        for (int id : clanIds) {
+            Clan c = plugin.getClanManager().getClan(id);
+            if (c != null) {
+                c.broadcastMessage(message);
+            }
+        }
     }
 
     public void schedulePvpActivation(int warId, long ticks) {
@@ -181,13 +433,16 @@ public class WarManager {
                 MessageManager.of("clan", clanA != null ? clanA.getColoredName() : "?",
                         "enemy", clanB != null ? clanB.getColoredName() : "?"));
 
-        if (clanA != null) {
-            clanA.broadcastMessage(activatedMsg);
-            broadcastWarStartEffects(clanA);
+        broadcastToAllWarClans(war, activatedMsg);
+        if (clanA != null) broadcastWarStartEffects(clanA);
+        if (clanB != null) broadcastWarStartEffects(clanB);
+        for (int allyId : war.getAttackerAllies()) {
+            Clan ally = plugin.getClanManager().getClan(allyId);
+            if (ally != null) broadcastWarStartEffects(ally);
         }
-        if (clanB != null) {
-            clanB.broadcastMessage(activatedMsg);
-            broadcastWarStartEffects(clanB);
+        for (int allyId : war.getDefenderAllies()) {
+            Clan ally = plugin.getClanManager().getClan(allyId);
+            if (ally != null) broadcastWarStartEffects(ally);
         }
     }
 
@@ -197,8 +452,8 @@ public class WarManager {
             if (p != null && p.isOnline()) {
                 p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 1.0f);
                 Title title = Title.title(
-                        Component.text("§c§lKRIEG GESTARTET!"),
-                        Component.text("§ePvP ist ab sofort aktiv!"),
+                        Component.text(SmallCapsUtil.toSmallCaps("§c§lKrieg gestartet!")),
+                        Component.text(SmallCapsUtil.toSmallCaps("§ePvP ist ab sofort aktiv!")),
                         Title.Times.times(Duration.ofMillis(500), Duration.ofMillis(3000), Duration.ofMillis(1000))
                 );
                 p.showTitle(title);
@@ -218,6 +473,7 @@ public class WarManager {
         if (task != null) {
             task.cancel();
         }
+        pendingAllyInvites.values().removeIf(inv -> inv.warId == war.getId());
 
         war.end(winnerId);
         plugin.getDatabaseManager().updateWar(war);
@@ -243,30 +499,51 @@ public class WarManager {
         String winnerName = "Unentschieden";
         if (winnerId != null) {
             int loserId = (winnerId == clanIdA) ? clanIdB : clanIdA;
-            Clan winner = plugin.getClanManager().getClan(winnerId);
-            Clan loser = plugin.getClanManager().getClan(loserId);
+            Clan winnerMain = plugin.getClanManager().getClan(winnerId);
+            Clan loserMain = plugin.getClanManager().getClan(loserId);
 
-            if (winner != null) {
-                winnerName = winner.getColoredName();
-                plugin.getClanManager().addPointsToClan(winner, 500);
-                winner.setBonusWarps(winner.getBonusWarps() + 3);
-                winner.setBalance(winner.getBalance() + 50000.0);
-                plugin.getClanManager().updateClanInDatabase(winner);
+            if (winnerMain != null) {
+                winnerName = winnerMain.getColoredName();
 
-                winner.broadcastMessage(plugin.getMessageManager().get("war.won",
-                        MessageManager.of("points", "500", "warps", "3", "money", "50.000")));
+                List<Clan> winningClans = new ArrayList<>();
+                winningClans.add(winnerMain);
+                for (int allyId : war.getAlliesForMainClan(winnerId)) {
+                    Clan ally = plugin.getClanManager().getClan(allyId);
+                    if (ally != null) {
+                        winningClans.add(ally);
+                    }
+                }
+
+                int splitCount = winningClans.size();
+                double moneyShare = Math.round((TOTAL_WIN_MONEY / splitCount) * 100.0) / 100.0;
+                int pointsShare = TOTAL_WIN_POINTS / splitCount;
+                int warpsShare = (splitCount == 1) ? 3 : 1;
+                String formattedMoney = String.format(java.util.Locale.GERMANY, "%,.0f", moneyShare);
+
+                for (Clan wc : winningClans) {
+                    plugin.getClanManager().addPointsToClan(wc, pointsShare);
+                    wc.setBonusWarps(wc.getBonusWarps() + warpsShare);
+                    wc.setBalance(wc.getBalance() + moneyShare);
+                    plugin.getClanManager().updateClanInDatabase(wc);
+
+                    wc.broadcastMessage(plugin.getMessageManager().get("war.won",
+                            MessageManager.of(
+                                    "points", String.valueOf(pointsShare),
+                                    "warps", String.valueOf(warpsShare),
+                                    "money", formattedMoney)));
+                }
             }
 
-            if (loser != null) {
-                loser.setPoints(Math.max(0, loser.getPoints() - 200));
-                loser.setBalance(loser.getBalance() - 50000.0);
-                plugin.getClanManager().updateClanInDatabase(loser);
+            if (loserMain != null) {
+                loserMain.setPoints(Math.max(0, loserMain.getPoints() - LOSE_POINTS_PENALTY));
+                loserMain.setBalance(loserMain.getBalance() - LOSE_MONEY_PENALTY);
+                plugin.getClanManager().updateClanInDatabase(loserMain);
 
-                loser.broadcastMessage(plugin.getMessageManager().get("war.lost",
-                        MessageManager.of("points", "200", "money", "50.000")));
-                if (loser.isInDebt()) {
-                    loser.broadcastMessage(plugin.getMessageManager().get("war.debt-warning",
-                            MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", loser.getDebt()))));
+                loserMain.broadcastMessage(plugin.getMessageManager().get("war.lost",
+                        MessageManager.of("points", String.valueOf(LOSE_POINTS_PENALTY), "money", "50.000")));
+                if (loserMain.isInDebt()) {
+                    loserMain.broadcastMessage(plugin.getMessageManager().get("war.debt-warning",
+                            MessageManager.of("debt", String.format(java.util.Locale.GERMANY, "%,.2f", loserMain.getDebt()))));
                 }
             }
         }
@@ -275,12 +552,7 @@ public class WarManager {
                 MessageManager.of("clan", clanA != null ? clanA.getColoredName() : "?",
                         "enemy", clanB != null ? clanB.getColoredName() : "?",
                         "winner", winnerName));
-        if (clanA != null) {
-            clanA.broadcastMessage(endedMessage);
-        }
-        if (clanB != null) {
-            clanB.broadcastMessage(endedMessage);
-        }
+        broadcastToAllWarClans(war, endedMessage);
     }
 
     public boolean deleteWar(int clanIdA, int clanIdB) {
@@ -298,15 +570,17 @@ public class WarManager {
             return false;
         }
 
-        activeWars.remove(war.getId());
+        final int removedWarId = war.getId();
+        activeWars.remove(removedWarId);
         warsByClanPair.remove(key);
+        pendingAllyInvites.values().removeIf(inv -> inv.warId == removedWarId);
 
-        BukkitTask task = preparationTasks.remove(war.getId());
+        BukkitTask task = preparationTasks.remove(removedWarId);
         if (task != null) {
             task.cancel();
         }
 
-        plugin.getDatabaseManager().deleteWar(war.getId());
+        plugin.getDatabaseManager().deleteWar(removedWarId);
 
         Clan clanA = plugin.getClanManager().getClan(clanIdA);
         Clan clanB = plugin.getClanManager().getClan(clanIdB);
@@ -329,12 +603,7 @@ public class WarManager {
         String adminDeletedMsg = plugin.getMessageManager().get("war.admin-deleted",
                 MessageManager.of("clan", clanA != null ? clanA.getColoredName() : "?",
                         "enemy", clanB != null ? clanB.getColoredName() : "?"));
-        if (clanA != null) {
-            clanA.broadcastMessage(adminDeletedMsg);
-        }
-        if (clanB != null) {
-            clanB.broadcastMessage(adminDeletedMsg);
-        }
+        broadcastToAllWarClans(war, adminDeletedMsg);
 
         return true;
     }
@@ -344,12 +613,38 @@ public class WarManager {
         if (war == null) {
             return;
         }
-
         endWar(surrendering.getId(), opponent.getId(), opponent.getId());
     }
 
     public ClanWar getWarBetween(int clanIdA, int clanIdB) {
         return warsByClanPair.get(getWarKey(clanIdA, clanIdB));
+    }
+
+    public ClanWar getActiveMainWar(int mainClanId) {
+        for (ClanWar war : activeWars.values()) {
+            if (war.isActive() && war.involves(mainClanId)) {
+                return war;
+            }
+        }
+        return null;
+    }
+
+    public ClanWar getActiveWarForClanOrAlly(int clanId) {
+        for (ClanWar war : activeWars.values()) {
+            if (war.isActive() && war.involvesOrAlly(clanId)) {
+                return war;
+            }
+        }
+        return null;
+    }
+
+    public ClanWar getActiveWarBetweenSides(int clanIdA, int clanIdB) {
+        for (ClanWar war : activeWars.values()) {
+            if (war.isActive() && war.areOpposingSides(clanIdA, clanIdB)) {
+                return war;
+            }
+        }
+        return null;
     }
 
     public boolean areAtWar(int clanIdA, int clanIdB) {
@@ -363,8 +658,11 @@ public class WarManager {
     }
 
     public void recordKill(UUID killerUuid, UUID victimUuid, int killerClanId, int victimClanId) {
-        ClanWar war = getWarBetween(killerClanId, victimClanId);
+        ClanWar war = getActiveWarBetweenSides(killerClanId, victimClanId);
         if (war == null || !war.isPvpActive()) {
+            return;
+        }
+        if (!war.isActiveParticipant(killerUuid) || !war.isActiveParticipant(victimUuid)) {
             return;
         }
 
@@ -383,34 +681,26 @@ public class WarManager {
 
         if (victimClan != null) {
             ClanMember victimMember = victimClan.getMember(victimUuid);
-            if (victimMember != null && war.isParticipant(victimUuid)) {
-                int deaths = war.addParticipantDeath(victimUuid);
-                String deathMsg = "§8[§6Krieg§8] §e" + victimMember.getName() + " §7wurde im Clankrieg getötet! (" + (deaths >= 3 ? "§43/3 K.O." : "§c" + deaths + "/3 Tode") + "§7)";
-                if (killerClan != null) killerClan.broadcastMessage(deathMsg);
-                victimClan.broadcastMessage(deathMsg);
+            String victimName = victimMember != null ? victimMember.getName() : "Unbekannt";
+            war.addParticipantDeath(victimUuid);
 
-                boolean allDefeated = true;
-                Set<UUID> victimParticipants = war.getParticipantsFor(victimClanId);
-                if (victimParticipants.isEmpty()) {
-                    for (ClanMember m : victimClan.getMembers().values()) {
-                        if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) {
-                            if (war.getParticipantDeaths(m.getUuid()) < 3) {
-                                allDefeated = false;
-                                break;
-                            }
-                        }
-                    }
-                } else {
-                    for (UUID pUuid : victimParticipants) {
-                        if (war.getParticipantDeaths(pUuid) < 3) {
-                            allDefeated = false;
-                            break;
-                        }
-                    }
+            boolean victimIsMainClan = war.involves(victimClanId);
+            if (victimIsMainClan) {
+                int dead = war.getDeadMainParticipants(victimClanId);
+                int required = war.getRequiredDeathsToLose(victimClanId);
+                String deathMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §e" + victimName
+                        + " §7wurde im Clankrieg eliminiert! §4(Ausgeschieden §8| §c" + dead + "/" + required + "§4)");
+                broadcastToAllWarClans(war, deathMsg);
+
+                if (war.hasMainClanLost(victimClanId)) {
+                    int winnerMainClanId = war.getOpponent(victimClanId);
+                    endWar(war.getAttackerClanId(), war.getDefenderClanId(), winnerMainClanId);
                 }
-                if (allDefeated) {
-                    endWar(killerClanId, victimClanId, killerClanId);
-                }
+            } else {
+                // Ally-Spieler ausgeschieden – zählt NICHT zur 75%-Siegquote!
+                String deathMsg = SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §e" + victimName
+                        + " §7(Allianz §b" + victimClan.getName() + "§7) wurde eliminiert und ist aus dem Krieg ausgeschieden!");
+                broadcastToAllWarClans(war, deathMsg);
             }
         }
     }
@@ -418,7 +708,7 @@ public class WarManager {
     public List<ClanWar> getActiveWarsForClan(int clanId) {
         List<ClanWar> wars = new ArrayList<>();
         for (ClanWar war : activeWars.values()) {
-            if (war.involves(clanId) && war.isActive()) {
+            if (war.involvesOrAlly(clanId) && war.isActive()) {
                 wars.add(war);
             }
         }
@@ -430,17 +720,17 @@ public class WarManager {
     }
 
     public Collection<ClanWar> getAllActiveWars() {
-        Collections.unmodifiableCollection(activeWars.values());
-        return activeWars.values();
+        return Collections.unmodifiableCollection(activeWars.values());
     }
+
     private void notifyClanMembersOfWarStatus(Clan clan, ClanWar war) {
         for (ClanMember m : clan.getMembers().values()) {
             Player p = Bukkit.getPlayer(m.getUuid());
             if (p != null && p.isOnline()) {
                 if (war.isParticipant(m.getUuid())) {
-                    p.sendMessage("§8[§6Krieg§8] §c§lDu wurdest als KÄMPFER für diesen Clankrieg ausgewählt! §7(3 Leben)");
+                    p.sendMessage(SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §c§lDu nimmst als Kämpfer an diesem Clankrieg teil! §7(1 Leben)"));
                 } else {
-                    p.sendMessage("§8[§6Krieg§8] §7Du nimmst an diesem Clankrieg als Zuschauer teil.");
+                    p.sendMessage(SmallCapsUtil.toSmallCaps("§8[§6Krieg§8] §7Du nimmst an diesem Clankrieg als Zuschauer teil."));
                 }
             }
         }

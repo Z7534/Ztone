@@ -94,7 +94,7 @@ public class ClanApplicationActionsGUI extends AbstractGUI {
                 MessageManager.of("player", applicantName)), applicantUuid);
 
         if (plugin.getConfigManager().isBroadcastMemberJoined()) {
-            plugin.getMessageManager().broadcastExcept("broadcast.member-joined", applicantPlayer,
+            plugin.getMessageManager().broadcast("broadcast.member-joined",
                     MessageManager.of("player", applicantName, "clan", clan.getColoredName()));
         }
 

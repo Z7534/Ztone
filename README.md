@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.5.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -48,6 +48,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 40. [Changelog v1.4.0](#changelog-v140)
 41. [Changelog v1.5.0](#changelog-v150)
 42. [Changelog v1.5.1](#changelog-v151)
+43. [Changelog v1.6.0](#changelog-v160)
 
 ---
 
@@ -1074,3 +1075,28 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * `ActionBlockListener` respektiert nun alle Config-Flags (`Open Inventory`, `Teleport`, `Disable On Hit.Fly`, `Commands.Enabled`/`Whitelist`/`Command List`) sowie `EXEMPT`-Permissions.
   * `/pvp <ungültig>` zeigt nun Usage statt PvP auszuschalten; `PvpToggleManager` räumt bei Quit auf und bricht laufende State-Cooldowns bei Kampf-Tag ab.
   * Relikt-Commands `/testrace` und `/soup` entfernt.
+
+---
+
+## Changelog v1.6.0
+
+### ⚔️ Clan-War-Überarbeitung, Klickbare Chat-Buttons & Global-Broadcast-Fix
+* **Versionierung:** Plugin auf Version `1.6.0` (`+0.1.0` Minor) angehoben.
+* **Clan-War – Keine Teilnehmerbegrenzung & „Nur rein, nicht raus“:**
+  * Alle Mitglieder mit Rang-Permission `WAR_ALWAYS_PVP` nehmen automatisch am Krieg teil (kein `min(A, B)`-Limit, keine Zufallsauswahl).
+  * Nachträglich berechtigte oder neu beigetretene Mitglieder werden automatisch in den laufenden Krieg aufgenommen; ein späterer Entzug der Permission entfernt sie nicht mehr.
+* **Clan-War – 1 Leben & 75 %-Siegquote:**
+  * Jeder Teilnehmer hat **1 Leben** – nach dem 1. Tod durch einen Kriegsgegner scheidet der Spieler sofort aus dem Krieg aus.
+  * Ein Hauptclan verliert, sobald **75 %** seiner Teilnehmer (gerundet via `Math.round(total * 0.75)`) eliminiert wurden.
+* **Clan-War – Allianzen einladen (Command + GUI):**
+  * Hauptclans können eigene Allianzen per `/clan war invite <Ally>` oder über das neue `ClanWarAllyInviteGUI` (Button im `ClanWarDetailGUI`) in den Krieg einladen; Allianzen, die mit beiden Hauptclans verbündet sind, sind ausgeschlossen.
+  * Eingeladene Allianzen nehmen per `/clan war accept <Clan>` oder klickbarem Chat-Button an (oder lehnen per `/clan war deny <Clan>` ab).
+  * Allianz-Kämpfer können Gegner-Hauptclan und gegnerische Kriegs-Allies bekämpfen, scheiden nach 1 Tod aus und zählen **nicht** zur 75 %-Siegquote.
+* **Clan-War – Neue Belohnung & Aufteilung:**
+  * Gesamtbelohnung auf der Gewinnerseite: **100.000 \$** und **400 Clan-Punkte** (gleichmäßig auf Hauptclan + beteiligte gewinnende Allianzen aufgeteilt).
+  * Bonus-Warps: **+3 Warps** bei Alleinsieg, **+1 Warp pro gewinnendem Clan** bei Sieg mit Allianz.
+* **Klickbare `[✔ Annehmen]` / `[✖ Ablehnen]` Chat-Buttons:**
+  * Eingebaut für Clan-Einladungen (`/clan accept` / `/clan deny`), Clan-Bewerbungen (`/clan applyaccept` / `/clan applydeny`), Allianz-Anfragen (`/clan ally accept` / `/clan ally deny`) und Kriegs-Allianz-Einladungen (`/clan war accept` / `/clan war deny`).
+* **Global-Chat-Broadcasts gefixt:**
+  * Bug in `ConfigManager.loadBroadcastSettings()` behoben (las `"broadcast"` statt `"broadcasts"`, wodurch alle Broadcast-Flags `false` blieben).
+  * `member-joined`, `member-left`, `member-kicked`, `alliance-formed` und `alliance-broken` werden nun wieder sauber global im Chat ausgegeben (alle konfigurierbar unter `broadcasts:` in `clansystem/config.yml`).

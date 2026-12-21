@@ -287,6 +287,16 @@ public class DatabaseManager {
             );
 
             stmt.executeUpdate(
+                    "CREATE TABLE IF NOT EXISTS " + tablePrefix + "war_allies (" +
+                            "war_id INT NOT NULL," +
+                            "side_clan_id INT NOT NULL," +
+                            "ally_clan_id INT NOT NULL," +
+                            "PRIMARY KEY (war_id, ally_clan_id)," +
+                            "FOREIGN KEY (war_id) REFERENCES " + tablePrefix + "wars(id) ON DELETE CASCADE" +
+                            ")"
+            );
+
+            stmt.executeUpdate(
                     "CREATE TABLE IF NOT EXISTS " + tablePrefix + "cooldowns (" +
                             "player_uuid VARCHAR(36) NOT NULL," +
                             "cooldown_type VARCHAR(32) NOT NULL," +
@@ -1183,6 +1193,10 @@ public class DatabaseManager {
                     ps.setInt(1, warId);
                     ps.executeUpdate();
                 }
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM " + tablePrefix + "war_allies WHERE war_id = ?")) {
+                    ps.setInt(1, warId);
+                    ps.executeUpdate();
+                }
                 try (PreparedStatement ps = conn.prepareStatement("DELETE FROM " + tablePrefix + "war_participants WHERE war_id = ?")) {
                     ps.setInt(1, warId);
                     ps.executeUpdate();
@@ -1244,7 +1258,10 @@ public class DatabaseManager {
     public CompletableFuture<Void> saveWarParticipants(int warId, int clanId, Collection<UUID> participants) {
         return CompletableFuture.runAsync(() -> {
             if (participants == null || participants.isEmpty()) return;
-            String sql = "INSERT INTO " + tablePrefix + "war_participants (war_id, clan_id, player_uuid) VALUES (?, ?, ?)";
+            boolean sqlite = (dialect != null && dialect.type() == StorageType.SQLITE);
+            String sql = sqlite
+                    ? "INSERT OR IGNORE INTO " + tablePrefix + "war_participants (war_id, clan_id, player_uuid) VALUES (?, ?, ?)"
+                    : "INSERT IGNORE INTO " + tablePrefix + "war_participants (war_id, clan_id, player_uuid) VALUES (?, ?, ?)";
             try (Connection conn = getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql)) {
                 for (UUID uuid : participants) {
@@ -1256,6 +1273,29 @@ public class DatabaseManager {
                 ps.executeBatch();
             } catch (SQLException e) {
                 plugin.getLogger().severe("Fehler beim Speichern der Kriegsteilnehmer: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }, dbExecutor);
+    }
+
+    public CompletableFuture<Void> addWarParticipant(int warId, int clanId, UUID playerUuid) {
+        return saveWarParticipants(warId, clanId, Collections.singletonList(playerUuid));
+    }
+
+    public CompletableFuture<Void> saveWarAlly(int warId, int sideClanId, int allyClanId) {
+        return CompletableFuture.runAsync(() -> {
+            boolean sqlite = (dialect != null && dialect.type() == StorageType.SQLITE);
+            String sql = sqlite
+                    ? "INSERT OR IGNORE INTO " + tablePrefix + "war_allies (war_id, side_clan_id, ally_clan_id) VALUES (?, ?, ?)"
+                    : "INSERT IGNORE INTO " + tablePrefix + "war_allies (war_id, side_clan_id, ally_clan_id) VALUES (?, ?, ?)";
+            try (Connection conn = getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, warId);
+                ps.setInt(2, sideClanId);
+                ps.setInt(3, allyClanId);
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                plugin.getLogger().severe("Fehler beim Speichern der Kriegs-Allianz: " + e.getMessage());
                 e.printStackTrace();
             }
         }, dbExecutor);
@@ -1284,6 +1324,14 @@ public class DatabaseManager {
                     try (ResultSet krs = kps.executeQuery()) {
                         while (krs.next()) {
                             war.setParticipantDeaths(UUID.fromString(krs.getString("victim_uuid")), krs.getInt("cnt"));
+                        }
+                    }
+                } catch (Exception ignored) {}
+                try (PreparedStatement aps = conn.prepareStatement("SELECT side_clan_id, ally_clan_id FROM " + tablePrefix + "war_allies WHERE war_id = ?")) {
+                    aps.setInt(1, war.getId());
+                    try (ResultSet ars = aps.executeQuery()) {
+                        while (ars.next()) {
+                            war.addAlly(ars.getInt("side_clan_id"), ars.getInt("ally_clan_id"));
                         }
                     }
                 } catch (Exception ignored) {}

@@ -32,13 +32,26 @@ public class ClanWarDetailGUI extends AbstractGUI {
     public void setup() {
         fillFancyBorder();
 
-        int opponentId = war.getOpponent(clan.getId());
-        Clan opponent = plugin.getClanManager().getClan(opponentId);
+        int ourMainId = war.getMainClanIdForSide(clan.getId());
+        if (ourMainId == -1) ourMainId = war.getAttackerClanId();
+        int opponentMainId = war.getOpponent(ourMainId);
+
+        Clan ourMain = plugin.getClanManager().getClan(ourMainId);
+        Clan opponent = plugin.getClanManager().getClan(opponentMainId);
+        String ourMainName = ourMain != null ? ourMain.getName() : "Unbekannt";
         String oppName = opponent != null ? opponent.getName() : "Unbekannt";
 
-        boolean isAttacker = war.isAttacker(clan.getId());
+        boolean isAttacker = war.isAttacker(ourMainId);
         int ourPoints = isAttacker ? war.getAttackerPoints() : war.getDefenderPoints();
         int theirPoints = isAttacker ? war.getDefenderPoints() : war.getAttackerPoints();
+
+        int ourDead = war.getDeadMainParticipants(ourMainId);
+        int ourReq = war.getRequiredDeathsToLose(ourMainId);
+        int theirDead = war.getDeadMainParticipants(opponentMainId);
+        int theirReq = war.getRequiredDeathsToLose(opponentMainId);
+
+        Set<Integer> ourAllies = war.getAlliesForMainClan(ourMainId);
+        Set<Integer> theirAllies = war.getAlliesForMainClan(opponentMainId);
 
         List<String> centerLore = new ArrayList<>();
         centerLore.add("§7Gestartet: §e" + dateFormat.format(new Date(war.getStartedAt())));
@@ -48,24 +61,18 @@ public class ClanWarDetailGUI extends AbstractGUI {
         minutes = minutes % 60;
         centerLore.add("§7Kampfdauer: §e" + hours + "h " + minutes + "m");
         centerLore.add("");
-        centerLore.add("§7Punktestand:");
-        centerLore.add(" §a" + clan.getName() + ": §e" + ourPoints + " Punkte");
-        centerLore.add(" §c" + oppName + ": §e" + theirPoints + " Punkte");
-        centerLore.add("");
-        if (ourPoints > theirPoints) {
-            centerLore.add("§a✔ Dein Clan führt diesen Krieg an!");
-        } else if (theirPoints > ourPoints) {
-            centerLore.add("§c✖ Der gegnerische Clan führt aktuell!");
-        } else {
-            centerLore.add("§e⚖ Gleichstand der Punkte!");
-        }
+        centerLore.add("§7Fortschritt (75% Eliminierungen):");
+        centerLore.add(" §a" + ourMainName + ": §c" + ourDead + "/" + ourReq + " §7ausgeschieden");
+        centerLore.add(" §c" + oppName + ": §a" + theirDead + "/" + theirReq + " §7ausgeschieden");
         centerLore.add("");
         centerLore.add("§6Siegbedingung:");
-        centerLore.add("§7Töte jeden Teilnehmer mit PvP-Rechten §c3x§7!");
-        centerLore.add("§7Belohnung für den Sieger:");
-        centerLore.add("§8» §e+500 Clan-Punkte");
-        centerLore.add("§8» §b+3 Clan-Warps permanent");
-        centerLore.add("§8» §a+50.000$ Clankasse");
+        centerLore.add("§7Eliminiere §c75% §7der Gegner (1 Leben)!");
+        centerLore.add("§7Allianzen zählen nicht zur Siegquote.");
+        centerLore.add("");
+        centerLore.add("§7Belohnung (bei Sieg aufgeteilt):");
+        centerLore.add("§8» §e+400 Clan-Punkte");
+        centerLore.add("§8» §a+100.000$ Clankasse");
+        centerLore.add("§8» §b+3 Warps §7(mit Ally: §b+1 Warp/Clan§7)");
 
         setItem(4, new ItemBuilder(Material.NETHERITE_SWORD)
                 .name("§c§l⚔ KRIEGS-STATISTIK ⚔")
@@ -74,14 +81,28 @@ public class ClanWarDetailGUI extends AbstractGUI {
                 .hideFlags()
                 .build());
 
+        List<String> ourBannerLore = new ArrayList<>();
+        ourBannerLore.add("§7Punkte: §e" + ourPoints);
+        ourBannerLore.add("§7Rolle: " + (isAttacker ? "§cAngreifer" : "§eVerteidiger"));
+        ourBannerLore.add("§7Ausgeschieden: §c" + ourDead + "/" + ourReq);
+        if (!ourAllies.isEmpty()) {
+            ourBannerLore.add("§7Kriegs-Allies: §b" + formatClanNames(ourAllies));
+        }
         setItem(2, new ItemBuilder(Material.CYAN_BANNER)
-                .name("§a§l" + clan.getName() + " §7(Dein Clan)")
-                .lore("§7Punkte: §e" + ourPoints, "§7Rolle: " + (isAttacker ? "§cAngreifer" : "§eVerteidiger"))
+                .name("§a§l" + ourMainName + " §7(Eure Seite)")
+                .lore(ourBannerLore)
                 .build());
 
+        List<String> theirBannerLore = new ArrayList<>();
+        theirBannerLore.add("§7Punkte: §e" + theirPoints);
+        theirBannerLore.add("§7Rolle: " + (!isAttacker ? "§cAngreifer" : "§eVerteidiger"));
+        theirBannerLore.add("§7Ausgeschieden: §a" + theirDead + "/" + theirReq);
+        if (!theirAllies.isEmpty()) {
+            theirBannerLore.add("§7Kriegs-Allies: §b" + formatClanNames(theirAllies));
+        }
         setItem(6, new ItemBuilder(Material.RED_BANNER)
                 .name("§c§l" + oppName + " §7(Gegner)")
-                .lore("§7Punkte: §e" + theirPoints, "§7Rolle: " + (!isAttacker ? "§cAngreifer" : "§eVerteidiger"))
+                .lore(theirBannerLore)
                 .build());
 
         int[] dividerSlots = {13, 22, 31, 40};
@@ -90,87 +111,60 @@ public class ClanWarDetailGUI extends AbstractGUI {
         }
 
         int[] leftSlots = {19, 20, 21, 28, 29, 30, 37, 38, 39};
-        int leftIdx = 0;
-        Set<UUID> ourFighters = war.getParticipantsFor(clan.getId());
-        List<ClanMember> ourList = new ArrayList<>();
-        if (!ourFighters.isEmpty()) {
-            for (UUID u : ourFighters) {
-                ClanMember m = clan.getMember(u);
-                if (m != null) ourList.add(m);
-            }
-        } else {
-            for (ClanMember m : clan.getMembers().values()) {
-                if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) ourList.add(m);
-            }
-        }
-        for (ClanMember m : ourList) {
-            if (leftIdx >= leftSlots.length) break;
-            int deaths = war.getParticipantDeaths(m.getUuid());
-            int lives = Math.max(0, 3 - deaths);
-            int kills = war.getKillsForPlayer(m.getUuid());
-
-            String heartBar;
-            if (lives == 3) heartBar = "§a❤❤❤ §2(3/3)";
-            else if (lives == 2) heartBar = "§e❤❤§8🖤 §6(2/3)";
-            else if (lives == 1) heartBar = "§c❤§8🖤🖤 §c(1/3)";
-            else heartBar = "§4🖤🖤🖤 §4(0/3 K.O.)";
-
-            List<String> pLore = new ArrayList<>();
-            pLore.add("§7Rolle: §e" + m.getDisplayRankName());
-            pLore.add("§7Status: " + (lives == 0 ? "§4§l☠ AUSGESCHIEDEN" : "§a§lIM KAMPF"));
-            pLore.add("§7Verbleibende Leben: " + heartBar);
-            pLore.add("§7Kills im Krieg: §b" + kills);
-
-            setItem(leftSlots[leftIdx++], new ItemBuilder(Material.PLAYER_HEAD)
-                    .skullOwner(m.getUuid())
-                    .name((lives == 0 ? "§8§m" : "§a") + m.getName())
-                    .lore(pLore)
-                    .build());
-        }
+        fillParticipantColumn(leftSlots, ourMain, "§a");
 
         int[] rightSlots = {23, 24, 25, 32, 33, 34, 41, 42, 43};
-        int rightIdx = 0;
-        if (opponent != null) {
-            Set<UUID> theirFighters = war.getParticipantsFor(opponent.getId());
-            List<ClanMember> theirList = new ArrayList<>();
-            if (!theirFighters.isEmpty()) {
-                for (UUID u : theirFighters) {
-                    ClanMember m = opponent.getMember(u);
-                    if (m != null) theirList.add(m);
-                }
-            } else {
-                for (ClanMember m : opponent.getMembers().values()) {
-                    if (m.hasPermission(Permission.WAR_ALWAYS_PVP)) theirList.add(m);
-                }
-            }
-            for (ClanMember m : theirList) {
-                if (rightIdx >= rightSlots.length) break;
-                int deaths = war.getParticipantDeaths(m.getUuid());
-                int lives = Math.max(0, 3 - deaths);
-                int kills = war.getKillsForPlayer(m.getUuid());
+        fillParticipantColumn(rightSlots, opponent, "§c");
 
-                String heartBar;
-                if (lives == 3) heartBar = "§a❤❤❤ §2(3/3)";
-                else if (lives == 2) heartBar = "§e❤❤§8🖤 §6(2/3)";
-                else if (lives == 1) heartBar = "§c❤§8🖤🖤 §c(1/3)";
-                else heartBar = "§4🖤🖤🖤 §4(0/3 K.O.)";
-
-                List<String> pLore = new ArrayList<>();
-                pLore.add("§7Rolle: §e" + m.getDisplayRankName());
-                pLore.add("§7Status: " + (lives == 0 ? "§4§l☠ AUSGESCHIEDEN" : "§a§lIM KAMPF"));
-                pLore.add("§7Verbleibende Leben: " + heartBar);
-                pLore.add("§7Kills im Krieg: §b" + kills);
-
-                setItem(rightSlots[rightIdx++], new ItemBuilder(Material.PLAYER_HEAD)
-                        .skullOwner(m.getUuid())
-                        .name((lives == 0 ? "§8§m" : "§c") + m.getName())
-                        .lore(pLore)
-                        .build());
-            }
+        ClanMember viewer = clan.getMember(player.getUniqueId());
+        if (war.isActive() && war.involves(clan.getId()) && viewer != null && viewer.hasPermission(Permission.WAR_MANAGE)) {
+            int invitableCount = plugin.getWarManager().getInvitableAllies(clan).size();
+            setItem(48, new ItemBuilder(Material.LIGHT_BLUE_BANNER)
+                    .name("§b§lAllianz zum Krieg einladen")
+                    .lore(
+                            "§7Lade eine verbündete Allianz",
+                            "§7in diesen Clankrieg ein.",
+                            "§7Verfügbar: §e" + invitableCount,
+                            "",
+                            "§e▸ Klicke zum Öffnen"
+                    )
+                    .build(), () -> new ClanWarAllyInviteGUI(plugin, player, clan, war).open());
         }
 
         addBackButton(49, () -> new ClanWarsGUI(plugin, player, clan).open());
-
         fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
+    }
+
+    private void fillParticipantColumn(int[] slots, Clan mainClan, String colorPrefix) {
+        if (mainClan == null) return;
+        int idx = 0;
+        Set<UUID> fighters = war.getParticipantsFor(mainClan.getId());
+        for (UUID u : fighters) {
+            if (idx >= slots.length) break;
+            ClanMember m = mainClan.getMember(u);
+            if (m == null) continue;
+            boolean dead = war.isEliminated(u);
+            int kills = war.getKillsForPlayer(u);
+
+            List<String> pLore = new ArrayList<>();
+            pLore.add("§7Rolle: §e" + m.getDisplayRankName());
+            pLore.add("§7Status: " + (dead ? "§4§l☠ AUSGESCHIEDEN" : "§a§l❤ IM KAMPF (1 Leben)"));
+            pLore.add("§7Kills im Krieg: §b" + kills);
+
+            setItem(slots[idx++], new ItemBuilder(Material.PLAYER_HEAD)
+                    .skullOwner(m.getUuid())
+                    .name((dead ? "§8§m" : colorPrefix) + m.getName())
+                    .lore(pLore)
+                    .build());
+        }
+    }
+
+    private String formatClanNames(Set<Integer> ids) {
+        List<String> names = new ArrayList<>();
+        for (int id : ids) {
+            Clan c = plugin.getClanManager().getClan(id);
+            if (c != null) names.add(c.getName());
+        }
+        return String.join(", ", names);
     }
 }

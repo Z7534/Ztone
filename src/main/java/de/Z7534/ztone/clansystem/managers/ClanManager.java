@@ -130,6 +130,9 @@ public class ClanManager {
 
         plugin.getGlowManager().applyToPlayer(player);
         plugin.getGlowManager().refreshVisibilityForNewMember(clan, player);
+        if (plugin.getWarManager() != null) {
+            plugin.getWarManager().syncParticipantIfEligible(clan, player.getUniqueId());
+        }
     }
 
     public boolean transferLeadership(Clan clan, UUID newLeaderUuid) {

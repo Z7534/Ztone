@@ -91,6 +91,9 @@ broadcasts:
   clan-disbanded: true
   member-joined: true
   member-left: true
+  member-kicked: true
+  alliance-formed: true
+  alliance-broken: true
 
 # Standard-Ränge für neue Clans
 # Hinweis: "Leader" ist bewusst KEIN Rang mehr - der Clan-Ersteller (bzw. der aktuelle

@@ -29,6 +29,9 @@ public class ClanWar {
 
     private final Set<UUID> attackerParticipants;
     private final Set<UUID> defenderParticipants;
+    private final Set<Integer> attackerAllies;
+    private final Set<Integer> defenderAllies;
+    private final Map<Integer, Set<UUID>> allyParticipants;
 
     private int attackerPoints;
     private int defenderPoints;
@@ -49,6 +52,9 @@ public class ClanWar {
         this.participantDeaths = new HashMap<>();
         this.attackerParticipants = new HashSet<>();
         this.defenderParticipants = new HashSet<>();
+        this.attackerAllies = new HashSet<>();
+        this.defenderAllies = new HashSet<>();
+        this.allyParticipants = new HashMap<>();
         this.attackerPoints = 0;
         this.defenderPoints = 0;
     }
@@ -161,10 +167,11 @@ public class ClanWar {
     }
 
     public void addKill(UUID killer, int killerClanId, int points) {
-        if (killerClanId == attackerClanId) {
+        int side = getSideForClan(killerClanId);
+        if (side == 1) {
             attackerKills.merge(killer, 1, Integer::sum);
             attackerPoints += points;
-        } else if (killerClanId == defenderClanId) {
+        } else if (side == 2) {
             defenderKills.merge(killer, 1, Integer::sum);
             defenderPoints += points;
         }
@@ -223,11 +230,62 @@ public class ClanWar {
         return null;
     }
 
-    public void addParticipant(int clanId, UUID uuid) {
+    public void addAlly(int sideMainClanId, int allyClanId) {
+        if (sideMainClanId == attackerClanId) {
+            attackerAllies.add(allyClanId);
+        } else if (sideMainClanId == defenderClanId) {
+            defenderAllies.add(allyClanId);
+        }
+    }
+
+    public Set<Integer> getAttackerAllies() {
+        return Collections.unmodifiableSet(attackerAllies);
+    }
+
+    public Set<Integer> getDefenderAllies() {
+        return Collections.unmodifiableSet(defenderAllies);
+    }
+
+    public Set<Integer> getAlliesForMainClan(int mainClanId) {
+        if (mainClanId == attackerClanId) return Collections.unmodifiableSet(attackerAllies);
+        if (mainClanId == defenderClanId) return Collections.unmodifiableSet(defenderAllies);
+        return Collections.emptySet();
+    }
+
+    public int getSideForClan(int clanId) {
+        if (clanId == attackerClanId || attackerAllies.contains(clanId)) return 1;
+        if (clanId == defenderClanId || defenderAllies.contains(clanId)) return 2;
+        return 0;
+    }
+
+    public int getMainClanIdForSide(int clanId) {
+        int side = getSideForClan(clanId);
+        if (side == 1) return attackerClanId;
+        if (side == 2) return defenderClanId;
+        return -1;
+    }
+
+    public boolean involvesOrAlly(int clanId) {
+        return getSideForClan(clanId) != 0;
+    }
+
+    public boolean isAllyInWar(int clanId) {
+        return attackerAllies.contains(clanId) || defenderAllies.contains(clanId);
+    }
+
+    public boolean areOpposingSides(int clanIdA, int clanIdB) {
+        int sideA = getSideForClan(clanIdA);
+        int sideB = getSideForClan(clanIdB);
+        return sideA != 0 && sideB != 0 && sideA != sideB;
+    }
+
+    public boolean addParticipant(int clanId, UUID uuid) {
         if (clanId == attackerClanId) {
-            attackerParticipants.add(uuid);
+            return attackerParticipants.add(uuid);
         } else if (clanId == defenderClanId) {
-            defenderParticipants.add(uuid);
+            return defenderParticipants.add(uuid);
+        } else {
+            return allyParticipants.computeIfAbsent(clanId, k -> new HashSet<>()).add(uuid);
         }
     }
 
@@ -238,6 +296,10 @@ public class ClanWar {
         } else if (clanId == defenderClanId) {
             defenderParticipants.clear();
             if (uuids != null) defenderParticipants.addAll(uuids);
+        } else {
+            Set<UUID> set = allyParticipants.computeIfAbsent(clanId, k -> new HashSet<>());
+            set.clear();
+            if (uuids != null) set.addAll(uuids);
         }
     }
 
@@ -255,28 +317,59 @@ public class ClanWar {
         } else if (clanId == defenderClanId) {
             return Collections.unmodifiableSet(defenderParticipants);
         }
-        return Collections.emptySet();
+        return Collections.unmodifiableSet(allyParticipants.getOrDefault(clanId, Collections.emptySet()));
     }
 
     public Set<UUID> getAllParticipants() {
         Set<UUID> all = new HashSet<>(attackerParticipants);
         all.addAll(defenderParticipants);
+        for (Set<UUID> set : allyParticipants.values()) {
+            all.addAll(set);
+        }
         return all;
     }
 
     public boolean isParticipant(UUID uuid) {
-        if (attackerParticipants.isEmpty() && defenderParticipants.isEmpty()) {
+        if (attackerParticipants.contains(uuid) || defenderParticipants.contains(uuid)) {
             return true;
         }
-        return attackerParticipants.contains(uuid) || defenderParticipants.contains(uuid);
+        for (Set<UUID> set : allyParticipants.values()) {
+            if (set.contains(uuid)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isParticipant(int clanId, UUID uuid) {
-        if (clanId == attackerClanId) {
-            return attackerParticipants.isEmpty() || attackerParticipants.contains(uuid);
-        } else if (clanId == defenderClanId) {
-            return defenderParticipants.isEmpty() || defenderParticipants.contains(uuid);
+        return getParticipantsFor(clanId).contains(uuid);
+    }
+
+    public boolean isEliminated(UUID uuid) {
+        return getParticipantDeaths(uuid) >= 1;
+    }
+
+    public boolean isActiveParticipant(UUID uuid) {
+        return isParticipant(uuid) && !isEliminated(uuid);
+    }
+
+    public int getRequiredDeathsToLose(int mainClanId) {
+        int total = getParticipantsFor(mainClanId).size();
+        if (total <= 0) return 1;
+        return Math.max(1, (int) Math.round(total * 0.75));
+    }
+
+    public int getDeadMainParticipants(int mainClanId) {
+        int dead = 0;
+        for (UUID u : getParticipantsFor(mainClanId)) {
+            if (isEliminated(u)) {
+                dead++;
+            }
         }
-        return false;
+        return dead;
+    }
+
+    public boolean hasMainClanLost(int mainClanId) {
+        return getDeadMainParticipants(mainClanId) >= getRequiredDeathsToLose(mainClanId);
     }
 }

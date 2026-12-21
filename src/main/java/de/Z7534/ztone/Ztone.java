@@ -605,14 +605,9 @@ public class Ztone extends JavaPlugin {
         Clan clanA = clanManager.getClanByPlayer(a);
         Clan clanB = clanManager.getClanByPlayer(b);
         if (clanA == null || clanB == null || clanA.getId() == clanB.getId()) return false;
-        if (!warManager.isWarPvpActive(clanA.getId(), clanB.getId())) return false;
-        ClanWar war = warManager.getWarBetween(clanA.getId(), clanB.getId());
-        if (war == null) return false;
-        ClanMember memberA = clanA.getMember(a);
-        ClanMember memberB = clanB.getMember(b);
-        if (memberA == null || memberB == null) return false;
-        if (!memberA.hasPermission(Permission.WAR_ALWAYS_PVP) || !memberB.hasPermission(Permission.WAR_ALWAYS_PVP)) return false;
-        return war.isParticipant(a) && war.isParticipant(b);
+        ClanWar war = warManager.getActiveWarBetweenSides(clanA.getId(), clanB.getId());
+        if (war == null || !war.isPvpActive()) return false;
+        return war.isActiveParticipant(a) && war.isActiveParticipant(b);
     }
 
     public boolean isForcedWarPvP(UUID uuid) {
@@ -621,20 +616,11 @@ public class Ztone extends JavaPlugin {
         }
         if (clanManager == null || warManager == null) return false;
         Clan clan = clanManager.getClanByPlayer(uuid);
-        if (clan == null || clan.getActiveWars().isEmpty()) {
+        if (clan == null) {
             return false;
         }
-        ClanMember member = clan.getMember(uuid);
-        if (member == null || !member.hasPermission(Permission.WAR_ALWAYS_PVP)) return false;
-        for (int enemyId : clan.getActiveWars()) {
-            if (warManager.isWarPvpActive(clan.getId(), enemyId)) {
-                ClanWar war = warManager.getWarBetween(clan.getId(), enemyId);
-                if (war != null && war.isParticipant(uuid)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        ClanWar war = warManager.getActiveWarForClanOrAlly(clan.getId());
+        return war != null && war.isPvpActive() && war.isActiveParticipant(uuid);
     }
 
     public boolean isDimensionPvPEnabled(String dimension) {
