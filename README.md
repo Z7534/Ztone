@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.4).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.5).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -53,6 +53,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 45. [Changelog v1.6.2](#changelog-v162)
 46. [Changelog v1.6.3](#changelog-v163)
 47. [Changelog v1.6.4](#changelog-v164)
+48. [Changelog v1.6.5](#changelog-v165)
 
 ---
 
@@ -1164,3 +1165,22 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * `ModuleCommandFilterListener`: rohe `&`-Codes gefixt, fehlende Claims-Subcommands ergänzt, Paper-API `Bukkit.getCommandMap()`.
   * `DatabaseBackupManager`: `/ztone reload` blockiert Main-Thread nicht mehr durch synchrones Backup (`cancelTask()`), `-wal`/`-shm`-Cleanup & SQL-Quote-Escaping.
   * `GitHubUpdateChecker`, `ClanCommand` & `plugin.yml`: einheitliche `»`-Prefixe, SmallCaps-Fixes & UTF-8-Mojibake behoben.
+
+---
+
+## Changelog v1.6.5
+
+### ⚰️ DeathChest End-Fix & Audit + ⚔️ PvPManager Random-Combat-Fix
+* **Versionierung:** Plugin auf Version `1.6.5` (`+0.0.1` Patch) angehoben.
+* **DeathChest (End-Verschwinden & Komplett-Audit):**
+  * **End-Void-Platzierung gefixt (`DeathChestManager.findSafePlacement`):** Sucht bei Void-Toden (`y < minHeight`) nun über die gesamte Bauhöhe (`minHeight`–`maxHeight`) inkl. Spiral-Suche im 16-Block-Radius nach der nächsten sicheren Insel-Oberfläche; im offenen End-Void wird auf erreichbarer Höhe (`y = 50`) statt bei `y = 1` tief im Abgrund platziert.
+  * **Automatische Block-Integrität (`ensureChestBlocks`):** `tick()`, `onChunkLoad()` und `loadActiveChests()` prüfen nun beide Blöcke (`loc1` & `loc2`) und stellen zerstörte/überschriebene Kistenblöcke (z. B. durch Enderdrache, End-Portal-/Obsidian-Plattform-Regeneration oder Chunk-Reloads) sofort wieder als verbundene Doppelkiste her.
+  * **End-Portal-, Plattform- & Container-Schutz:** `isProtectedBlock()` schützt `END_PORTAL`, `END_PORTAL_FRAME`, `END_GATEWAY`, `NETHER_PORTAL`, `DRAGON_EGG`, `BEDROCK`, `SPAWNER`, `LAVA` sowie sämtliche Container (`InventoryHolder`); die Vanilla-End-Spawn-Plattform (`x=98..102, y=48..52, z=-2..2`) wird bei der Platzierung gemieden.
+  * **Zusätzlicher Event-Schutz (`DeathChestListener`):** Blockiert `EntityChangeBlockEvent` (Endermen, Wither, fallende Blöcke), `BlockFadeEvent`, `BlockFromToEvent` (Wasser/Lava) und `StructureGrowEvent` auf Deathchest-Blöcken.
+  * **Kein Item-Verlust & saubere Persistenz:** Fallback-Drop bei `createDeathChest`-Fehler; beide Chunks (`loc1`/`loc2`) an Chunk-Grenzen geladen; `removeDeathChest()` persistiert sofort nach `chests.yml` (kein Crash-Dupe); `tick()` entfernt leere Kisten nicht während noch ein Spieler im Inventar/am Cursor hantiert; `WorldLoadEvent` + Pending-Queue für Multiverse-/spät geladene Welten (`load: STARTUP`).
+  * **Stale Killer-Lock gefixt:** `DeathChestListener` nutzt `CombatManager.getLastAttacker()` nur noch bei aktivem Combat-Tag (`isTagged`).
+* **PvPManager (Random-Combat-Fix & Härtung):**
+  * **WorldGuard `pvp: allow` überschreibt `/pvp off` nicht mehr (`Pvpmanager.canPvP` & `pvpmanager/config.yml`):** Das alte `WorldGuard Overrides: true`-Relikt konnte in Regionen mit `pvp: allow` (z. B. `__global__`) beide Spieler unabhängig von `/pvp on/off` in den Kampf schicken. Erzwungenes PvP läuft nun eindeutig über das Custom-Flag `force-pvp: allow` (`WorldGuard Overrides` standardmäßig `false`).
+  * **Zero-Damage-Hits, NPCs & Creative/Spectator (`CombatListener`, `CombatManager`):** `Other Settings.Ignore No Damage Hits` (`event.getDamage() <= 0`, Schneebälle, Eier, Angelhaken) wird nun ausgewertet; `Combat Tag.Enabled`, NPCs sowie Creative-/Spectator-Spieler werden nicht mehr getaggt.
+  * **Potions, AreaEffectClouds & Angelhaken (`CombatListener`):** `onPotionSplash`, `onAreaCloud` und `onFish` prüfen jetzt einheitlich `World Exclusions`, WorldGuard `DENY` (Angreifer & Opfer), Claims, Respawn-Schutz, Clan-/Ally-Friendly-Fire und `intensity > 0`.
+  * **Sauberes State-Cleanup (`CombatManager`, `OverrideManager`, `RespawnProtectionManager`):** `untag()` löscht nun auch `lastAttacker`; `/pvpoverride` wird beim Logout automatisch zurückgesetzt; `/pvpdimensiontoggle` speichert jetzt korrekt in `pvpmanager/config.yml`; `RespawnProtectionManager` liest den korrekten Config-Pfad `Player Kills.Anti Kill Abuse.Respawn Protection`.

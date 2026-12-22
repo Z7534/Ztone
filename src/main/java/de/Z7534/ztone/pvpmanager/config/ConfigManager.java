@@ -50,6 +50,17 @@ public class ConfigManager {
         }
     }
 
+    public void save() {
+        if (config == null || configFile == null) {
+            return;
+        }
+        try {
+            config.save(configFile);
+        } catch (Exception e) {
+            plugin.getLogger().warning("Konnte pvpmanager/config.yml nicht speichern: " + e.getMessage());
+        }
+    }
+
     public FileConfiguration config() {
         return config;
     }

@@ -40,6 +40,12 @@ public class OverrideManager {
         return overriding.contains(uuid);
     }
 
+    public void remove(UUID uuid) {
+        if (uuid != null) {
+            overriding.remove(uuid);
+        }
+    }
+
     public void setDimensionDefault(String dimension, boolean enabled, boolean forced) {
         String key = normalizeDimensionKey(dimension);
         dimensionDefaultEnabled.put(key, enabled);
@@ -264,6 +270,6 @@ public class OverrideManager {
         var cfg = plugin.getConfigManager().config();
         cfg.set("DimensionSettings." + dimension + ".enabled", enabled);
         cfg.set("DimensionSettings." + dimension + ".forced", forced);
-        plugin.saveConfig();
+        plugin.getConfigManager().save();
     }
 }

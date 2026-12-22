@@ -46,7 +46,10 @@ public class RespawnProtectionManager {
         if (player.hasPermission(Permissions.EXEMPT_RESPAWNPROTECTION) || player.hasPermission(Permissions.EXEMPT)) {
             return;
         }
-        long seconds = plugin.getConfigManager().config().getLong("Player Kills.Respawn Protection", 15);
+        var cfg = plugin.getConfigManager().config();
+        long seconds = cfg.contains("Player Kills.Anti Kill Abuse.Respawn Protection")
+                ? cfg.getLong("Player Kills.Anti Kill Abuse.Respawn Protection", 15)
+                : cfg.getLong("Player Kills.Respawn Protection", 15);
         if (seconds <= 0) {
             return;
         }

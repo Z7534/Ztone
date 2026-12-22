@@ -3,6 +3,7 @@ package de.Z7534.ztone.pvpmanager.managers;
 import de.Z7534.ztone.pvpmanager.Pvpmanager;
 import de.Z7534.ztone.pvpmanager.permissions.Permissions;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
@@ -90,6 +91,19 @@ public class CombatManager {
     }
 
     public boolean tag(Player player, Player opponent) {
+        if (player == null || !player.isOnline() || player.isDead() || player.hasMetadata("NPC")) {
+            return false;
+        }
+        if (!plugin.getConfigManager().config().getBoolean("Combat Tag.Enabled", true)) {
+            return false;
+        }
+        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
+            return false;
+        }
+        if (opponent != null && opponent.equals(player)
+                && !plugin.getConfigManager().config().getBoolean("Combat Tag.Self Tag", false)) {
+            return false;
+        }
         if (player.hasPermission(Permissions.EXEMPT_COMBATTAG)
                 || player.hasPermission(Permissions.EXEMPT)) {
             return false;
@@ -137,6 +151,7 @@ public class CombatManager {
         boolean wasTagged = isTagged(player.getUniqueId());
         tagEndsAt.remove(player.getUniqueId());
         opponents.remove(player.getUniqueId());
+        lastAttacker.remove(player.getUniqueId());
         if (plugin.getBorderHoppingManager() != null) {
             plugin.getBorderHoppingManager().cleanup(player.getUniqueId());
         }

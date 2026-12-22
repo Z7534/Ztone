@@ -21,10 +21,13 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -40,6 +43,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.StructureGrowEvent;
+import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -130,7 +135,8 @@ public class DeathChestListener implements Listener {
             } catch (Throwable ignored) {}
         }
 
-        if (killerUuid == null && plugin.getPvpManager() != null && plugin.getPvpManager().getCombatManager() != null) {
+        if (killerUuid == null && plugin.getPvpManager() != null && plugin.getPvpManager().getCombatManager() != null
+                && plugin.getPvpManager().getCombatManager().isTagged(victim.getUniqueId())) {
             UUID lastAttacker = plugin.getPvpManager().getCombatManager().getLastAttacker(victim.getUniqueId());
             if (lastAttacker != null) {
                 killerUuid = lastAttacker;
@@ -154,7 +160,24 @@ public class DeathChestListener implements Listener {
         final String fKillerName = killerName;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
-            deathChestManager.createDeathChest(fVictimUuid, fVictimName, deathLoc, fKillerUuid, fKillerName, items);
+            DeathChestData created = null;
+            try {
+                created = deathChestManager.createDeathChest(fVictimUuid, fVictimName, deathLoc, fKillerUuid, fKillerName, items);
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Fehler beim Erstellen der Deathchest fuer " + fVictimName + ": " + t.getMessage());
+            }
+            if (created == null && deathLoc.getWorld() != null) {
+                if (!deathLoc.isChunkLoaded()) {
+                    try {
+                        deathLoc.getChunk().load();
+                    } catch (Throwable ignored) {}
+                }
+                for (ItemStack item : items) {
+                    if (item != null && !item.getType().isAir()) {
+                        deathLoc.getWorld().dropItemNaturally(deathLoc, item);
+                    }
+                }
+            }
         });
     }
 
@@ -427,9 +450,40 @@ public class DeathChestListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityChangeBlock(EntityChangeBlockEvent event) {
+        if (deathChestManager.isDeathChest(event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockFade(BlockFadeEvent event) {
+        if (deathChestManager.isDeathChest(event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockFromTo(BlockFromToEvent event) {
+        if (deathChestManager.isDeathChest(event.getToBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onStructureGrow(StructureGrowEvent event) {
+        event.getBlocks().removeIf(bs -> deathChestManager.isDeathChest(bs.getBlock()));
+    }
+
     @EventHandler
     public void onChunkLoad(ChunkLoadEvent event) {
         deathChestManager.onChunkLoad(event.getChunk());
+    }
+
+    @EventHandler
+    public void onWorldLoad(WorldLoadEvent event) {
+        deathChestManager.onWorldLoad(event.getWorld());
     }
 
     private ItemStack[] cloneContents(Inventory inv) {

@@ -194,10 +194,6 @@ public class Pvpmanager {
         if (hookManager != null && hookManager.worldGuard() != null) {
             de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState wgState =
                     hookManager.worldGuard().queryPvpState(player.getLocation());
-            if (wgState == de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState.ALLOW
-                    && configManager != null && configManager.config().getBoolean("PvP Toggle.WorldGuard Overrides", false)) {
-                return true;
-            }
             if (wgState == de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook.PvpState.DENY) {
                 return false;
             }

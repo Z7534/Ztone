@@ -4,15 +4,19 @@ import de.Z7534.ztone.pvpmanager.Pvpmanager;
 import de.Z7534.ztone.pvpmanager.hooks.WorldGuardHook;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.AreaEffectCloud;
+import org.bukkit.entity.Egg;
 import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.FishHook;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Snowball;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.minecart.ExplosiveMinecart;
@@ -69,7 +73,7 @@ public class CombatListener implements Listener {
         }
 
         Player attacker = resolveAttacker(event);
-        if (attacker == null || attacker.equals(victim)) {
+        if (attacker == null || attacker.equals(victim) || isNpc(attacker) || isNpc(victim)) {
             return;
         }
 
@@ -77,16 +81,14 @@ public class CombatListener implements Listener {
             return;
         }
 
-        if (plugin.getConfigManager().config().getStringList("General Settings.World Exclusions").contains(victim.getWorld().getName())) {
+        if (isWorldExcluded(attacker, victim)) {
             event.setCancelled(true);
             event.setDamage(0);
             markPvpBlocked(attacker, victim);
             return;
         }
 
-        WorldGuardHook.PvpState worldGuardState =
-                plugin.getHookManager().worldGuard().queryPvpState(victim.getLocation());
-        if (worldGuardState == WorldGuardHook.PvpState.DENY) {
+        if (isWorldGuardDenied(attacker, victim)) {
             event.setCancelled(true);
             event.setDamage(0);
             markPvpBlocked(attacker, victim);
@@ -189,9 +191,15 @@ public class CombatListener implements Listener {
 
         Player attacker = resolveAttacker(event);
 
+        if (isNpc(victim) || (attacker != null && isNpc(attacker))) {
+            return;
+        }
+
         if (attacker != null && !attacker.equals(victim) && plugin.getOverrideManager().isOverriding(attacker.getUniqueId())) {
             event.setCancelled(false);
-            applyTagAndMessages(attacker, victim);
+            if (!isNoDamageHit(event) && canBeCombatTagged(attacker) && canBeCombatTagged(victim)) {
+                applyTagAndMessages(attacker, victim);
+            }
             return;
         }
 
@@ -226,21 +234,24 @@ public class CombatListener implements Listener {
             return;
         }
 
-        if (plugin.getConfigManager().config().getStringList("General Settings.World Exclusions").contains(victim.getWorld().getName())) {
+        if (isWorldExcluded(attacker, victim)) {
             event.setCancelled(true);
             plugin.getMessageDispatcher().send(attacker, "World_Protection");
             return;
         }
 
-        WorldGuardHook.PvpState worldGuardState =
-                plugin.getHookManager().worldGuard().queryPvpState(victim.getLocation());
-
-        if (worldGuardState == WorldGuardHook.PvpState.DENY) {
+        if (isWorldGuardDenied(attacker, victim)) {
             event.setCancelled(true);
             return;
         }
 
         if (!isPvpAllowedAtLocations(attacker, victim)) {
+            event.setCancelled(true);
+            markPvpBlocked(attacker, victim);
+            return;
+        }
+
+        if (isFriendlyFireBlocked(attacker, victim)) {
             event.setCancelled(true);
             markPvpBlocked(attacker, victim);
             return;
@@ -282,7 +293,13 @@ public class CombatListener implements Listener {
             return;
         }
 
-        applyTagAndMessages(attacker, victim);
+        if (isNoDamageHit(event)) {
+            return;
+        }
+
+        if (canBeCombatTagged(attacker) && canBeCombatTagged(victim)) {
+            applyTagAndMessages(attacker, victim);
+        }
 
         if (plugin.getConfigManager().config().getBoolean("Other Settings.PvP Blood", true)) {
             victim.getWorld().spawnParticle(Particle.BLOCK, victim.getLocation().add(0, 1, 0),
@@ -317,8 +334,10 @@ public class CombatListener implements Listener {
     public void onFish(PlayerFishEvent event) {
         if (event.getCaught() instanceof Player victim && !victim.equals(event.getPlayer())) {
             Player fisher = event.getPlayer();
-            boolean atWar = warForcesPvP(fisher, victim);
-            if (!isPvpAllowedAtLocations(fisher, victim) || (!atWar && (!plugin.canPvP(victim) || !plugin.canPvP(fisher)))) {
+            if (isNpc(fisher) || isNpc(victim)) {
+                return;
+            }
+            if (!canEngagePvp(fisher, victim)) {
                 event.setCancelled(true);
                 event.getHook().remove();
                 plugin.getMessageDispatcher().send(fisher, "Attack_Denied_Other", Map.of("player", victim.getName()));
@@ -329,6 +348,9 @@ public class CombatListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPotionSplash(PotionSplashEvent event) {
         if (!(event.getEntity().getShooter() instanceof Player attacker)) {
+            return;
+        }
+        if (isNpc(attacker)) {
             return;
         }
         boolean hasHarmful = false;
@@ -343,11 +365,13 @@ public class CombatListener implements Listener {
         }
 
         for (LivingEntity entity : event.getAffectedEntities()) {
-            if (entity instanceof Player victim && !victim.equals(attacker)) {
-                boolean atWar = warForcesPvP(attacker, victim);
-                if (!isPvpAllowedAtLocations(attacker, victim) || (!atWar && (!plugin.canPvP(victim) || !plugin.canPvP(attacker)))) {
+            if (entity instanceof Player victim && !victim.equals(attacker) && !isNpc(victim)) {
+                if (event.getIntensity(victim) <= 0.0) {
+                    continue;
+                }
+                if (!canEngagePvp(attacker, victim)) {
                     event.setIntensity(victim, 0.0);
-                } else {
+                } else if (canBeCombatTagged(attacker) && canBeCombatTagged(victim)) {
                     applyTagAndMessages(attacker, victim);
                 }
             }
@@ -357,6 +381,9 @@ public class CombatListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAreaCloud(AreaEffectCloudApplyEvent event) {
         if (!(event.getEntity().getSource() instanceof Player attacker)) {
+            return;
+        }
+        if (isNpc(attacker)) {
             return;
         }
         boolean hasHarmful = false;
@@ -379,15 +406,85 @@ public class CombatListener implements Listener {
         }
 
         for (LivingEntity entity : new ArrayList<>(event.getAffectedEntities())) {
-            if (entity instanceof Player victim && !victim.equals(attacker)) {
-                boolean atWar = warForcesPvP(attacker, victim);
-                if (!isPvpAllowedAtLocations(attacker, victim) || (!atWar && (!plugin.canPvP(victim) || !plugin.canPvP(attacker)))) {
+            if (entity instanceof Player victim && !victim.equals(attacker) && !isNpc(victim)) {
+                if (!canEngagePvp(attacker, victim)) {
                     event.getAffectedEntities().remove(victim);
-                } else {
+                } else if (canBeCombatTagged(attacker) && canBeCombatTagged(victim)) {
                     applyTagAndMessages(attacker, victim);
                 }
             }
         }
+    }
+
+    private boolean isNpc(Player player) {
+        return player == null || player.hasMetadata("NPC");
+    }
+
+    private boolean canBeCombatTagged(Player player) {
+        if (player == null || player.hasMetadata("NPC") || player.isDead()) {
+            return false;
+        }
+        GameMode gm = player.getGameMode();
+        return gm != GameMode.CREATIVE && gm != GameMode.SPECTATOR;
+    }
+
+    private boolean isNoDamageHit(EntityDamageByEntityEvent event) {
+        if (!plugin.getConfigManager().config().getBoolean("Other Settings.Ignore No Damage Hits", true)) {
+            return false;
+        }
+        if (event.getDamage() <= 0.0) {
+            return true;
+        }
+        Entity damager = event.getDamager();
+        return damager instanceof Snowball || damager instanceof Egg || damager instanceof FishHook;
+    }
+
+    private boolean isWorldExcluded(Player attacker, Player victim) {
+        var exclusions = plugin.getConfigManager().config().getStringList("General Settings.World Exclusions");
+        return exclusions.contains(victim.getWorld().getName())
+                || exclusions.contains(attacker.getWorld().getName());
+    }
+
+    private boolean isWorldGuardDenied(Player attacker, Player victim) {
+        if (plugin.getHookManager() == null || plugin.getHookManager().worldGuard() == null) {
+            return false;
+        }
+        return plugin.getHookManager().worldGuard().queryPvpState(victim.getLocation()) == WorldGuardHook.PvpState.DENY
+                || plugin.getHookManager().worldGuard().queryPvpState(attacker.getLocation()) == WorldGuardHook.PvpState.DENY;
+    }
+
+    private boolean isFriendlyFireBlocked(Player attacker, Player victim) {
+        var ztone = plugin.getPlugin();
+        if (ztone == null || ztone.getConfigManager() == null || !ztone.getConfigManager().isClansystemEnabled()) {
+            return false;
+        }
+        if (ztone.getConfigManager().isDisableFriendlyFire()
+                && ztone.isSameClan(attacker.getUniqueId(), victim.getUniqueId())) {
+            return true;
+        }
+        return ztone.getConfigManager().isDisableAllyFire()
+                && ztone.isAlly(attacker.getUniqueId(), victim.getUniqueId());
+    }
+
+    private boolean canEngagePvp(Player attacker, Player victim) {
+        if (plugin.getOverrideManager().isOverriding(attacker.getUniqueId())) {
+            return true;
+        }
+        if (isWorldExcluded(attacker, victim) || isWorldGuardDenied(attacker, victim)) {
+            return false;
+        }
+        if (!isPvpAllowedAtLocations(attacker, victim)) {
+            return false;
+        }
+        if (plugin.getRespawnProtectionManager().isProtected(victim.getUniqueId())
+                || plugin.getRespawnProtectionManager().isProtected(attacker.getUniqueId())) {
+            return false;
+        }
+        if (isFriendlyFireBlocked(attacker, victim)) {
+            return false;
+        }
+        boolean atWar = warForcesPvP(attacker, victim);
+        return atWar || (plugin.canPvP(victim) && plugin.canPvP(attacker));
     }
 
     private boolean isHarmfulPotion(PotionEffectType type) {
