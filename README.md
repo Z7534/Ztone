@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.6.5).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.7.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -54,6 +54,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 46. [Changelog v1.6.3](#changelog-v163)
 47. [Changelog v1.6.4](#changelog-v164)
 48. [Changelog v1.6.5](#changelog-v165)
+49. [Changelog v1.7.0](#changelog-v170)
 
 ---
 
@@ -1184,3 +1185,13 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * **Zero-Damage-Hits, NPCs & Creative/Spectator (`CombatListener`, `CombatManager`):** `Other Settings.Ignore No Damage Hits` (`event.getDamage() <= 0`, Schneebälle, Eier, Angelhaken) wird nun ausgewertet; `Combat Tag.Enabled`, NPCs sowie Creative-/Spectator-Spieler werden nicht mehr getaggt.
   * **Potions, AreaEffectClouds & Angelhaken (`CombatListener`):** `onPotionSplash`, `onAreaCloud` und `onFish` prüfen jetzt einheitlich `World Exclusions`, WorldGuard `DENY` (Angreifer & Opfer), Claims, Respawn-Schutz, Clan-/Ally-Friendly-Fire und `intensity > 0`.
   * **Sauberes State-Cleanup (`CombatManager`, `OverrideManager`, `RespawnProtectionManager`):** `untag()` löscht nun auch `lastAttacker`; `/pvpoverride` wird beim Logout automatisch zurückgesetzt; `/pvpdimensiontoggle` speichert jetzt korrekt in `pvpmanager/config.yml`; `RespawnProtectionManager` liest den korrekten Config-Pfad `Player Kills.Anti Kill Abuse.Respawn Protection`.
+
+---
+
+## Changelog v1.7.0
+
+### 🔔 Live GitHub-Release-Update-Benachrichtigung im Chat
+* **Versionierung:** Plugin auf Version `1.7.0` (`+0.1.0` Minor) angehoben.
+* **Live-Update-Checker (`GitHubUpdateChecker`):**
+  * Prüft nun im laufenden Betrieb alle 5 Minuten asynchron mit HTTP-`ETag`/`If-None-Match` (Rate-Limit-schonend, `304 Not Modified` zählt nicht gegen das GitHub-Limit) auf neue GitHub Releases.
+  * Sobald ein neues Release erkannt wird, erhalten alle aktuell online befindlichen Admins (OP oder `ztone.admin`) sofort eine klickbare SmallCaps-Chatnachricht inkl. Hover-URL (genau 1× pro neuer Version, kein Spam; Join-Hinweis bleibt zusätzlich aktiv).
