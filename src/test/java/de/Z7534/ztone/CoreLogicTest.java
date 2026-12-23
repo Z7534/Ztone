@@ -84,4 +84,47 @@ class CoreLogicTest {
         assertFalse(expired.isKillerLocked());
         assertEquals(0L, expired.getRemainingDespawnSeconds());
     }
+
+    @Test
+    void bundledStoneattackAndPvpMessagesContainRequiredKeys() throws Exception {
+        try (var in = getClass().getClassLoader().getResourceAsStream("stoneattack/messages.yml")) {
+            assertNotNull(in, "stoneattack/messages.yml missing from resources");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            for (String key : java.util.List.of(
+                    "general.player-not-found",
+                    "leaderboard.excluded-add-success",
+                    "leaderboard.excluded-remove-success",
+                    "leaderboard.list-empty",
+                    "leaderboard.height-invalid",
+                    "leaderboard.tp-not-found",
+                    "leaderboard.invalid-direction",
+                    "leaderboard.reset-invalid-period"
+            )) {
+                assertNotNull(yml.getString(key), "Missing stoneattack message key: " + key);
+            }
+        }
+
+        try (var in = getClass().getClassLoader().getResourceAsStream("pvpmanager/locale/messages_de.properties")) {
+            assertNotNull(in, "pvpmanager/locale/messages_de.properties missing from resources");
+            var props = new java.util.Properties();
+            props.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            for (String key : java.util.List.of(
+                    "Respawn_Protection_Started",
+                    "Respawn_Protection_Attacker",
+                    "Respawn_Protection_Victim",
+                    "Respawn_Protection_Cannot_Attack",
+                    "Loot_Protection_Winner_Notice",
+                    "Loot_Protection_Pickup_Denied",
+                    "Exp_Won",
+                    "Exp_Stolen",
+                    "Recycled_Item",
+                    "Kill_Abuse_Warning"
+            )) {
+                String val = props.getProperty(key);
+                assertNotNull(val, "Missing PvPManager locale key: " + key);
+                assertFalse(val.isBlank(), "Blank PvPManager locale key: " + key);
+            }
+        }
+    }
 }

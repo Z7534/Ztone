@@ -181,7 +181,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
         HologramDefinition def = module.getPositionStore().get(type);
         if (def == null) {
-            plugin.getMessagesManager().send(sender, "leaderboard.remove-not-found", Map.of("leaderboard", type.key()));
+            plugin.getMessagesManager().send(sender, "leaderboard.tp-not-found", Map.of("leaderboard", type.key()));
             return;
         }
 
@@ -190,6 +190,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
             height = Double.parseDouble(args[2].replace(',', '.'));
         } catch (NumberFormatException e) {
             plugin.getMessagesManager().send(sender, "leaderboard.height-invalid", Map.of(
+                    "input", args[2],
                     "min", trim(HologramLayout.MIN_HEIGHT),
                     "max", trim(HologramLayout.MAX_HEIGHT)));
             return;
@@ -197,6 +198,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
 
         if (height < HologramLayout.MIN_HEIGHT || height > HologramLayout.MAX_HEIGHT) {
             plugin.getMessagesManager().send(sender, "leaderboard.height-invalid", Map.of(
+                    "input", args[2],
                     "min", trim(HologramLayout.MIN_HEIGHT),
                     "max", trim(HologramLayout.MAX_HEIGHT)));
             return;
@@ -259,7 +261,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
             int z = Integer.parseInt(args[start + 2]);
             BlockFace face = parseFace(args[start + 3]);
             if (face == null) {
-                sender.sendMessage(ColorUtil.parse("<red>Ungueltige Richtung: " + args[start + 3] + " (erlaubt: north, south, east, west)</red>"));
+                plugin.getMessagesManager().send(sender, "leaderboard.invalid-direction", Map.of("input", args[start + 3]));
                 return null;
             }
             return new WallTarget(world, x, y, z, face);
@@ -304,7 +306,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
         UUID target = resolvePlayer(args[1]);
         if (target == null) {
-            plugin.getMessagesManager().send(sender, "leaderboard.player-not-found", Map.of("player", args[1]));
+            plugin.getMessagesManager().send(sender, "general.player-not-found", Map.of("player", args[1]));
             return;
         }
         LeaderboardType type = args.length >= 3 ? LeaderboardType.fromKey(args[2]) : null;
@@ -318,7 +320,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         module.getHologramManager().reload();
 
         String lbName = type == null ? "alle" : type.key();
-        plugin.getMessagesManager().send(sender, "leaderboard.exclude-success", Map.of(
+        plugin.getMessagesManager().send(sender, "leaderboard.excluded-add-success", Map.of(
                 "player", args[1],
                 "leaderboard", lbName));
     }
@@ -330,7 +332,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
         UUID target = resolvePlayer(args[1]);
         if (target == null) {
-            plugin.getMessagesManager().send(sender, "leaderboard.player-not-found", Map.of("player", args[1]));
+            plugin.getMessagesManager().send(sender, "general.player-not-found", Map.of("player", args[1]));
             return;
         }
         LeaderboardType type = args.length >= 3 ? LeaderboardType.fromKey(args[2]) : null;
@@ -344,7 +346,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         module.getHologramManager().reload();
 
         String lbName = type == null ? "alle" : type.key();
-        plugin.getMessagesManager().send(sender, "leaderboard.include-success", Map.of(
+        plugin.getMessagesManager().send(sender, "leaderboard.excluded-remove-success", Map.of(
                 "player", args[1],
                 "leaderboard", lbName));
     }
@@ -398,7 +400,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         }
         HologramDefinition def = module.getPositionStore().get(type);
         if (def == null) {
-            plugin.getMessagesManager().send(sender, "leaderboard.remove-not-found", Map.of("leaderboard", type.key()));
+            plugin.getMessagesManager().send(sender, "leaderboard.tp-not-found", Map.of("leaderboard", type.key()));
             return;
         }
         Location target = def.frame().standingSpot();
@@ -415,7 +417,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
 
     private void handleReset(CommandSender sender, LeaderboardModule module, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(ColorUtil.parse("<red>Nutzung: /leaderboard reset <all|woche|monat></red>"));
+            sender.sendMessage(ColorUtil.parse("<red>Nutzung: /leaderboard reset <all|week|month></red>"));
             return;
         }
         String periodArg = args[1].toLowerCase();
@@ -427,13 +429,13 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
             return;
         }
         TimePeriod period = null;
-        if (periodArg.equals("week")) {
+        if (periodArg.equals("week") || periodArg.equals("woche")) {
             period = TimePeriod.WEEK;
-        } else if (periodArg.equals("month")) {
+        } else if (periodArg.equals("month") || periodArg.equals("monat")) {
             period = TimePeriod.MONTH;
         }
         if (period == null || period == TimePeriod.GLOBAL) {
-            sender.sendMessage(ColorUtil.parse("<red>Gueltige Zeitraeume: week, month, all</red>"));
+            plugin.getMessagesManager().send(sender, "leaderboard.reset-invalid-period");
             return;
         }
         TimePeriod targetPeriod = period;
@@ -454,7 +456,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(ColorUtil.parse("<gray>/leaderboard list</gray> <dark_gray>-</dark_gray> <white>Alle Boards auflisten</white>"));
         sender.sendMessage(ColorUtil.parse("<gray>/leaderboard tp <lb></gray> <dark_gray>-</dark_gray> <white>Hin teleportieren</white>"));
         sender.sendMessage(ColorUtil.parse("<gray>/leaderboard reload</gray> <dark_gray>-</dark_gray> <white>Config & Displays neu laden</white>"));
-        sender.sendMessage(ColorUtil.parse("<gray>/leaderboard reset <all|woche|monat></gray> <dark_gray>-</dark_gray> <white>Statistiken zuruecksetzen</white>"));
+        sender.sendMessage(ColorUtil.parse("<gray>/leaderboard reset <all|week|month></gray> <dark_gray>-</dark_gray> <white>Statistiken zuruecksetzen</white>"));
     }
 
     @Override
@@ -470,7 +472,7 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
             return switch (sub) {
                 case "place", "move", "height", "remove", "tp" -> StringUtil.copyPartialMatches(args[1], TYPES, new ArrayList<>());
                 case "reset" -> {
-                    List<String> list = List.of("all", "woche", "monat");
+                    List<String> list = List.of("all", "week", "month");
                     yield StringUtil.copyPartialMatches(args[1], list, new ArrayList<>());
                 }
                 case "removeplayer", "addplayer" -> null;

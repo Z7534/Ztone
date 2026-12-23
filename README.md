@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.2).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -58,6 +58,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 50. [Changelog v1.8.0](#changelog-v180)
 51. [Changelog v1.9.0](#changelog-v190)
 52. [Changelog v1.9.1](#changelog-v191)
+53. [Changelog v1.9.2](#changelog-v192)
 
 ---
 
@@ -1249,3 +1250,18 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Clan-Name & Suffix sauber zurückgesetzt (`Clan.getColoredName`, `Clan.getColoredSuffix`):** Hängen nun stets `&r` am Ende an, sodass Gradient-Farben, Fett (`&l`) oder Durchgestrichen (`&m`) aus Clan-Namen/Suffixen niemals in nachfolgenden Text, Chat oder PlaceholderAPI-Ausgaben ausbluten.
 * **Automatische Farbwiederherstellung (`MessageManager.applyPlaceholders`):** Stellt nach farbigen Platzhaltern (`%clan%`, `%suffix%`, etc.) automatisch die zuvor aktive Textfarbe wieder her, falls direkt dahinter kein neuer Farbcode steht.
 * **`/clanadmin forcejoin` & `forceleave`:** Textfarbe (`&a`) nach dem farbigen Clan-Namen explizit wiederhergestellt.
+
+---
+
+## Changelog v1.9.2
+
+### 🛠️ Nachrichten- & Platzhalter-Audit (StoneAttack & PvPManager)
+* **Versionierung:** Plugin auf Version `1.9.2` (`+0.0.1` Patch) angehoben.
+* **StoneAttack (`LeaderboardCommand` & `stoneattack/messages.yml`):**
+  * Fehlende Nachrichten-Keys behoben: `leaderboard.exclude-success` → `leaderboard.excluded-add-success`, `leaderboard.include-success` → `leaderboard.excluded-remove-success`, `leaderboard.player-not-found` → `general.player-not-found`, `leaderboard.tp-not-found` bei `/leaderboard tp` und `leaderboard.invalid-direction` bei ungültiger Richtung.
+  * Fehlenden Key `leaderboard.list-empty` in `stoneattack/messages.yml` ergänzt (Auto-Sync über `ConfigUtil`).
+  * Fehlenden `%input%`-Platzhalter bei `leaderboard.height-invalid` nachgereicht.
+  * `/leaderboard reset`: Tab-Completion & Nutzung auf `<all|week|month>` vereinheitlicht (inkl. `woche`/`monat`-Alias) und nutzt nun `leaderboard.reset-invalid-period`.
+* **PvPManager (`pvpmanager/locale/messages_de.properties`):**
+  * 10 fehlende Locale-Keys ergänzt (`Respawn_Protection_Started`, `Respawn_Protection_Attacker`, `Respawn_Protection_Victim`, `Respawn_Protection_Cannot_Attack`, `Loot_Protection_Winner_Notice`, `Loot_Protection_Pickup_Denied`, `Exp_Won`, `Exp_Stolen`, `Recycled_Item`, `Kill_Abuse_Warning`), die per `LocaleManager.syncMissingKeys` automatisch in bestehende Dateien nachgetragen werden.
+* **Tests:** `CoreLogicTest` um Ressourcen-Key-Prüfung für StoneAttack & PvPManager erweitert.

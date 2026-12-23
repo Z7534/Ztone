@@ -96,6 +96,7 @@ leaderboard:
   excluded-list-entry: "<gray> - %player%</gray>"
 
   list-header: "%prefix%<gray>ᴘʟᴀᴛᴢɪᴇʀᴛᴇ ʜᴏʟᴏɢʀᴀᴍᴍᴇ:</gray>"
+  list-empty: "%prefix%<gray>ᴇꜱ ꜱɪɴᴅ ᴀᴋᴛᴜᴇʟʟ ᴋᴇɪɴᴇ ʜᴏʟᴏɢʀᴀᴍᴍᴇ ᴘʟᴀᴛᴢɪᴇʀᴛ.</gray>"
   list-entry: "<gray> - <white>%leaderboard%</white>: ᴡᴇʟᴛ <white>%world%</white> (<white>%x%</white>, <white>%y%</white>, <white>%z%</white>), ᴀᴜꜱʀɪᴄʜᴛᴜɴɢ <white>%direction%</white>, ʜöʜᴇ <white>%height%</white> ʙʟöᴄᴋᴇ (<white>%entries%</white> ᴇɪɴᴛʀäɢᴇ)</gray>"
   list-entry-none: "<gray> - <white>%leaderboard%</white>: <dark_gray>ɴɪᴄʜᴛ ᴘʟᴀᴛᴢɪᴇʀᴛ</dark_gray></gray>"
 
@@ -103,6 +104,6 @@ leaderboard:
   tp-not-found: "%prefix%<red>'%leaderboard%' ɪꜱᴛ ᴀᴋᴛᴜᴇʟʟ ɴɪᴄʜᴛ ᴘʟᴀᴛᴢɪᴇʀᴛ.</red>"
 
   reset-success: "%prefix%<green>ᴅᴇʀ ᴢᴇɪᴛʀᴀᴜᴍ '%period%' ᴡᴜʀᴅᴇ ꜰüʀ ᴀʟʟᴇ ʟᴇᴀᴅᴇʀʙᴏᴀʀᴅꜱ ᴍᴀɴᴜᴇʟʟ ᴢᴜʀüᴄᴋɢᴇꜱᴇᴛᴢᴛ.</green>"
-  reset-invalid-period: "%prefix%<red>ɢüʟᴛɪɢᴇ ᴢᴇɪᴛʀäᴜᴍᴇ ᴢᴜᴍ ᴍᴀɴᴜᴇʟʟᴇɴ ʀᴇꜱᴇᴛ: ᴡᴇᴇᴋ, ᴍᴏɴᴛʜ.</red>"
+  reset-invalid-period: "%prefix%<red>ɢüʟᴛɪɢᴇ ᴢᴇɪᴛʀäᴜᴍᴇ ᴢᴜᴍ ᴍᴀɴᴜᴇʟʟᴇɴ ʀᴇꜱᴇᴛ: ᴡᴇᴇᴋ, ᴍᴏɴᴛʜ, ᴀʟʟ.</red>"
 
   money-unavailable-console: "[ʟᴇᴀᴅᴇʀʙᴏᴀʀᴅ] ᴋᴇɪɴ ᴠᴀᴜʟᴛ ʙᴢᴡ. ᴋᴇɪɴᴇ ᴋᴏᴍᴘᴀᴛɪʙʟᴇ ᴇᴄᴏɴᴏᴍʏ ɢᴇꜰᴜɴᴅᴇɴ - ᴅᴀꜱ ᴍᴏɴᴇʏ-ʟᴇᴀᴅᴇʀʙᴏᴀʀᴅ ᴡɪʀᴅ ᴅᴇᴀᴋᴛɪᴠɪᴇʀᴛ. ᴅɪᴇ ʀᴇꜱᴛʟɪᴄʜᴇɴ ᴍᴏᴅᴜʟᴇ ʟᴀᴜꜰᴇɴ ɴᴏʀᴍᴀʟ ᴡᴇɪᴛᴇʀ."
