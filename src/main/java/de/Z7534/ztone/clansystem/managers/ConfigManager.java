@@ -141,6 +141,10 @@ public class ConfigManager {
     private boolean activityLogEnabled = true;
     private int activityLogMaxEntries = 200;
 
+    private boolean clanInactivityCleanupEnabled = true;
+    private int clanInactivityCleanupDays = 40;
+    private int clanInactivityCheckIntervalMinutes = 60;
+
     private boolean taxesEnabled = true;
     private int taxesIntervalDays = 7;
     private int taxesGracePeriodDays = 14;
@@ -540,6 +544,10 @@ public class ConfigManager {
 
         this.activityLogEnabled = clanConfig.getBoolean("activity-log.enabled", true);
         this.activityLogMaxEntries = Math.max(20, Math.min(1000, clanConfig.getInt("activity-log.max-entries-per-clan", 200)));
+
+        this.clanInactivityCleanupEnabled = clanConfig.getBoolean("inactivity-cleanup.enabled", true);
+        this.clanInactivityCleanupDays = Math.max(1, clanConfig.getInt("inactivity-cleanup.days", 40));
+        this.clanInactivityCheckIntervalMinutes = Math.max(5, clanConfig.getInt("inactivity-cleanup.check-interval-minutes", 60));
     }
 
     public boolean isQuestsEnabled() { return questsEnabled; }
@@ -557,6 +565,10 @@ public class ConfigManager {
 
     public boolean isActivityLogEnabled() { return activityLogEnabled; }
     public int getActivityLogMaxEntries() { return activityLogMaxEntries; }
+
+    public boolean isClanInactivityCleanupEnabled() { return clanInactivityCleanupEnabled; }
+    public int getClanInactivityCleanupDays() { return clanInactivityCleanupDays; }
+    public int getClanInactivityCheckIntervalMinutes() { return clanInactivityCheckIntervalMinutes; }
 
     public boolean isTaxesEnabled() {
         return taxesEnabled && isClankasseEnabled();

@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.8.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -56,6 +56,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 48. [Changelog v1.6.5](#changelog-v165)
 49. [Changelog v1.7.0](#changelog-v170)
 50. [Changelog v1.8.0](#changelog-v180)
+51. [Changelog v1.9.0](#changelog-v190)
 
 ---
 
@@ -145,6 +146,7 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 | `/clanadmin spy` | Schaltet den Clan- und Allianz-Chat-Spion ein/aus | `clansystem.admin.spy` |
 | `/clanadmin reset` | Bereinigt die gesamte Clan-Datenbank (Vorsicht!) | `clansystem.admin.reset` |
 | `/clanadmin taxes [run\|info]` | Verwaltet das Steuersystem (Zyklus-Status einsehen oder sofortigen Einzug auslösen) | `clansystem.admin.taxes` |
+| `/clanadmin inactivity <exempt\|unexempt\|list\|info\|reset\|cleanup>` | Verwaltet das 40-Tage-Clan-Inaktivitäts-Cleanup inkl. Schutz für abgemeldete Clans | `clansystem.admin.inactivity` |
 
 ---
 
@@ -1220,3 +1222,19 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Entfernt automatisch Claims von Spielern nach konfigurierbaren **40 Tagen** Offline-Zeit (periodischer Check + sichere Initialisierung alter Datensätze).
   * **Login-Reset:** Sobald ein Spieler sich einmal einloggt, wird sein Inaktivitäts-Timer (`last_seen`) sofort zurückgesetzt.
   * **Admin-Abmelde-Schutz:** Mit `/staffclaim inactivity exempt <spieler> [on|off]` (sowie `unexempt`, `list`, `info`, `reset`, `cleanup [tage] [confirm]`) können abgemeldete Spieler dauerhaft vom automatischen Cleanup befreit werden (persistent in `claims_players.inactivity_exempt`).
+
+---
+
+## Changelog v1.9.0
+
+### 🏰 Clansystem: 40-Tage-Inaktivitäts-Cleanup & Admin-Schutz für Clans
+* **Versionierung:** Plugin auf Version `1.9.0` (`+0.1.0` Minor) angehoben.
+* **Automatisches Clan-Inaktivitäts-Cleanup (`ClanInactivityManager`):**
+  * Überwacht die Aktivität jedes Clan-Mitglieds (`members.last_seen`, automatisches Update bei Join & Quit, sichere Initialisierung alter Datensätze).
+  * Erst wenn **wirklich ALLE Mitglieder** eines Clans länger als konfigurierbare **40 Tage** offline sind, wird der Clan automatisch aufgelöst (`inactivity-cleanup:` in `clansystem/config.yml`). Sobald sich auch nur ein einziges Mitglied einloggt, wird der Timer sofort zurückgesetzt.
+* **Admin-Befehl zum Schützen bestimmter Clans (`/clanadmin inactivity ...`, Permission `clansystem.admin.inactivity`):**
+  * `/clanadmin inactivity exempt <clan> [on|off]` & `unexempt <clan>` — schützt abgemeldete Clans dauerhaft vor dem automatischen Cleanup (persistent in `clans.inactivity_exempt`).
+  * `/clanadmin inactivity list` — listet alle geschützten Clans.
+  * `/clanadmin inactivity info <clan>` — zeigt Online-Status, zuletzt aktives Mitglied, Offline-Tage, Resttage & Schutzstatus.
+  * `/clanadmin inactivity reset <clan>` — setzt die Aktivität aller Mitglieder des Clans manuell zurück.
+  * `/clanadmin inactivity cleanup [tage] [confirm]` — Vorschau ohne `confirm`, Ausführung mit `confirm`.

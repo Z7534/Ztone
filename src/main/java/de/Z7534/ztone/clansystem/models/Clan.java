@@ -34,6 +34,7 @@ public class Clan {
     private int bonusWarps = 0;
     private long warCooldownUntil = 0L;
     private boolean warsEnabled = true;
+    private boolean inactivityExempt = false;
 
     private Map<UUID, ClanMember> members;
 
@@ -555,6 +556,14 @@ public class Clan {
 
     public void setWarsEnabled(boolean warsEnabled) {
         this.warsEnabled = warsEnabled;
+    }
+
+    public boolean isInactivityExempt() {
+        return inactivityExempt;
+    }
+
+    public void setInactivityExempt(boolean inactivityExempt) {
+        this.inactivityExempt = inactivityExempt;
     }
 
     public boolean withdraw(double amount) {

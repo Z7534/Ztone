@@ -32,6 +32,9 @@ public class PlayerListener implements Listener {
         Player player = event.getPlayer();
 
         plugin.getDatabaseManager().clearExpiredCooldowns();
+        if (plugin.getClanInactivityManager() != null) {
+            plugin.getClanInactivityManager().touchMemberActivity(player);
+        }
         notifyIfInActiveWar(player);
 
         if (plugin.getGlowManager() != null) {
@@ -47,6 +50,10 @@ public class PlayerListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+
+        if (plugin.getClanInactivityManager() != null) {
+            plugin.getClanInactivityManager().touchMemberActivity(player);
+        }
 
         if (plugin.getGlowManager() != null) {
             plugin.getGlowManager().onQuit(player);

@@ -390,6 +390,8 @@ public class DatabaseManager {
             ensureColumn(conn, tablePrefix + "clans", "bonus_warps", "INTEGER DEFAULT 0");
             ensureColumn(conn, tablePrefix + "clans", "war_cooldown_until", "BIGINT DEFAULT 0");
             ensureColumn(conn, tablePrefix + "clans", "wars_enabled", "INTEGER DEFAULT 1");
+            ensureColumn(conn, tablePrefix + "clans", "inactivity_exempt", "INTEGER DEFAULT 0");
+            ensureColumn(conn, tablePrefix + "members", "last_seen", "BIGINT DEFAULT 0");
 
             if (dialect.type() == StorageType.SQLITE) {
                 createRealCounterpartTables(conn);
@@ -555,7 +557,7 @@ public class DatabaseManager {
 
     public CompletableFuture<Void> updateClan(Clan clan) {
         return CompletableFuture.runAsync(() -> {
-            String sql = "UPDATE " + tablePrefix + "clans SET name = ?, suffix = ?, level = ?, points = ?, leader_uuid = ?, join_type = ?, icon = ?, glow_enabled = ?, glow_color = ?, name_color = ?, name_strikethrough = ?, gradient_enabled = ?, gradient_color_start = ?, gradient_color_end = ?, balance = ?, bonus_warps = ?, war_cooldown_until = ?, wars_enabled = ? WHERE id = ?";
+            String sql = "UPDATE " + tablePrefix + "clans SET name = ?, suffix = ?, level = ?, points = ?, leader_uuid = ?, join_type = ?, icon = ?, glow_enabled = ?, glow_color = ?, name_color = ?, name_strikethrough = ?, gradient_enabled = ?, gradient_color_start = ?, gradient_color_end = ?, balance = ?, bonus_warps = ?, war_cooldown_until = ?, wars_enabled = ?, inactivity_exempt = ? WHERE id = ?";
 
             try (Connection conn = getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -578,7 +580,8 @@ public class DatabaseManager {
                 ps.setInt(16, clan.getBonusWarps());
                 ps.setLong(17, clan.getWarCooldownUntil());
                 ps.setInt(18, clan.isWarsEnabled() ? 1 : 0);
-                ps.setInt(19, clan.getId());
+                ps.setInt(19, clan.isInactivityExempt() ? 1 : 0);
+                ps.setInt(20, clan.getId());
 
                 ps.executeUpdate();
 
@@ -647,6 +650,9 @@ public class DatabaseManager {
                 try {
                     clan.setWarsEnabled(rs.getInt("wars_enabled") != 0);
                 } catch (Exception ignored) {}
+                try {
+                    clan.setInactivityExempt(rs.getInt("inactivity_exempt") == 1);
+                } catch (Exception ignored) {}
 
                 loadRanksForClan(conn, clan);
 
@@ -697,11 +703,16 @@ public class DatabaseManager {
             ResultSet rs = ps.executeQuery();
 
             while (rs.next()) {
+                long lastSeenVal = 0L;
+                try {
+                    lastSeenVal = rs.getLong("last_seen");
+                } catch (SQLException ignored) {}
                 ClanMember member = new ClanMember(
                         UUID.fromString(rs.getString("player_uuid")),
                         rs.getInt("clan_id"),
                         rs.getInt("rank_id"),
-                        rs.getLong("joined_at")
+                        rs.getLong("joined_at"),
+                        lastSeenVal
                 );
 
                 ClanRank rank = clan.getRank(member.getRankId());
@@ -864,7 +875,7 @@ public class DatabaseManager {
 
     public CompletableFuture<Void> addMember(ClanMember member) {
         return CompletableFuture.runAsync(() -> {
-            String sql = "INSERT INTO " + tablePrefix + "members (clan_id, player_uuid, rank_id, joined_at) VALUES (?, ?, ?, ?)";
+            String sql = "INSERT INTO " + tablePrefix + "members (clan_id, player_uuid, rank_id, joined_at, last_seen) VALUES (?, ?, ?, ?, ?)";
 
             try (Connection conn = getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -873,12 +884,27 @@ public class DatabaseManager {
                 ps.setString(2, member.getUuid().toString());
                 ps.setInt(3, member.getRankId());
                 ps.setLong(4, member.getJoinedAt());
+                ps.setLong(5, member.getLastSeen() > 0L ? member.getLastSeen() : System.currentTimeMillis());
 
                 ps.executeUpdate();
 
             } catch (SQLException e) {
                 plugin.getLogger().severe("Fehler beim Hinzufügen des Mitglieds: " + e.getMessage());
                 e.printStackTrace();
+            }
+        }, dbExecutor);
+    }
+
+    public CompletableFuture<Void> updateMemberLastSeen(UUID playerUuid, long lastSeen) {
+        return CompletableFuture.runAsync(() -> {
+            String sql = "UPDATE " + tablePrefix + "members SET last_seen = ? WHERE player_uuid = ?";
+            try (Connection conn = getConnection();
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, lastSeen);
+                ps.setString(2, playerUuid.toString());
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                plugin.getLogger().warning("Fehler beim Aktualisieren von last_seen: " + e.getMessage());
             }
         }, dbExecutor);
     }
