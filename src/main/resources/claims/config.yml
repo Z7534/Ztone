@@ -57,6 +57,18 @@ claims:
   bypass-ignores-limit: false
 
 # ---------------------------------------------------------
+# Automatisches Inaktivitäts-Cleanup für Claims
+# Entfernt Claims von Spielern nach X Tagen Offline-Zeit.
+# Beim Login wird der Timer sofort zurückgesetzt.
+# Per /staffclaim inactivity exempt <spieler> [on|off]
+# können abgemeldete Spieler geschützt werden.
+# ---------------------------------------------------------
+inactivity-cleanup:
+  enabled: true
+  days: 40
+  check-interval-minutes: 60
+
+# ---------------------------------------------------------
 # Claim umbenennen (Chat-Eingabe)
 # ---------------------------------------------------------
 rename:

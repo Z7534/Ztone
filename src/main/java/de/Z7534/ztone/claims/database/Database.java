@@ -190,6 +190,7 @@ public final class Database {
                     "entry_hint_enabled INTEGER NOT NULL DEFAULT 1," +
                     "explosions_enabled INTEGER NOT NULL DEFAULT 0," +
                     "claim_map_enabled INTEGER NOT NULL DEFAULT 1," +
+                    "inactivity_exempt INTEGER NOT NULL DEFAULT 0," +
                     "last_seen BIGINT NOT NULL DEFAULT 0" +
                     ");");
 
@@ -199,6 +200,10 @@ public final class Database {
             }
             try {
                 st.execute("ALTER TABLE claims_players ADD COLUMN claim_map_enabled INTEGER NOT NULL DEFAULT 1;");
+            } catch (SQLException ignored) {
+            }
+            try {
+                st.execute("ALTER TABLE claims_players ADD COLUMN inactivity_exempt INTEGER NOT NULL DEFAULT 0;");
             } catch (SQLException ignored) {
             }
 

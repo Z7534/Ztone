@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.7.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.8.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -55,6 +55,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 47. [Changelog v1.6.4](#changelog-v164)
 48. [Changelog v1.6.5](#changelog-v165)
 49. [Changelog v1.7.0](#changelog-v170)
+50. [Changelog v1.8.0](#changelog-v180)
 
 ---
 
@@ -101,6 +102,9 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 | `/clan warp <Name>` | Teleportiert zu einem Clan-Warp | `clansystem.warp` |
 | `/clan delwarp <Name>` | Löscht einen Clan-Warp | `clansystem.warp` |
 | `/clan chest` | Öffnet die virtuelle Clan-Truhe | `clansystem.chest` |
+| `/clan quests` | Öffnet die wöchentlichen Clan-Quests (mit Kassen-, Punkte- & Steuer-Rabatt-Belohnungen) | `clansystem.use` |
+| `/clan log` | Öffnet das paginierte Clan-Aktivitäts- & Truhen-Log (mit Kategorie-Filter) | `clansystem.use` |
+| `/clan ping [Notiz]` | Markiert deine Position für alle Clan-Mitglieder mit Actionbar-Richtungspfeil & Partikel-Säule | `clansystem.use` |
 | `/clan bank` | Öffnet das Clan-Bankkonto (Einzahlen/Auszahlen/Historie) | `clansystem.bank` |
 | `/clan bank deposit <Betrag>` | Zahlt Geld auf das Clankonto ein | `clansystem.bank.deposit` |
 | `/clan bank withdraw <Betrag>`| Hebt Geld vom Clankonto ab | `clansystem.bank.withdraw` |
@@ -211,6 +215,7 @@ Ztone 1.1.3 führt ein vollautomatisches, konfigurierbares Steuersystem für Cla
 | `/staffclaim unclaim` | Löscht den Claim an der aktuellen Position zwangsweise | `claims.admin.unclaim` |
 | `/staffclaim info` | Zeigt Besitzer, Erstellungsdatum und Flags des aktuellen Chunks | `claims.admin.info` |
 | `/staffclaim reload` | Lädt `config.yml` und `messages.yml` des Claims-Moduls neu | `claims.admin.reload` |
+| `/staffclaim inactivity <exempt\|unexempt\|list\|info\|reset\|cleanup>` | Verwaltet das 40-Tage-Inaktivitäts-Cleanup inkl. Abmelde-Schutz (`exempt`) & Vorschau/Cleanup | `claims.admin.inactivity` |
 | `/claimspvpoverride [on\|off\|toggle\|player\|list]` | Schaltet PvP auf einem Claim frei *(Aliase: `/pvpclaimbypass`, `/claimpvpbypass`, `/pvpclaim`, `/pvpclaimoverride`)* | `claims.admin.pvpbypass` |
 
 ---
@@ -1195,3 +1200,23 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Live-Update-Checker (`GitHubUpdateChecker`):**
   * Prüft nun im laufenden Betrieb alle 5 Minuten asynchron mit HTTP-`ETag`/`If-None-Match` (Rate-Limit-schonend, `304 Not Modified` zählt nicht gegen das GitHub-Limit) auf neue GitHub Releases.
   * Sobald ein neues Release erkannt wird, erhalten alle aktuell online befindlichen Admins (OP oder `ztone.admin`) sofort eine klickbare SmallCaps-Chatnachricht inkl. Hover-URL (genau 1× pro neuer Version, kein Spam; Join-Hinweis bleibt zusätzlich aktiv).
+
+---
+
+## Changelog v1.8.0
+
+### 🏰 Clansystem: Wöchentliche Quests, Aktivitäts-Log & Clan-Ping + 🗺️ Claims 40-Tage-Inaktivitäts-Cleanup
+* **Versionierung:** Plugin auf Version `1.8.0` (`+0.1.0` Minor) angehoben.
+* **Clansystem – Wöchentliche Clan-Quests (`/clan quests`, `ClanQuestManager`, `ClanQuestsGUI`):**
+  * 3 gemeinsame Wochen-Ziele pro Clan (Blöcke abbauen, Monster besiegen, gemeinsame Spielzeit, Erze abbauen, Angeln), persistent in `weekly_quests`.
+  * Belohnungen: Clan-Punkte, Clankassen-Bonus sowie automatischer **Steuer-Rabatt** (Standard: `-10 %` pro fertiger Quest, max. `-30 %`) beim nächsten Steuereinzug (`ClanTaxManager`).
+  * Direkt im `ClanMainGUI` (Slot 11) und per `/clan quests` erreichbar.
+* **Clansystem – Aktivitäts- & Truhen-Log (`/clan log`, `ClanActivityLogManager`, `ClanLogGUI`):**
+  * Protokolliert exakte Item-Diffs beim Schließen der `/clan chest` (`+64 Diamond`, `-16 Oak Log`), Mitglieder-Beitritte/-Austritte/-Transfers, Bank-Ein-/Auszahlungen und abgeschlossene Quests persistent in `activity_logs`.
+  * Paginiertes GUI mit Kategorie-Filter (`Alle → Truhe → Mitglieder → Clankasse → Quests`) im `ClanMainGUI` (Slot 15) und per `/clan log`.
+* **Clansystem – Clan-Ping (`/clan ping [Notiz]`, `ClanPingManager`):**
+  * Markiert eine Position temporär (Standard: 25 s, 10 s Cooldown) für alle online Clan-Mitglieder mit Live-Actionbar-Richtungspfeil (`⬆ ↗ ➡ ↘ ⬇ ↙ ⬅ ↖`), Distanz in Blöcken, Sound und Partikel-Säule.
+* **Claims – 40-Tage-Inaktivitäts-Cleanup & Abmelde-Schutz (`ClaimInactivityManager`, `StaffClaimCommand`):**
+  * Entfernt automatisch Claims von Spielern nach konfigurierbaren **40 Tagen** Offline-Zeit (periodischer Check + sichere Initialisierung alter Datensätze).
+  * **Login-Reset:** Sobald ein Spieler sich einmal einloggt, wird sein Inaktivitäts-Timer (`last_seen`) sofort zurückgesetzt.
+  * **Admin-Abmelde-Schutz:** Mit `/staffclaim inactivity exempt <spieler> [on|off]` (sowie `unexempt`, `list`, `info`, `reset`, `cleanup [tage] [confirm]`) können abgemeldete Spieler dauerhaft vom automatischen Cleanup befreit werden (persistent in `claims_players.inactivity_exempt`).

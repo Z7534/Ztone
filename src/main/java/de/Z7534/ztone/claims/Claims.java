@@ -30,10 +30,12 @@ public final class Claims {
     private ClaimMapManager claimMapManager;
     private PvPClaimBypassManager pvpClaimBypassManager;
     private ClaimNametagManager claimNametagManager;
+    private ClaimInactivityManager inactivityManager;
     private ClaimsPlaceholderExpansion placeholderExpansion;
     private BanEnforcer banEnforcer;
     private BukkitTask activityTask;
     private BukkitTask particleTask;
+    private BukkitTask inactivityTask;
 
     public Claims(Ztone plugin) {
         this.plugin = plugin;
@@ -86,6 +88,7 @@ public final class Claims {
         particleManager = new ParticleManager(claimManager, selectionManager, configManager);
         this.banEnforcer = new BanEnforcer(configManager, safeSpotFinder, bypassManager);
         claimMapManager = new ClaimMapManager(plugin, claimManager, selectionManager);
+        inactivityManager = new ClaimInactivityManager(plugin, claimManager, configManager);
 
         selectionManager.setOnEnd(uuid -> {
             Player p = Bukkit.getPlayer(uuid);
@@ -96,7 +99,7 @@ public final class Claims {
 
         ClaimsContext ctx = new ClaimsContext(plugin, configManager, claimManager, selectionManager,
                 chatInputManager, lookupService, safeSpotFinder, activityManager, particleManager, banEnforcer,
-                bypassManager, claimMapManager, pvpClaimBypassManager, claimNametagManager);
+                bypassManager, claimMapManager, pvpClaimBypassManager, claimNametagManager, inactivityManager);
 
         ClaimCommand claimCommand = new ClaimCommand(ctx);
         var cmd = plugin.getCommand("claim");
@@ -146,12 +149,17 @@ public final class Claims {
             }
         }, particleInterval, particleInterval);
 
+        long inactivityIntervalTicks = configManager.inactivityCleanupCheckIntervalMinutes() * 60L * 20L;
+        this.inactivityTask = Bukkit.getScheduler().runTaskTimer(plugin, inactivityManager::runAutoCleanup,
+                20L * 60L, inactivityIntervalTicks);
+
         plugin.getLogger().info("Claims-Modul wurde aktiviert.");
     }
 
     public void onDisable() {
         if (activityTask != null) activityTask.cancel();
         if (particleTask != null) particleTask.cancel();
+        if (inactivityTask != null) inactivityTask.cancel();
         if (placeholderExpansion != null) {
             placeholderExpansion.unregister();
         }
@@ -220,5 +228,9 @@ public final class Claims {
 
     public BanEnforcer getBanEnforcer() {
         return banEnforcer;
+    }
+
+    public ClaimInactivityManager getInactivityManager() {
+        return inactivityManager;
     }
 }

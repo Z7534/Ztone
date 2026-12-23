@@ -127,6 +127,20 @@ public class ConfigManager {
     private final List<ClanRank> defaultRanks;
     private boolean chestLogging;
 
+    private boolean questsEnabled = true;
+    private int questRewardPoints = 50;
+    private double questRewardMoney = 2500.0;
+    private double questTaxDiscountPerQuest = 10.0;
+    private double questMaxTaxDiscount = 30.0;
+    private final Map<de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType, Long> questTargets = new EnumMap<>(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType.class);
+
+    private boolean pingEnabled = true;
+    private int pingDurationSeconds = 25;
+    private int pingCooldownSeconds = 10;
+
+    private boolean activityLogEnabled = true;
+    private int activityLogMaxEntries = 200;
+
     private boolean taxesEnabled = true;
     private int taxesIntervalDays = 7;
     private int taxesGracePeriodDays = 14;
@@ -164,6 +178,7 @@ public class ConfigManager {
         loadBroadcastSettings();
         loadDefaultRanks();
         loadTaxesSettings();
+        loadExtraClanSettings();
         this.chestLogging = clanConfig.getBoolean("chest-logging", true);
     }
 
@@ -504,6 +519,44 @@ public class ConfigManager {
 
     public List<ClanRank> getDefaultRanks() { return defaultRanks; }
     public boolean isChestLogging() { return chestLogging; }
+
+    private void loadExtraClanSettings() {
+        this.questsEnabled = clanConfig.getBoolean("quests.enabled", true);
+        this.questRewardPoints = Math.max(0, clanConfig.getInt("quests.rewards.points", 50));
+        this.questRewardMoney = Math.max(0.0, clanConfig.getDouble("quests.rewards.money", 2500.0));
+        this.questTaxDiscountPerQuest = Math.max(0.0, Math.min(100.0, clanConfig.getDouble("quests.rewards.tax-discount-percent-per-quest", 10.0)));
+        this.questMaxTaxDiscount = Math.max(0.0, Math.min(90.0, clanConfig.getDouble("quests.rewards.max-tax-discount-percent", 30.0)));
+
+        questTargets.clear();
+        questTargets.put(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType.BREAK_BLOCKS, Math.max(1L, clanConfig.getLong("quests.targets.break-blocks", 5000L)));
+        questTargets.put(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType.KILL_MOBS, Math.max(1L, clanConfig.getLong("quests.targets.kill-mobs", 350L)));
+        questTargets.put(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType.PLAYTIME_MINUTES, Math.max(1L, clanConfig.getLong("quests.targets.playtime-minutes", 600L)));
+        questTargets.put(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType.MINE_ORES, Math.max(1L, clanConfig.getLong("quests.targets.mine-ores", 400L)));
+        questTargets.put(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType.FISH_ITEMS, Math.max(1L, clanConfig.getLong("quests.targets.fish-items", 75L)));
+
+        this.pingEnabled = clanConfig.getBoolean("ping.enabled", true);
+        this.pingDurationSeconds = Math.max(5, Math.min(120, clanConfig.getInt("ping.duration-seconds", 25)));
+        this.pingCooldownSeconds = Math.max(1, clanConfig.getInt("ping.cooldown-seconds", 10));
+
+        this.activityLogEnabled = clanConfig.getBoolean("activity-log.enabled", true);
+        this.activityLogMaxEntries = Math.max(20, Math.min(1000, clanConfig.getInt("activity-log.max-entries-per-clan", 200)));
+    }
+
+    public boolean isQuestsEnabled() { return questsEnabled; }
+    public int getQuestRewardPoints() { return questRewardPoints; }
+    public double getQuestRewardMoney() { return questRewardMoney; }
+    public double getQuestTaxDiscountPerQuest() { return questTaxDiscountPerQuest; }
+    public double getQuestMaxTaxDiscount() { return questMaxTaxDiscount; }
+    public long getQuestTarget(de.Z7534.ztone.clansystem.models.ClanQuestProgress.QuestType type) {
+        return questTargets.getOrDefault(type, 500L);
+    }
+
+    public boolean isPingEnabled() { return pingEnabled; }
+    public int getPingDurationSeconds() { return pingDurationSeconds; }
+    public int getPingCooldownSeconds() { return pingCooldownSeconds; }
+
+    public boolean isActivityLogEnabled() { return activityLogEnabled; }
+    public int getActivityLogMaxEntries() { return activityLogMaxEntries; }
 
     public boolean isTaxesEnabled() {
         return taxesEnabled && isClankasseEnabled();

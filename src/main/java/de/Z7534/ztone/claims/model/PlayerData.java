@@ -13,6 +13,7 @@ public final class PlayerData {
     private boolean entryHintEnabled = true;
     private boolean explosionsEnabled = false;
     private boolean claimMapEnabled = true;
+    private boolean inactivityExempt = false;
     private long lastSeen;
 
     public PlayerData(UUID uuid, String name) {
@@ -30,6 +31,7 @@ public final class PlayerData {
         c.entryHintEnabled = entryHintEnabled;
         c.explosionsEnabled = explosionsEnabled;
         c.claimMapEnabled = claimMapEnabled;
+        c.inactivityExempt = inactivityExempt;
         c.lastSeen = lastSeen;
         return c;
     }
@@ -100,6 +102,14 @@ public final class PlayerData {
 
     public void setClaimMapEnabled(boolean claimMapEnabled) {
         this.claimMapEnabled = claimMapEnabled;
+    }
+
+    public boolean inactivityExempt() {
+        return inactivityExempt;
+    }
+
+    public void setInactivityExempt(boolean inactivityExempt) {
+        this.inactivityExempt = inactivityExempt;
     }
 
     public long lastSeen() {

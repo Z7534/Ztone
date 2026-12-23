@@ -72,7 +72,9 @@ public final class ActivityListener implements Listener {
         if (player.hasPermission(BypassManager.PERMISSION_AUTO_JOIN)) {
             bypass.setActive(player.getUniqueId(), true);
         }
-        claimManager.getOrCreatePlayerData(player.getUniqueId(), player.getName());
+        var pd = claimManager.getOrCreatePlayerData(player.getUniqueId(), player.getName());
+        pd.setLastSeen(System.currentTimeMillis());
+        claimManager.savePlayerAsync(pd);
         activityManager.recordActivity(player.getUniqueId());
         activityManager.checkEntryHint(player);
         Bukkit.getScheduler().runTask(plugin, () -> {

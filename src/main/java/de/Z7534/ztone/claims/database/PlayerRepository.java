@@ -68,8 +68,9 @@ public final class PlayerRepository {
         String sql = db.isMariaDb()
                 ? """
                   INSERT INTO claims_players (uuid, name, bonus_claim_slots, playtime_seconds, board_line_enabled,
-                                        fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled, last_seen)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled,
+                                        inactivity_exempt, last_seen)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                   ON DUPLICATE KEY UPDATE
                       name = VALUES(name),
                       bonus_claim_slots = VALUES(bonus_claim_slots),
@@ -79,12 +80,14 @@ public final class PlayerRepository {
                       entry_hint_enabled = VALUES(entry_hint_enabled),
                       explosions_enabled = VALUES(explosions_enabled),
                       claim_map_enabled = VALUES(claim_map_enabled),
+                      inactivity_exempt = VALUES(inactivity_exempt),
                       last_seen = VALUES(last_seen)
                   """
                 : """
                   INSERT INTO claims_players (uuid, name, bonus_claim_slots, playtime_seconds, board_line_enabled,
-                                        fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled, last_seen)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        fence_line_enabled, entry_hint_enabled, explosions_enabled, claim_map_enabled,
+                                        inactivity_exempt, last_seen)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                   ON CONFLICT(uuid) DO UPDATE SET
                       name = excluded.name,
                       bonus_claim_slots = excluded.bonus_claim_slots,
@@ -94,6 +97,7 @@ public final class PlayerRepository {
                       entry_hint_enabled = excluded.entry_hint_enabled,
                       explosions_enabled = excluded.explosions_enabled,
                       claim_map_enabled = excluded.claim_map_enabled,
+                      inactivity_exempt = excluded.inactivity_exempt,
                       last_seen = excluded.last_seen
                   """;
         synchronized (db) {
@@ -108,7 +112,8 @@ public final class PlayerRepository {
                 ps.setInt(7, pd.entryHintEnabled() ? 1 : 0);
                 ps.setInt(8, pd.explosionsEnabled() ? 1 : 0);
                 ps.setInt(9, pd.claimMapEnabled() ? 1 : 0);
-                ps.setLong(10, pd.lastSeen());
+                ps.setInt(10, pd.inactivityExempt() ? 1 : 0);
+                ps.setLong(11, pd.lastSeen());
                 ps.executeUpdate();
             } catch (SQLException e) {
                 logger.log(Level.SEVERE, "Fehler beim Speichern der Spielerdaten", e);
@@ -128,6 +133,11 @@ public final class PlayerRepository {
             pd.setClaimMapEnabled(rs.getInt("claim_map_enabled") == 1);
         } catch (SQLException ignored) {
             pd.setClaimMapEnabled(true);
+        }
+        try {
+            pd.setInactivityExempt(rs.getInt("inactivity_exempt") == 1);
+        } catch (SQLException ignored) {
+            pd.setInactivityExempt(false);
         }
         pd.setLastSeen(rs.getLong("last_seen"));
         return pd;

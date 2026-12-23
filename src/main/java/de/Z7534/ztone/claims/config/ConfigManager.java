@@ -198,4 +198,16 @@ public final class ConfigManager {
     public int payMaxAmount() {
         return Math.max(1, cfg.getInt("pay.max-amount", 1000));
     }
+
+    public boolean inactivityCleanupEnabled() {
+        return cfg.getBoolean("inactivity-cleanup.enabled", true);
+    }
+
+    public int inactivityCleanupDays() {
+        return Math.max(1, cfg.getInt("inactivity-cleanup.days", 40));
+    }
+
+    public int inactivityCleanupCheckIntervalMinutes() {
+        return Math.max(5, cfg.getInt("inactivity-cleanup.check-interval-minutes", 60));
+    }
 }

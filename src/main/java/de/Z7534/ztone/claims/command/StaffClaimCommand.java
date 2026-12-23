@@ -43,7 +43,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim <addclaims|removeclaims|info|loginfo|tp|unclaim|unclaimhere|unclaimhereonly|trust|ban|bypass|pvp|nametags|merge|reload> ..."));
+            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim <addclaims|removeclaims|info|loginfo|tp|unclaim|unclaimhere|unclaimhereonly|trust|ban|bypass|pvp|nametags|merge|inactivity|cleanup|reload> ..."));
             return true;
         }
 
@@ -62,6 +62,8 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             case "bypass" -> handleBypass(sender, args);
             case "pvp" -> pvpBypassCommand.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
             case "nametags" -> nametagCommand.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
+            case "inactivity" -> handleInactivity(sender, args);
+            case "cleanup" -> handleInactivityCleanup(sender, args, 1);
             case "reload" -> handleReload(sender);
             case "merge" -> handleMerge(sender, args);
             default -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUnbekannter Unterbefehl."));
@@ -613,6 +615,8 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             addIfPerm(subs, sender, "bypass", BypassManager.PERMISSION);
             addIfPerm(subs, sender, "pvp", PvPClaimBypassManager.PERMISSION);
             addIfPerm(subs, sender, "nametags", ClaimNametagManager.PERMISSION);
+            addIfPerm(subs, sender, "inactivity", "claims.admin.inactivity");
+            addIfPerm(subs, sender, "cleanup", "claims.admin.inactivity");
             addIfPerm(subs, sender, "reload", "claims.admin.reload");
             addIfPerm(subs, sender, "merge", "claims.admin");
             StringUtil.copyPartialMatches(args[0], subs, out);
@@ -641,6 +645,17 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                         StringUtil.copyPartialMatches(args[1], List.of("on", "off"), out);
                     }
                 }
+                case "inactivity" -> {
+                    if (sender.hasPermission("claims.admin.inactivity") || sender.hasPermission("claims.admin")) {
+                        StringUtil.copyPartialMatches(args[1], List.of("exempt", "unexempt", "list", "info", "reset", "cleanup"), out);
+                        Collections.sort(out);
+                    }
+                }
+                case "cleanup" -> {
+                    if (sender.hasPermission("claims.admin.inactivity") || sender.hasPermission("claims.admin")) {
+                        StringUtil.copyPartialMatches(args[1], List.of(String.valueOf(ctx.config().inactivityCleanupDays()), "confirm"), out);
+                    }
+                }
                 default -> {
                 }
             }
@@ -660,6 +675,20 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                         StringUtil.copyPartialMatches(args[2], getKnownPlayerNames(), out);
                     }
                 }
+                case "inactivity" -> {
+                    String action = args[1].toLowerCase(Locale.ROOT);
+                    if (action.equals("exempt") || action.equals("unexempt") || action.equals("info") || action.equals("reset")) {
+                        StringUtil.copyPartialMatches(args[2], getKnownPlayerNames(), out);
+                        Collections.sort(out);
+                    } else if (action.equals("cleanup")) {
+                        StringUtil.copyPartialMatches(args[2], List.of(String.valueOf(ctx.config().inactivityCleanupDays()), "confirm"), out);
+                    }
+                }
+                case "cleanup" -> {
+                    if (!"confirm".equalsIgnoreCase(args[1])) {
+                        StringUtil.copyPartialMatches(args[2], List.of("confirm"), out);
+                    }
+                }
                 default -> {
                 }
             }
@@ -669,6 +698,10 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         if (args.length == 4) {
             if (sub.equals("trust") || sub.equals("ban")) {
                 StringUtil.copyPartialMatches(args[3], List.of("add", "remove", "list"), out);
+            } else if (sub.equals("inactivity") && args[1].equalsIgnoreCase("exempt")) {
+                StringUtil.copyPartialMatches(args[3], List.of("on", "off"), out);
+            } else if (sub.equals("inactivity") && args[1].equalsIgnoreCase("cleanup") && !"confirm".equalsIgnoreCase(args[2])) {
+                StringUtil.copyPartialMatches(args[3], List.of("confirm"), out);
             }
             return out;
         }
@@ -766,6 +799,179 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         } else {
             int merged = ctx.claims().mergeAllAdjacentClaims();
             sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("staffclaim-merge-all"), Map.of("anzahl", String.valueOf(merged))));
+        }
+    }
+
+    private void handleInactivity(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("claims.admin.inactivity") && !sender.hasPermission("claims.admin")) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Verwendung: <yellow>/staffclaim inactivity <exempt|unexempt|list|info|reset|cleanup>"));
+            return;
+        }
+
+        String action = args[1].toLowerCase(Locale.ROOT);
+        switch (action) {
+            case "exempt", "unexempt" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Verwendung: <yellow>/staffclaim inactivity " + action + " <spieler>" + (action.equals("exempt") ? " [on|off]" : "")));
+                    return;
+                }
+                String targetName = args[2];
+                Boolean explicitState = action.equals("unexempt") ? Boolean.FALSE : null;
+                if (action.equals("exempt") && args.length >= 4) {
+                    if (args[3].equalsIgnoreCase("on") || args[3].equalsIgnoreCase("true")) {
+                        explicitState = Boolean.TRUE;
+                    } else if (args[3].equalsIgnoreCase("off") || args[3].equalsIgnoreCase("false")) {
+                        explicitState = Boolean.FALSE;
+                    } else {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Verwendung: <yellow>/staffclaim inactivity exempt <spieler> [on|off]"));
+                        return;
+                    }
+                }
+                final Boolean desired = explicitState;
+                ctx.lookup().resolve(targetName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+                    if (opt.isEmpty()) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Spieler nicht gefunden: <white>" + targetName));
+                        return;
+                    }
+                    var resolved = opt.get();
+                    ctx.claims().ensurePlayerData(resolved.uuid(), resolved.name());
+                    PlayerData pd = ctx.claims().findPlayerData(resolved.uuid()).orElseThrow();
+                    boolean newState = desired != null ? desired : !pd.inactivityExempt();
+                    pd.setInactivityExempt(newState);
+                    ctx.claims().savePlayerAsync(pd);
+                    if (newState) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Abmelde-Schutz für <white>" + resolved.name()
+                                + " <green>aktiviert! Seine Claims werden bei Inaktivität nicht gelöscht."));
+                    } else {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<yellow>Abmelde-Schutz für <white>" + resolved.name()
+                                + " <yellow>deaktiviert. Es gilt wieder die " + ctx.config().inactivityCleanupDays() + "-Tage-Regel."));
+                    }
+                }));
+            }
+            case "list" -> {
+                List<PlayerData> exempt = ctx.inactivity().getExemptPlayers();
+                if (exempt.isEmpty()) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Aktuell sind keine Spieler vom Inaktivitäts-Cleanup befreit."));
+                    return;
+                }
+                sender.sendMessage(Text.line(ctx.config().prefix() + "<gold>Abgemeldete Spieler mit Claim-Schutz <dark_gray>(<yellow>" + exempt.size() + "<dark_gray>):"));
+                for (PlayerData pd : exempt) {
+                    int claimCount = ctx.claims().claimsOf(pd.uuid()).size();
+                    long offlineDays = ctx.inactivity().getOfflineDays(pd);
+                    String status = Bukkit.getPlayer(pd.uuid()) != null ? "<green>Online" : "<gray>" + offlineDays + " Tage offline";
+                    sender.sendMessage(Text.line("<dark_gray> • <white>" + pd.name() + " <dark_gray>| <gray>Claims: <yellow>" + claimCount + " <dark_gray>| " + status));
+                }
+            }
+            case "info" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Verwendung: <yellow>/staffclaim inactivity info <spieler>"));
+                    return;
+                }
+                String targetName = args[2];
+                ctx.lookup().resolve(targetName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+                    if (opt.isEmpty()) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Spieler nicht gefunden: <white>" + targetName));
+                        return;
+                    }
+                    var resolved = opt.get();
+                    Optional<PlayerData> pdOpt = ctx.claims().findPlayerData(resolved.uuid());
+                    if (pdOpt.isEmpty()) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Keine Claim-Daten für <white>" + resolved.name() + " <gray>vorhanden."));
+                        return;
+                    }
+                    PlayerData pd = pdOpt.get();
+                    int limitDays = ctx.config().inactivityCleanupDays();
+                    int claimCount = ctx.claims().claimsOf(pd.uuid()).size();
+                    boolean online = Bukkit.getPlayer(pd.uuid()) != null;
+                    long offlineDays = ctx.inactivity().getOfflineDays(pd);
+                    long remainingDays = Math.max(0L, limitDays - offlineDays);
+
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<gold>Inaktivitäts-Status von <white>" + pd.name() + "<gold>:"));
+                    sender.sendMessage(Text.line("<dark_gray> • <gray>Status: " + (online ? "<green>Online (Timer zurückgesetzt)" : "<yellow>" + offlineDays + " Tag(e) offline")));
+                    sender.sendMessage(Text.line("<dark_gray> • <gray>Claims: <white>" + claimCount));
+                    sender.sendMessage(Text.line("<dark_gray> • <gray>Abmelde-Schutz: " + (pd.inactivityExempt() ? "<green>Aktiv (geschützt)" : "<red>Inaktiv")));
+                    if (!online && !pd.inactivityExempt()) {
+                        sender.sendMessage(Text.line("<dark_gray> • <gray>Verbleibend bis Cleanup: " + (remainingDays > 0 ? "<yellow>" + remainingDays + " Tag(e)" : "<red>Fällig!")));
+                    }
+                }));
+            }
+            case "reset" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Verwendung: <yellow>/staffclaim inactivity reset <spieler>"));
+                    return;
+                }
+                String targetName = args[2];
+                ctx.lookup().resolve(targetName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+                    if (opt.isEmpty()) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Spieler nicht gefunden: <white>" + targetName));
+                        return;
+                    }
+                    var resolved = opt.get();
+                    ctx.claims().ensurePlayerData(resolved.uuid(), resolved.name());
+                    PlayerData pd = ctx.claims().findPlayerData(resolved.uuid()).orElseThrow();
+                    pd.setLastSeen(System.currentTimeMillis());
+                    ctx.claims().savePlayerAsync(pd);
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Inaktivitäts-Timer für <white>" + resolved.name() + " <green>wurde zurückgesetzt."));
+                }));
+            }
+            case "cleanup" -> handleInactivityCleanup(sender, args, 2);
+            default -> sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Verwendung: <yellow>/staffclaim inactivity <exempt|unexempt|list|info|reset|cleanup>"));
+        }
+    }
+
+    private void handleInactivityCleanup(CommandSender sender, String[] args, int firstParamIndex) {
+        if (!sender.hasPermission("claims.admin.inactivity") && !sender.hasPermission("claims.admin")) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+            return;
+        }
+        int days = ctx.config().inactivityCleanupDays();
+        boolean confirm = false;
+
+        for (int i = firstParamIndex; i < args.length; i++) {
+            if (args[i].equalsIgnoreCase("confirm")) {
+                confirm = true;
+            } else {
+                try {
+                    days = Math.max(1, Integer.parseInt(args[i]));
+                } catch (NumberFormatException ex) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<red>Ungültige Tagesanzahl: <white>" + args[i]));
+                    return;
+                }
+            }
+        }
+
+        if (!confirm) {
+            var candidates = ctx.inactivity().findInactiveCandidates(days);
+            if (candidates.isEmpty()) {
+                sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Keine inaktiven Claims (>" + days + " Tage offline) gefunden."));
+                return;
+            }
+            int totalClaims = candidates.stream().mapToInt(c -> c.claimCount()).sum();
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<yellow>Vorschau: <white>" + totalClaims + " Claim(s) <yellow>von <white>"
+                    + candidates.size() + " Spieler(n) <yellow>(>" + days + " Tage offline):"));
+            int limit = Math.min(10, candidates.size());
+            for (int i = 0; i < limit; i++) {
+                var c = candidates.get(i);
+                sender.sendMessage(Text.line("<dark_gray> • <white>" + c.name() + " <dark_gray>| <yellow>" + c.claimCount() + " Claim(s) <dark_gray>| <gray>" + c.offlineDays() + " Tage offline"));
+            }
+            if (candidates.size() > limit) {
+                sender.sendMessage(Text.line("<dark_gray> ... <gray>und " + (candidates.size() - limit) + " weitere Spieler."));
+            }
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Zum Ausführen: <yellow>/staffclaim inactivity cleanup " + days + " confirm"));
+            return;
+        }
+
+        UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
+        var result = ctx.inactivity().cleanupInactive(days, actorUuid, sender.getName());
+        if (result.deletedClaims() == 0) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Keine inaktiven Claims (>" + days + " Tage offline) zum Entfernen gefunden."));
+        } else {
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Cleanup abgeschlossen: <white>" + result.deletedClaims()
+                    + " Claim(s) <green>von <white>" + result.affectedPlayers() + " Spieler(n) <green>entfernt."));
         }
     }
 }
