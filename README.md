@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.5).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.10.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -62,6 +62,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 54. [Changelog v1.9.3](#changelog-v193)
 55. [Changelog v1.9.4](#changelog-v194)
 56. [Changelog v1.9.5](#changelog-v195)
+57. [Changelog v1.10.0](#changelog-v1100)
 
 ---
 
@@ -1313,3 +1314,21 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Performance-Optimierung (`DragonEggListener`, `DragonEggManager`):**
   * `DragonEggListener.scheduleCheck(...)` dedupliziert ausstehende Checks per `Set<UUID>` (max. 1 Task pro Spieler), prüft Online- & Evicting-Status und vermeidet unnötige `getItemMeta()`-Aufrufe in `isBundle(...)`.
   * `DragonEggManager.isOrContainsEgg(...)` prüft vor `hasItemMeta()`/`getItemMeta()` erst per `isContainerMaterial(Material)`, ob das Item überhaupt ein Container (Shulkerbox, Bundle, Kiste, Fass, Dispenser, Dropper, Hopper) ist, und verhindert den doppelten Inventar-Scan in `checkHoldsEgg(...)`.
+
+---
+
+## Changelog v1.10.0
+
+### 👑 DragonEgg Admin-Commands & Quest-Urlaub (Befreiung / Verwaltung)
+* **Versionierung:** Plugin auf Version `1.10.0` (`+0.1.0` Minor) angehoben.
+* **Quest-Urlaub & Befreiung (`/dragonegg quest exempt <spieler> <tage|perm|off>`):**
+  * Befreit Spieler persistent (in `dragonegg/quest-data.yml`) für X Tage (1–365) oder dauerhaft (`perm`) von der Wochen-Quest und dem Offline-Einzug – auch für Offline-Spieler nutzbar.
+  * Während einer aktiven Befreiung oder aktivem `/dragonegg bypass` werden Wochen-Zyklus- und Offline-Timer automatisch pausiert, sodass keine Restzeit verloren geht.
+  * Das `/dragonquest`-GUI zeigt im Status-Slot (Slot 4) nun klar an, wenn ein Spieler per Bypass oder Quest-Urlaub befreit ist (inkl. Restdauer).
+* **Weitere neue Admin-Commands (`dragonegg.admin`, vollständige Tab-Completion):**
+  * `/dragonegg quest complete <spieler>` – markiert die aktuelle Wochen-Quest sofort als erfüllt.
+  * `/dragonegg quest reset <spieler>` – setzt Wochen-Fortschritt & Zyklus-Timer zurück.
+  * `/dragonegg quest extend <spieler> <tage>` – verlängert die aktuelle Wochenfrist um X Tage.
+  * `/dragonegg info [spieler]` – zeigt Status (Online/Offline, Ei-Besitz, Bypass, Quest-Urlaub, Restzeit & Quest-Fortschritt).
+  * `/dragonegg list` – Übersicht über alle erfassten Ei-Träger, aktive Quest-Befreiungen, ausstehende Offline-Entfernungen & Vault-Anzahl (inkl. klickbarem `[Vault öffnen]`).
+  * `/dragonegg confiscate <spieler>` – zieht das Drachenei manuell (online sofort oder offline beim nächsten Join) in den Admin-Vault ein.

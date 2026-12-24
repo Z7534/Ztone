@@ -32,6 +32,7 @@ public class DragonEggQuestManager {
         public final UUID uuid;
         public String lastKnownName;
         public long cycleStartMillis;
+        public long extraCycleMillis;
         public long lastSeenWithEggMillis;
         public long playtimeSeconds;
         public int blocksBroken;
@@ -55,6 +56,8 @@ public class DragonEggQuestManager {
 
     private final File dataFile;
     private final Map<UUID, QuestProgress> progressMap = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> questExemptUntil = new ConcurrentHashMap<>();
+    private final Map<UUID, String> exemptNames = new ConcurrentHashMap<>();
     private final List<ItemStack> vaultItems = Collections.synchronizedList(new ArrayList<>());
     private final Set<UUID> pendingRemovals = ConcurrentHashMap.newKeySet();
 
@@ -152,8 +155,201 @@ public class DragonEggQuestManager {
     }
 
     public long getRemainingCycleMillis(QuestProgress p) {
-        long cycleMs = config.getQuestCycleDays() * 86_400_000L;
+        long cycleMs = config.getQuestCycleDays() * 86_400_000L + Math.max(0L, p.extraCycleMillis);
         return Math.max(0L, (p.cycleStartMillis + cycleMs) - System.currentTimeMillis());
+    }
+
+    public int getVaultCount() {
+        synchronized (vaultItems) {
+            return vaultItems.size();
+        }
+    }
+
+    public Collection<QuestProgress> getAllProgress() {
+        return Collections.unmodifiableCollection(progressMap.values());
+    }
+
+    public Set<UUID> getPendingRemovals() {
+        return Collections.unmodifiableSet(pendingRemovals);
+    }
+
+    public boolean isQuestExempt(UUID uuid) {
+        if (uuid == null) return false;
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null && bypassManager.isActive(online)) {
+            return true;
+        }
+        Long until = questExemptUntil.get(uuid);
+        if (until == null) return false;
+        if (until == Long.MAX_VALUE) return true;
+        if (until > System.currentTimeMillis()) return true;
+        questExemptUntil.remove(uuid);
+        exemptNames.remove(uuid);
+        dirty = true;
+        return false;
+    }
+
+    public boolean isBypassActive(Player player) {
+        return player != null && bypassManager.isActive(player);
+    }
+
+    public long getQuestExemptUntil(UUID uuid) {
+        if (uuid == null) return 0L;
+        Long until = questExemptUntil.get(uuid);
+        if (until == null) return 0L;
+        if (until == Long.MAX_VALUE) return Long.MAX_VALUE;
+        if (until <= System.currentTimeMillis()) {
+            questExemptUntil.remove(uuid);
+            exemptNames.remove(uuid);
+            dirty = true;
+            return 0L;
+        }
+        return until;
+    }
+
+    public String getExemptName(UUID uuid) {
+        String name = exemptNames.get(uuid);
+        if (name != null && !name.isBlank()) return name;
+        QuestProgress p = progressMap.get(uuid);
+        if (p != null && p.lastKnownName != null) return p.lastKnownName;
+        var off = Bukkit.getOfflinePlayer(uuid);
+        return off.getName() != null ? off.getName() : uuid.toString().substring(0, 8);
+    }
+
+    public Map<UUID, Long> getActiveQuestExemptions() {
+        long now = System.currentTimeMillis();
+        Map<UUID, Long> active = new LinkedHashMap<>();
+        for (Map.Entry<UUID, Long> entry : questExemptUntil.entrySet()) {
+            long until = entry.getValue();
+            if (until == Long.MAX_VALUE || until > now) {
+                active.put(entry.getKey(), until);
+            }
+        }
+        return active;
+    }
+
+    public void setQuestExemptDays(UUID uuid, String name, int days) {
+        if (uuid == null) return;
+        if (days <= 0) {
+            removeQuestExempt(uuid);
+            return;
+        }
+        long until = System.currentTimeMillis() + (days * 86_400_000L);
+        questExemptUntil.put(uuid, until);
+        if (name != null && !name.isBlank()) {
+            exemptNames.put(uuid, name);
+        }
+        dirty = true;
+        saveNow();
+    }
+
+    public void setQuestExemptPermanent(UUID uuid, String name) {
+        if (uuid == null) return;
+        questExemptUntil.put(uuid, Long.MAX_VALUE);
+        if (name != null && !name.isBlank()) {
+            exemptNames.put(uuid, name);
+        }
+        dirty = true;
+        saveNow();
+    }
+
+    public boolean removeQuestExempt(UUID uuid) {
+        if (uuid == null) return false;
+        boolean removed = questExemptUntil.remove(uuid) != null;
+        exemptNames.remove(uuid);
+        if (removed) {
+            dirty = true;
+            saveNow();
+        }
+        return removed;
+    }
+
+    public QuestProgress getOrCreateProgressByUuid(UUID uuid, String name) {
+        long now = System.currentTimeMillis();
+        QuestProgress p = progressMap.computeIfAbsent(uuid, id -> {
+            dirty = true;
+            return new QuestProgress(id, name, now);
+        });
+        if (name != null && !name.isBlank()) {
+            p.lastKnownName = name;
+        }
+        return p;
+    }
+
+    public void completeQuest(UUID uuid, String name) {
+        QuestProgress p = getOrCreateProgressByUuid(uuid, name);
+        p.completed = true;
+        dirty = true;
+        saveNow();
+    }
+
+    public void resetQuest(UUID uuid, String name) {
+        long now = System.currentTimeMillis();
+        QuestProgress p = getOrCreateProgressByUuid(uuid, name);
+        p.cycleStartMillis = now;
+        p.extraCycleMillis = 0L;
+        p.lastSeenWithEggMillis = now;
+        p.playtimeSeconds = 0L;
+        p.blocksBroken = 0;
+        p.mobsKilled = 0;
+        p.completed = false;
+        dirty = true;
+        saveNow();
+    }
+
+    public long extendQuestCycle(UUID uuid, String name, int days) {
+        QuestProgress p = getOrCreateProgressByUuid(uuid, name);
+        p.extraCycleMillis = Math.max(0L, p.extraCycleMillis) + (days * 86_400_000L);
+        dirty = true;
+        saveNow();
+        return getRemainingCycleMillis(p);
+    }
+
+    public boolean confiscateManual(UUID uuid, String name, String adminName) {
+        Player online = Bukkit.getPlayer(uuid);
+        String reason = "Manuell durch " + adminName;
+        if (online != null && online.isOnline()) {
+            QuestProgress p = getOrCreateProgress(online);
+            List<ItemStack> removed = removeAllEggsFromInventory(online);
+            if (removed.isEmpty()) {
+                return false;
+            }
+            vaultItems.addAll(removed);
+            progressMap.remove(uuid);
+            eggManager.updatePlayer(online);
+            dirty = true;
+            saveNow();
+            online.sendMessage(config.getMessage("egg-confiscated-online"));
+            notifyOnlineAdmins(online.getName() + " – " + reason);
+            return true;
+        }
+
+        QuestProgress p = progressMap.get(uuid);
+        if (p == null) {
+            return false;
+        }
+        confiscateOffline(p, reason);
+        return true;
+    }
+
+    public QuestProgress findProgressByName(String name) {
+        if (name == null || name.isBlank()) return null;
+        for (QuestProgress p : progressMap.values()) {
+            if (p.lastKnownName != null && p.lastKnownName.equalsIgnoreCase(name)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    public UUID findExemptUuidByName(String name) {
+        if (name == null || name.isBlank()) return null;
+        for (Map.Entry<UUID, String> e : exemptNames.entrySet()) {
+            if (e.getValue() != null && e.getValue().equalsIgnoreCase(name)) {
+                return e.getKey();
+            }
+        }
+        return null;
     }
 
     public boolean isAllGoalsMet(QuestProgress p) {
@@ -277,7 +473,11 @@ public class DragonEggQuestManager {
             if (p == null) continue;
 
             Player online = Bukkit.getPlayer(uuid);
-            if (online != null && bypassManager.isActive(online)) {
+            if (isQuestExempt(uuid)) {
+                // Während Bypass oder Quest-Urlaub pausieren Zyklus- & Offline-Timer
+                p.cycleStartMillis += TICK_SECONDS * 1000L;
+                p.lastSeenWithEggMillis = now;
+                dirty = true;
                 continue;
             }
 
@@ -289,12 +489,14 @@ public class DragonEggQuestManager {
                 }
             }
 
-            // 7-Tage-Quest-Zyklus abgelaufen?
-            if (now - p.cycleStartMillis >= cycleMs) {
+            // 7-Tage-Quest-Zyklus (+ evtl. Verlängerung) abgelaufen?
+            long effectiveCycleMs = cycleMs + Math.max(0L, p.extraCycleMillis);
+            if (now - p.cycleStartMillis >= effectiveCycleMs) {
                 if (p.completed) {
                     // Geschafft! Neuer Zyklus beginnt (nur wenn er das Ei noch trägt, sonst Progress aufräumen)
                     if (p.currentlyHolding) {
                         p.cycleStartMillis = now;
+                        p.extraCycleMillis = 0L;
                         p.playtimeSeconds = 0;
                         p.blocksBroken = 0;
                         p.mobsKilled = 0;
@@ -550,6 +752,8 @@ public class DragonEggQuestManager {
 
     public void load() {
         progressMap.clear();
+        questExemptUntil.clear();
+        exemptNames.clear();
         vaultItems.clear();
         pendingRemovals.clear();
         if (!dataFile.isFile()) return;
@@ -565,6 +769,7 @@ public class DragonEggQuestManager {
                     if (s == null) continue;
                     QuestProgress p = new QuestProgress(uuid, s.getString("name", "Unbekannt"),
                             s.getLong("cycle-start", System.currentTimeMillis()));
+                    p.extraCycleMillis = Math.max(0L, s.getLong("extra-cycle-millis", 0L));
                     p.lastSeenWithEggMillis = s.getLong("last-seen", System.currentTimeMillis());
                     p.playtimeSeconds = s.getLong("playtime-seconds", 0L);
                     p.blocksBroken = s.getInt("blocks-broken", 0);
@@ -573,6 +778,33 @@ public class DragonEggQuestManager {
                     p.currentlyHolding = s.getBoolean("currently-holding", false);
                     p.lastEggSnapshot = s.getItemStack("egg-snapshot");
                     progressMap.put(uuid, p);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+
+        ConfigurationSection exemptSec = yaml.getConfigurationSection("quest-exempt");
+        if (exemptSec != null) {
+            long now = System.currentTimeMillis();
+            for (String key : exemptSec.getKeys(false)) {
+                try {
+                    UUID uuid = UUID.fromString(key);
+                    ConfigurationSection s = exemptSec.getConfigurationSection(key);
+                    if (s != null) {
+                        long until = s.getLong("until", 0L);
+                        if (until == Long.MAX_VALUE || until > now) {
+                            questExemptUntil.put(uuid, until);
+                            String name = s.getString("name");
+                            if (name != null && !name.isBlank()) {
+                                exemptNames.put(uuid, name);
+                            }
+                        }
+                    } else {
+                        long until = exemptSec.getLong(key, 0L);
+                        if (until == Long.MAX_VALUE || until > now) {
+                            questExemptUntil.put(uuid, until);
+                        }
+                    }
                 } catch (IllegalArgumentException ignored) {
                 }
             }
@@ -608,6 +840,7 @@ public class DragonEggQuestManager {
             String base = "progress." + p.uuid;
             yaml.set(base + ".name", p.lastKnownName);
             yaml.set(base + ".cycle-start", p.cycleStartMillis);
+            yaml.set(base + ".extra-cycle-millis", p.extraCycleMillis);
             yaml.set(base + ".last-seen", p.lastSeenWithEggMillis);
             yaml.set(base + ".playtime-seconds", p.playtimeSeconds);
             yaml.set(base + ".blocks-broken", p.blocksBroken);
@@ -616,6 +849,18 @@ public class DragonEggQuestManager {
             yaml.set(base + ".currently-holding", p.currentlyHolding);
             if (p.lastEggSnapshot != null) {
                 yaml.set(base + ".egg-snapshot", p.lastEggSnapshot);
+            }
+        }
+
+        long now = System.currentTimeMillis();
+        for (Map.Entry<UUID, Long> entry : questExemptUntil.entrySet()) {
+            long until = entry.getValue();
+            if (until != Long.MAX_VALUE && until <= now) continue;
+            String base = "quest-exempt." + entry.getKey();
+            yaml.set(base + ".until", until);
+            String name = exemptNames.get(entry.getKey());
+            if (name != null && !name.isBlank()) {
+                yaml.set(base + ".name", name);
             }
         }
 
