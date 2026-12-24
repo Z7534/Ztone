@@ -127,4 +127,29 @@ class CoreLogicTest {
             }
         }
     }
+
+    @Test
+    void dragonEggConfigAllowsClaimEntryAndContainerFilterSkipsNonContainers() throws Exception {
+        try (var in = getClass().getClassLoader().getResourceAsStream("dragonegg/config.yml")) {
+            assertNotNull(in, "dragonegg/config.yml missing from resources");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(yml.getBoolean("allow-claim-entry", false),
+                    "dragonegg/config.yml must allow claim entry by default");
+        }
+
+        // Container-Typen werden erkannt
+        assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("SHULKER_BOX"));
+        assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("RED_SHULKER_BOX"));
+        assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("BUNDLE"));
+        assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("BLUE_BUNDLE"));
+        assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("CHEST"));
+        assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("BARREL"));
+
+        // Nicht-Container-Items (z. B. Werkzeuge/Rüstung) lösen keinen getItemMeta()-Aufruf aus
+        assertFalse(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("NETHERITE_SWORD"));
+        assertFalse(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("DIAMOND_PICKAXE"));
+        assertFalse(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("STONE"));
+        assertFalse(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("AIR"));
+    }
 }

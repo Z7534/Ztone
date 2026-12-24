@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.4).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.5).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -61,6 +61,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 53. [Changelog v1.9.2](#changelog-v192)
 54. [Changelog v1.9.3](#changelog-v193)
 55. [Changelog v1.9.4](#changelog-v194)
+56. [Changelog v1.9.5](#changelog-v195)
 
 ---
 
@@ -78,7 +79,7 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 * **MapControl:** Erzwingen von Fairplay-Regeln für Client-Minimaps (Xaero, JourneyMap, VoxelMap).
 * **Stonelog:** Hochperformantes Discord-Audit-Logging mit automatischem Multi-Embed-Batching (bis zu 10 Embeds/Request), parallelen URL-Queues und Exempt-Berechtigung.
 * **StoneSit:** *Wurde ab Version 1.2.0 als eigenständiges Plugin (`Stonesit`) ausgelagert (volle Claims- & PvP-Integration bleibt über optionale Hooks erhalten).*
-* **DragonEgg:** Schutz-, Quest- und PvP-System für das gesicherte Drachenei (permanentes Leuchten des Trägers, erzwungenes PvP, Claim-Betretungsverbot, volle Container-Sperre, wöchentliche `/dragonquest`-Quest inkl. 7-Tage-Offline-/Ablauf-Einzug in den Admin-Vault `/dragonegg vault` mit Original-ItemStack).
+* **DragonEgg:** Schutz-, Quest- und PvP-System für das gesicherte Drachenei (permanentes Leuchten des Trägers, erzwungenes PvP, uneingeschränkter Claim-Zutritt, volle Container-Sperre, wöchentliche `/dragonquest`-Quest inkl. 7-Tage-Offline-/Ablauf-Einzug in den Admin-Vault `/dragonegg vault` mit Original-ItemStack).
 * **Auto-Config-Sync:** Automatisches Ergänzen neuer Funktionen und Konfigurationsoptionen bei Versionsupdates direkt in bestehende `.yml`-Dateien.
 
 ---
@@ -1296,3 +1297,19 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Claims Backup-Rechte-Fix (`ClaimInactivityManager`, `ClaimRepository`, `/staffclaim inactivity syncrights`):**
   * Nutzt für SQLite-Backups jetzt direkt `new org.sqlite.JDBC().connect(...)` statt `DriverManager.getConnection(...)` (umgeht die Paper/Leaf-Plugin-Classloader-Isolation, die zuvor `0 Trust-Eintraege` verursachte).
   * Führt beim Serverstart automatisch (und manuell via `/staffclaim inactivity syncrights`) einen Rechte-Sync für bereits aus dem Claim-Log wiederhergestellte Claims durch und trägt fehlende Trust-, Manager-, Ban- und Flag-Rechte aus `plugins/Ztone/backups/*claims*.db` nach.
+
+---
+
+## Changelog v1.9.5
+
+### 🛡️ Watchdog-Freeze / Evict-Teleport-Loop Fix & Freier Claim-Zutritt für Drachenei-Träger
+* **Versionierung:** Plugin auf Version `1.9.5` (`+0.0.1` Patch) angehoben.
+* **DragonEgg ohne Claim-Einschränkungen (`DragonEggManager`, `DragonEggConfig`, `dragonegg/config.yml`):**
+  * Drachenei-Träger können Claims nun grundsätzlich normal und ohne Einschränkungen betreten (`allow-claim-entry: true`, `isClaimBlocked()` immer `false`, keine automatische Claim-Eviction mehr für Dracheneier).
+* **Watchdog-Freeze & Evict-Loop-Schutz (`BanEnforcer`, `ActivityListener`):**
+  * `BanEnforcer.evict(...)` besitzt nun einen Re-Entrancy-Guard (`isEvicting`), einen 1000-ms-Cooldown pro Spieler, eine Endlosschleifen-Erkennung (nach 3 konsekutiven Versuchen Eskalation auf einen verifiziert sicheren Spawn außerhalb aller gesperrten Claims bzw. sauberer Abbruch statt Endlos-Teleport) sowie Caching der geparsten Evict-Nachricht (`Component`).
+  * `ActivityListener.onTeleport(...)` ignoriert laufende Evict-Teleports (`isEvicting`), prüft über `findSafeSpotOutside(player, to, claim)` auch angrenzende gesperrte Claims und bricht den Teleport ab, falls kein sicheres Ziel existiert.
+  * Cleanup der Spieler-States (`pendingChecks`, `evicting`, `lastEvictMs`, `consecutiveEvicts`) beim `PlayerQuitEvent`.
+* **Performance-Optimierung (`DragonEggListener`, `DragonEggManager`):**
+  * `DragonEggListener.scheduleCheck(...)` dedupliziert ausstehende Checks per `Set<UUID>` (max. 1 Task pro Spieler), prüft Online- & Evicting-Status und vermeidet unnötige `getItemMeta()`-Aufrufe in `isBundle(...)`.
+  * `DragonEggManager.isOrContainsEgg(...)` prüft vor `hasItemMeta()`/`getItemMeta()` erst per `isContainerMaterial(Material)`, ob das Item überhaupt ein Container (Shulkerbox, Bundle, Kiste, Fass, Dispenser, Dropper, Hopper) ist, und verhindert den doppelten Inventar-Scan in `checkHoldsEgg(...)`.

@@ -15,11 +15,8 @@ match-any-egg: false
 # automatisch wieder aktiv, ohne den gespeicherten Wert zu veraendern!
 permanent-pvp: true
 
-# Ob Spieler mit dem gesicherten Drachenei Claims betreten duerfen (Standard: false).
-# Wenn false, wird das Betreten zu Fuss/per Fahrzeug blockiert und jeder Teleport in einen Claim
-# (oder das Aufheben/Erhalten des Eis innerhalb eines Claims) befoerdert den Spieler
-# sofort per SafeSpotFinder sicher aus dem Claim heraus.
-allow-claim-entry: false
+# Spieler mit dem Drachenei duerfen Claims uneingeschraenkt betreten (keine Claim-Einschraenkungen).
+allow-claim-entry: true
 
 # Wenn true, darf das Drachenei in KEINEN externen Container gelegt werden
 # (Kisten, Enderchest, Werkbank inkl. 2x2-Grid, Shulkerboxen, Bundles, Backpacks/Plugin-GUIs,

@@ -106,6 +106,7 @@ public final class ActivityListener implements Listener {
             nametagManager.handleQuit(player);
         }
         bypass.reset(uuid);
+        banEnforcer.handleQuit(uuid);
         lastBanMessage.remove(uuid);
         lastCombatMessage.remove(uuid);
         lastEggMessage.remove(uuid);
@@ -160,6 +161,11 @@ public final class ActivityListener implements Listener {
         Location to = e.getTo();
         if (to == null) return;
 
+        // Eigene Evict-Teleports nicht erneut abfangen (verhindert Re-Entrancy-Loops)
+        if (banEnforcer.isEvicting(player.getUniqueId())) {
+            return;
+        }
+
         if (bypass.isActive(player)) {
             activityManager.checkEntryHint(player, to);
             if (nametagManager != null) {
@@ -197,11 +203,16 @@ public final class ActivityListener implements Listener {
                 }
             }
 
-            Optional<Location> safeSpot = banEnforcer.findSafeSpotOutside(to, claim);
+            Optional<Location> safeSpot = banEnforcer.findSafeSpotOutside(player, to, claim);
             if (safeSpot.isPresent()) {
                 e.setTo(safeSpot.get());
             } else {
-                e.setTo(to.getWorld().getSpawnLocation());
+                Location fallbackSpawn = banEnforcer.getGuaranteedSafeSpawn(player, to.getWorld());
+                if (fallbackSpawn != null) {
+                    e.setTo(fallbackSpawn);
+                } else {
+                    e.setCancelled(true);
+                }
             }
             if (player.isGliding()) {
                 player.setGliding(false);

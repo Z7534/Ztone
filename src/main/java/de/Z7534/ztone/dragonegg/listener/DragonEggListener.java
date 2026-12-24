@@ -23,7 +23,10 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BundleMeta;
+
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DragonEggListener implements Listener {
 
@@ -42,19 +45,32 @@ public class DragonEggListener implements Listener {
         this.questManager = questManager;
     }
 
+    private final Set<UUID> pendingChecks = ConcurrentHashMap.newKeySet();
+
     private void scheduleCheck(Player player) {
-        if (player == null || !plugin.isEnabled()) return;
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (player.isOnline()) {
-                manager.updatePlayer(player);
+        if (player == null || !player.isOnline() || !plugin.isEnabled()) return;
+
+        UUID uuid = player.getUniqueId();
+        if (!pendingChecks.add(uuid)) {
+            return;
+        }
+
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            pendingChecks.remove(uuid);
+            if (!player.isOnline()) return;
+
+            if (plugin.getClaims() != null && plugin.getClaims().getBanEnforcer() != null
+                    && plugin.getClaims().getBanEnforcer().isEvicting(uuid)) {
+                return;
             }
-        });
+
+            manager.updatePlayer(player);
+        }, 1L);
     }
 
     private boolean isBundle(ItemStack item) {
-        if (item == null || item.getType().isAir()) return false;
-        if (item.getType().name().endsWith("BUNDLE")) return true;
-        return item.hasItemMeta() && item.getItemMeta() instanceof BundleMeta;
+        if (item == null || item.isEmpty()) return false;
+        return item.getType().name().endsWith("BUNDLE");
     }
 
     private final java.util.Map<java.util.UUID, Long> lastStoreWarning = new java.util.concurrent.ConcurrentHashMap<>();
@@ -338,9 +354,11 @@ public class DragonEggListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        lastStoreWarning.remove(player.getUniqueId());
+        UUID uuid = player.getUniqueId();
+        pendingChecks.remove(uuid);
+        lastStoreWarning.remove(uuid);
         questManager.handleQuit(player);
-        bypassManager.reset(player.getUniqueId());
+        bypassManager.reset(uuid);
         manager.handleQuit(player);
     }
 

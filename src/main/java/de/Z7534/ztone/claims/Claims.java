@@ -86,7 +86,7 @@ public final class Claims {
         activityManager = new ActivityManager(plugin, claimManager, configManager);
         activityManager.setNametagManager(claimNametagManager);
         particleManager = new ParticleManager(claimManager, selectionManager, configManager);
-        this.banEnforcer = new BanEnforcer(configManager, safeSpotFinder, bypassManager);
+        this.banEnforcer = new BanEnforcer(configManager, safeSpotFinder, bypassManager, claimManager);
         claimMapManager = new ClaimMapManager(plugin, claimManager, selectionManager);
         inactivityManager = new ClaimInactivityManager(plugin, claimManager, configManager);
 

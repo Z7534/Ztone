@@ -4,15 +4,16 @@ import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.dragonegg.config.DragonEggConfig;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.block.ShulkerBox;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.BundleMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Collections;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,7 +25,6 @@ public class DragonEggManager {
     private final DragonEggBypassManager bypassManager;
 
     private final Set<UUID> eggHolders = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Long> lastClaimWarning = new ConcurrentHashMap<>();
     private BukkitTask scanTask;
 
     public DragonEggManager(Ztone plugin, DragonEggConfig config, DragonEggBypassManager bypassManager) {
@@ -52,14 +52,13 @@ public class DragonEggManager {
             }
         }
         eggHolders.clear();
-        lastClaimWarning.clear();
     }
 
     public void handleQuit(Player player) {
         if (player == null) return;
         UUID uuid = player.getUniqueId();
         eggHolders.remove(uuid);
-        lastClaimWarning.remove(uuid);
+        activeGlowingHolders.remove(uuid);
         boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(player);
         if (!clanGlow && !isOtherExternalGlowActive(player)) {
             player.setGlowing(false);
@@ -92,34 +91,12 @@ public class DragonEggManager {
         } catch (Throwable ignored) {}
 
         try {
-            ItemStack mainHand = player.getInventory().getItemInMainHand();
-            if (isOrContainsEgg(mainHand)) {
-                return true;
-            }
-        } catch (Throwable ignored) {}
-
-        try {
-            ItemStack offHand = player.getInventory().getItemInOffHand();
-            if (isOrContainsEgg(offHand)) {
-                return true;
-            }
-        } catch (Throwable ignored) {}
-
-        try {
-            ItemStack[] storage = player.getInventory().getStorageContents();
-            if (storage != null) {
-                for (ItemStack item : storage) {
+            ItemStack[] contents = player.getInventory().getContents();
+            if (contents != null) {
+                for (ItemStack item : contents) {
                     if (isOrContainsEgg(item)) {
                         return true;
                     }
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        try {
-            for (ItemStack item : player.getInventory().getContents()) {
-                if (isOrContainsEgg(item)) {
-                    return true;
                 }
             }
         } catch (Throwable ignored) {}
@@ -128,31 +105,55 @@ public class DragonEggManager {
     }
 
     public boolean isOrContainsEgg(ItemStack item) {
-        if (item == null || item.getType() == Material.AIR) return false;
+        if (item == null || item.isEmpty()) return false;
 
-        if (config.isSecuredEgg(item)) {
-            return true;
+        Material type = item.getType();
+        if (type == Material.DRAGON_EGG) {
+            return config.isSecuredEgg(item);
         }
 
-        if (item.hasItemMeta()) {
-            if (item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox box) {
-                for (ItemStack content : box.getInventory().getContents()) {
+        // Nur bei echten Container-Typen ItemMeta anfordern (spart 95%+ teure getItemMeta()-Aufrufe)
+        if (!isContainerMaterial(type)) {
+            return false;
+        }
+
+        if (!item.hasItemMeta()) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+        if (meta instanceof BlockStateMeta bsm && bsm.hasBlockState()) {
+            BlockState state = bsm.getBlockState();
+            if (state instanceof Container container) {
+                for (ItemStack content : container.getInventory().getContents()) {
                     if (isOrContainsEgg(content)) {
                         return true;
                     }
                 }
             }
-
-            if (item.getItemMeta() instanceof BundleMeta bundleMeta) {
-                for (ItemStack content : bundleMeta.getItems()) {
-                    if (isOrContainsEgg(content)) {
-                        return true;
-                    }
+        } else if (meta instanceof BundleMeta bundleMeta) {
+            for (ItemStack content : bundleMeta.getItems()) {
+                if (isOrContainsEgg(content)) {
+                    return true;
                 }
             }
         }
 
         return false;
+    }
+
+    public static boolean isContainerMaterial(Material type) {
+        if (type == null || type.isAir()) return false;
+        return isContainerMaterialName(type.name());
+    }
+
+    public static boolean isContainerMaterialName(String name) {
+        if (name == null || name.isEmpty() || "AIR".equals(name)) return false;
+        if (name.endsWith("SHULKER_BOX") || name.endsWith("BUNDLE")) return true;
+        return switch (name) {
+            case "CHEST", "TRAPPED_CHEST", "BARREL", "DISPENSER", "DROPPER", "HOPPER" -> true;
+            default -> false;
+        };
     }
 
     private final Set<UUID> activeGlowingHolders = ConcurrentHashMap.newKeySet();
@@ -196,17 +197,10 @@ public class DragonEggManager {
                 }
             }
 
-            if (!bypassed && !config.isAllowClaimEntry()) {
-                if (plugin.isInAnyClaim(player.getLocation())) {
-                    plugin.evictFromClaimIfRestricted(player);
-                    sendClaimWarning(player);
-                }
-            }
         } else {
             activeGlowingHolders.remove(uuid);
             if (wasHolder) {
                 eggHolders.remove(uuid);
-                lastClaimWarning.remove(uuid);
                 player.sendMessage(config.getMessage("egg-lost"));
 
                 boolean clanGlow = plugin.getGlowManager() != null && plugin.getGlowManager().isClanGlowActive(player);
@@ -220,14 +214,6 @@ public class DragonEggManager {
                 }
             }
         }
-    }
-
-    private void sendClaimWarning(Player player) {
-        long now = System.currentTimeMillis();
-        Long last = lastClaimWarning.get(player.getUniqueId());
-        if (last != null && now - last < 2000L) return;
-        lastClaimWarning.put(player.getUniqueId(), now);
-        player.sendMessage(config.getMessage("cannot-enter-claim"));
     }
 
     private boolean isOtherExternalGlowActive(Player player) {
@@ -279,10 +265,8 @@ public class DragonEggManager {
     }
 
     public boolean isClaimBlocked(Player player) {
-        if (player == null) return false;
-        if (config.isAllowClaimEntry()) return false;
-        if (!eggHolders.contains(player.getUniqueId())) return false;
-        return !bypassManager.isActive(player);
+        // Drachenei-Träger dürfen Claims uneingeschränkt betreten.
+        return false;
     }
 
     public Set<UUID> getEggHolders() {

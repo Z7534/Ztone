@@ -62,7 +62,8 @@ public class DragonEggConfig {
 
         this.matchAnyEgg = config.getBoolean("match-any-egg", false);
         this.permanentPvp = config.getBoolean("permanent-pvp", true);
-        this.allowClaimEntry = config.getBoolean("allow-claim-entry", false);
+        // Drachenei-Träger dürfen Claims uneingeschränkt betreten (keine Claim-Restriktionen).
+        this.allowClaimEntry = true;
         this.blockContainers = config.getBoolean("block-containers", true);
         this.questEnabled = config.getBoolean("quest.enabled", true);
         this.questCycleDays = Math.max(1, config.getInt("quest.cycle-days", 7));
