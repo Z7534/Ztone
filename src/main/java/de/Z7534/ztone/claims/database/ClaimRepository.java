@@ -132,6 +132,81 @@ public final class ClaimRepository {
         }
     }
 
+    /**
+     * Legt einen wiederhergestellten Claim inklusive Chunks, allen Trust-Rechten,
+     * Managern und Bans atomar in einer Transaktion an.
+     */
+    public long insertClaimFull(Claim claim) {
+        String sql = "INSERT INTO claims_claims (owner_uuid, name, world, visitor_perm_mask, created_at, clan_trust_enabled, ally_trust_enabled, ban_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        synchronized (db) {
+            long[] result = {-1};
+            try {
+                db.inTransaction(c -> {
+                    long id;
+                    try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                        ps.setString(1, claim.owner().toString());
+                        ps.setString(2, claim.name());
+                        ps.setString(3, claim.world());
+                        ps.setInt(4, claim.visitorPermissionMask());
+                        ps.setLong(5, claim.createdAt());
+                        ps.setInt(6, claim.isClanTrustEnabled() ? 1 : 0);
+                        ps.setInt(7, claim.isAllyTrustEnabled() ? 1 : 0);
+                        ps.setInt(8, claim.isBanAll() ? 1 : 0);
+                        ps.executeUpdate();
+                        try (ResultSet keys = ps.getGeneratedKeys()) {
+                            if (!keys.next()) {
+                                throw new SQLException("Keine ID für wiederhergestellten Claim erhalten");
+                            }
+                            id = keys.getLong(1);
+                        }
+                    }
+                    writeChunks(c, id, claim.chunks());
+
+                    if (!claim.trusted().isEmpty()) {
+                        try (PreparedStatement ps = c.prepareStatement(
+                                "INSERT INTO claims_trust (claim_id, player_uuid, perm_mask) VALUES (?, ?, ?)")) {
+                            for (TrustedPlayer tp : claim.trusted().values()) {
+                                ps.setLong(1, id);
+                                ps.setString(2, tp.uuid().toString());
+                                ps.setInt(3, tp.permissionMask());
+                                ps.addBatch();
+                            }
+                            ps.executeBatch();
+                        }
+                    }
+                    if (!claim.managers().isEmpty()) {
+                        try (PreparedStatement ps = c.prepareStatement(
+                                "INSERT INTO claims_managers (claim_id, player_uuid) VALUES (?, ?)")) {
+                            for (UUID mgr : claim.managers()) {
+                                ps.setLong(1, id);
+                                ps.setString(2, mgr.toString());
+                                ps.addBatch();
+                            }
+                            ps.executeBatch();
+                        }
+                    }
+                    if (!claim.banned().isEmpty()) {
+                        try (PreparedStatement ps = c.prepareStatement(
+                                "INSERT INTO claims_bans (claim_id, player_uuid) VALUES (?, ?)")) {
+                            for (UUID ban : claim.banned()) {
+                                ps.setLong(1, id);
+                                ps.setString(2, ban.toString());
+                                ps.addBatch();
+                            }
+                            ps.executeBatch();
+                        }
+                    }
+                    result[0] = id;
+                });
+                claim.setId(result[0]);
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Wiederherstellen eines Claims", e);
+                return -1;
+            }
+            return result[0];
+        }
+    }
+
     public void deleteClaim(long claimId) {
         synchronized (db) {
             try (Connection c = db.getConnection();
@@ -542,6 +617,94 @@ public final class ClaimRepository {
             }
         }
         return list;
+    }
+
+    public record InactivityDeleteRecord(long logId, Long oldClaimId, String claimName, String world,
+                                         UUID ownerUuid, long deletedAt, Set<ChunkPos> chunks) {
+    }
+
+    /**
+     * Liest alle durch {@code InactivityCleanup} geloeschten Claims inkl. ihrer geloggten Chunks aus {@code claims_logs}.
+     * Bei {@code includeVerifiedAuto == false} werden nur Alt-Loeschungen ({@code InactivityCleanup}) erfasst,
+     * sodass zukuenftige verifizierte Auto-Cleanups ({@code AutoInactivityCleanup}) beim naechsten Neustart
+     * nicht erneut automatisch wiederhergestellt werden.
+     */
+    public List<InactivityDeleteRecord> findInactivityDeletedLogs(boolean includeVerifiedAuto) {
+        List<InactivityDeleteRecord> result = new ArrayList<>();
+        synchronized (db) {
+            String sql = includeVerifiedAuto
+                    ? """
+                        SELECT id, claim_id, claim_name, world, player_uuid, timestamp
+                        FROM claims_logs
+                        WHERE player_name IN ('InactivityCleanup', 'AutoInactivityCleanup') AND action = 'DELETE'
+                        ORDER BY timestamp ASC, id ASC
+                        """
+                    : """
+                        SELECT id, claim_id, claim_name, world, player_uuid, timestamp
+                        FROM claims_logs
+                        WHERE player_name = 'InactivityCleanup' AND action = 'DELETE'
+                        ORDER BY timestamp ASC, id ASC
+                        """;
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    long logId = rs.getLong("id");
+                    long rawClaimId = rs.getLong("claim_id");
+                    Long oldClaimId = rs.wasNull() ? null : rawClaimId;
+                    String claimName = rs.getString("claim_name");
+                    String world = rs.getString("world");
+                    String uuidStr = rs.getString("player_uuid");
+                    long ts = rs.getLong("timestamp");
+                    UUID ownerUuid = null;
+                    try {
+                        if (uuidStr != null && !uuidStr.isBlank()) {
+                            ownerUuid = UUID.fromString(uuidStr);
+                        }
+                    } catch (IllegalArgumentException ignored) {}
+                    if (ownerUuid == null || world == null || world.isBlank()) {
+                        continue;
+                    }
+                    Set<ChunkPos> chunks = new LinkedHashSet<>();
+                    try (PreparedStatement cps = c.prepareStatement(
+                            "SELECT chunk_x, chunk_z FROM claims_log_chunks WHERE log_id = ?")) {
+                        cps.setLong(1, logId);
+                        try (ResultSet crs = cps.executeQuery()) {
+                            while (crs.next()) {
+                                chunks.add(new ChunkPos(world, crs.getInt("chunk_x"), crs.getInt("chunk_z")));
+                            }
+                        }
+                    }
+                    result.add(new InactivityDeleteRecord(logId, oldClaimId,
+                            claimName != null && !claimName.isBlank() ? claimName : "Claim",
+                            world, ownerUuid, ts, chunks));
+                }
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Auslesen der InactivityCleanup-Logs", e);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Liefert alle {@code log_id}-Marker (gespeichert als {@code claim_id} bei {@code action = 'INACTIVITY_RESTORE'}),
+     * die bereits wiederhergestellt wurden.
+     */
+    public Set<Long> findAlreadyRestoredLogIds() {
+        Set<Long> ids = new HashSet<>();
+        synchronized (db) {
+            String sql = "SELECT claim_id FROM claims_logs WHERE action = 'INACTIVITY_RESTORE' AND claim_id IS NOT NULL";
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getLong("claim_id"));
+                }
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Pruefen bereits wiederhergestellter Inactivity-Logs", e);
+            }
+        }
+        return ids;
     }
 
     private ClaimLogEntry readLogRow(ResultSet rs) throws SQLException {

@@ -85,6 +85,7 @@ public final class ActivityManager {
             }
 
             if (periodicSave) {
+                pd.setLastSeen(now);
                 claimManager.savePlayerAsync(pd);
             }
         }

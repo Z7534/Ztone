@@ -501,6 +501,7 @@ public class Ztone extends JavaPlugin {
             }
             if (clanInactivityManager != null) {
                 try {
+                    clanInactivityManager.touchAllOnlineMembers();
                     clanInactivityManager.stop();
                 } catch (Throwable t) {
                     getLogger().warning("Fehler beim Beenden des ClanInactivityManagers: " + t.getMessage());

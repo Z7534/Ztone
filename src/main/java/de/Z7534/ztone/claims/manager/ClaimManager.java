@@ -740,6 +740,39 @@ public final class ClaimManager {
         claimRepository.logAsync(claimId, claim.name(), claim.world(), actualActor, resolvedActorName, action, details, chunksCopy);
     }
 
+    public ClaimRepository getClaimRepository() {
+        return claimRepository;
+    }
+
+    /**
+     * Stellt einen Claim samt Chunks, allen Trust-Rechten, Managern, Bans und Flags
+     * direkt in DB & Speicher wieder her (ohne bereits belegte Chunks zu ueberschreiben).
+     */
+    public Claim restoreFullClaim(Claim restored) {
+        if (restored == null || restored.chunks().isEmpty()) {
+            return null;
+        }
+        // Sicherheit: Nur wirklich freie Chunks uebernehmen
+        Set<ChunkPos> freeChunks = new LinkedHashSet<>();
+        for (ChunkPos pos : restored.chunks()) {
+            if (!chunkIndex.containsKey(pos)) {
+                freeChunks.add(pos);
+            }
+        }
+        if (freeChunks.isEmpty()) {
+            return null;
+        }
+        restored.chunks().clear();
+        restored.chunks().addAll(freeChunks);
+
+        long newId = claimRepository.insertClaimFull(restored);
+        if (newId < 0) {
+            return null;
+        }
+        index(restored);
+        return restored;
+    }
+
     public boolean unclaimSingleChunk(ChunkPos pos) {
         return unclaimSingleChunk(pos, null, null);
     }

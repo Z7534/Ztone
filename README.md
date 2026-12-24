@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.2).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.3).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -59,6 +59,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 51. [Changelog v1.9.0](#changelog-v190)
 52. [Changelog v1.9.1](#changelog-v191)
 53. [Changelog v1.9.2](#changelog-v192)
+54. [Changelog v1.9.3](#changelog-v193)
 
 ---
 
@@ -1265,3 +1266,18 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **PvPManager (`pvpmanager/locale/messages_de.properties`):**
   * 10 fehlende Locale-Keys ergänzt (`Respawn_Protection_Started`, `Respawn_Protection_Attacker`, `Respawn_Protection_Victim`, `Respawn_Protection_Cannot_Attack`, `Loot_Protection_Winner_Notice`, `Loot_Protection_Pickup_Denied`, `Exp_Won`, `Exp_Stolen`, `Recycled_Item`, `Kill_Abuse_Warning`), die per `LocaleManager.syncMissingKeys` automatisch in bestehende Dateien nachgetragen werden.
 * **Tests:** `CoreLogicTest` um Ressourcen-Key-Prüfung für StoneAttack & PvPManager erweitert.
+
+---
+
+## Changelog v1.9.3
+
+### 🛡️ Claims & Clans Inaktivitäts-Fix + Automatische Claim-Wiederherstellung mit allen Rechten
+* **Versionierung:** Plugin auf Version `1.9.3` (`+0.0.1` Patch) angehoben.
+* **Ursachen-Fix (`ClaimInactivityManager` & `ClanInactivityManager`):**
+  * Nutzt nun stets `Math.max(dbLastSeen, offline.getLastSeen(), offline.getLastPlayed())` inkl. Sekunden/Millisekunden-Normalisierung und Plausibilitätsprüfung (`>= 2020-01-01`), sodass aktive Spieler/Clans niemals wegen veralteter Datenbank-Einträge fälschlich gelöscht werden.
+  * `last_seen` wird jetzt zusätzlich alle 60 Sekunden (`ActivityManager`) sowie synchron beim Server-Shutdown (`Claims.onDisable()` / `Ztone.onDisable()`) gespeichert.
+  * Der automatische Cleanup-Task startet nicht mehr bereits 60 Sekunden nach Serverstart, sondern erst nach dem regulären Prüf-Intervall (Standard: 60 Minuten).
+* **Automatische & manuelle Claim-Wiederherstellung (`ClaimInactivityManager.restoreDeletedByInactivity`, `/staffclaim inactivity restore`):**
+  * Prüft beim Serverstart automatisch alle bisherigen `InactivityCleanup`-Löschungen in `claims_logs` (idempotent, 1× pro Log-ID) und stellt die Claims **inklusive aller Rechte** (Trust mit exakten Perm-Masks, Manager, Bans, Visitor-Flags, Clan-/Ally-Trust, Ban-All) aus den SQLite-Backups unter `plugins/Ztone/backups/claims_*.db` wieder her (Fallback auf `claims_logs`/`claims_log_chunks`).
+  * **Schutz neuer Claims:** Bereits nach der Löschung neu geclaimte/überschriebene Chunks werden niemals überschrieben – bestehende neue Claims bleiben vollständig erhalten; nur noch freie Chunks werden wiederhergestellt.
+  * Verifizierte künftige Auto-Cleanups loggen als `AutoInactivityCleanup`, sodass beim nächsten Neustart keine Endlos-Wiederherstellung entsteht (manuell jederzeit via `/staffclaim inactivity restore` abrufbar).

@@ -90,6 +90,13 @@ public final class Claims {
         claimMapManager = new ClaimMapManager(plugin, claimManager, selectionManager);
         inactivityManager = new ClaimInactivityManager(plugin, claimManager, configManager);
 
+        // Automatische Wiederherstellung faelschlich durch InactivityCleanup geloeschter Claims (idempotent, 1x pro Log-ID)
+        try {
+            inactivityManager.restoreDeletedByInactivity();
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Fehler bei automatischer Claim-Wiederherstellung: " + t.getMessage());
+        }
+
         selectionManager.setOnEnd(uuid -> {
             Player p = Bukkit.getPlayer(uuid);
             if (p != null) {
@@ -151,7 +158,7 @@ public final class Claims {
 
         long inactivityIntervalTicks = configManager.inactivityCleanupCheckIntervalMinutes() * 60L * 20L;
         this.inactivityTask = Bukkit.getScheduler().runTaskTimer(plugin, inactivityManager::runAutoCleanup,
-                20L * 60L, inactivityIntervalTicks);
+                inactivityIntervalTicks, inactivityIntervalTicks);
 
         plugin.getLogger().info("Claims-Modul wurde aktiviert.");
     }
@@ -174,8 +181,12 @@ public final class Claims {
             claimNametagManager.shutdown();
         }
         if (claimManager != null) {
+            long now = System.currentTimeMillis();
             for (Player player : Bukkit.getOnlinePlayers()) {
-                claimManager.findPlayerData(player.getUniqueId()).ifPresent(claimManager::savePlayerAsync);
+                claimManager.findPlayerData(player.getUniqueId()).ifPresent(pd -> {
+                    pd.setLastSeen(now);
+                    claimManager.savePlayerSync(pd);
+                });
             }
         }
         if (database != null) {
