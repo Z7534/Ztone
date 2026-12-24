@@ -93,6 +93,7 @@ public final class Claims {
         // Automatische Wiederherstellung faelschlich durch InactivityCleanup geloeschter Claims (idempotent, 1x pro Log-ID)
         try {
             inactivityManager.restoreDeletedByInactivity();
+            inactivityManager.syncMissingRightsFromBackups();
         } catch (Throwable t) {
             plugin.getLogger().warning("Fehler bei automatischer Claim-Wiederherstellung: " + t.getMessage());
         }

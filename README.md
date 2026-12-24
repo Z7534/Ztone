@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.3).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.9.4).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -60,6 +60,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 52. [Changelog v1.9.1](#changelog-v191)
 53. [Changelog v1.9.2](#changelog-v192)
 54. [Changelog v1.9.3](#changelog-v193)
+55. [Changelog v1.9.4](#changelog-v194)
 
 ---
 
@@ -1281,3 +1282,17 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Prüft beim Serverstart automatisch alle bisherigen `InactivityCleanup`-Löschungen in `claims_logs` (idempotent, 1× pro Log-ID) und stellt die Claims **inklusive aller Rechte** (Trust mit exakten Perm-Masks, Manager, Bans, Visitor-Flags, Clan-/Ally-Trust, Ban-All) aus den SQLite-Backups unter `plugins/Ztone/backups/claims_*.db` wieder her (Fallback auf `claims_logs`/`claims_log_chunks`).
   * **Schutz neuer Claims:** Bereits nach der Löschung neu geclaimte/überschriebene Chunks werden niemals überschrieben – bestehende neue Claims bleiben vollständig erhalten; nur noch freie Chunks werden wiederhergestellt.
   * Verifizierte künftige Auto-Cleanups loggen als `AutoInactivityCleanup`, sodass beim nächsten Neustart keine Endlos-Wiederherstellung entsteht (manuell jederzeit via `/staffclaim inactivity restore` abrufbar).
+
+---
+
+## Changelog v1.9.4
+
+### 🚨 Kritischer Fix: Clan-Tabellen-Präfix (`clan_` vs. `ztone_`) & SQLite-Backup-Rechte-Sync
+* **Versionierung:** Plugin auf Version `1.9.4` (`+0.0.1` Patch) angehoben.
+* **Clan-DB Präfix-Fix (`DatabaseManager`):**
+  * Behoben: Bisher konnte SQLite beim Start auf eine veraltete `ztone_clans`-Kopie umschalten (inkl. kaputter `FOREIGN KEY REFERENCES clan_clans(id)`-Constraints → `SQLITE_CONSTRAINT_FOREIGNKEY`), sobald die aktive `clan_clans`-Tabelle weniger Einträge hatte als die alte Kopie.
+  * Jetzt bleibt das konfigurierte Präfix (`clan_`) **immer** aktiv, solange es Einträge enthält; ein Fallback auf ein anderes Präfix erfolgt nur noch, wenn die konfigurierte Tabelle komplett leer ist. Die Erstellung fehlerhafter Gegenstück-Tabellen (`createRealCounterpartTables`) wurde entfernt.
+  * Neuer Admin-Befehl `/clanadmin inactivity restore`: stellt fehlende Clans inkl. Rängen, Mitgliedern, Homes, Warps & Clan-Truhe aus `plugins/Ztone/backups/*clans*.db` wieder her, ohne bestehende Clans anzutasten.
+* **Claims Backup-Rechte-Fix (`ClaimInactivityManager`, `ClaimRepository`, `/staffclaim inactivity syncrights`):**
+  * Nutzt für SQLite-Backups jetzt direkt `new org.sqlite.JDBC().connect(...)` statt `DriverManager.getConnection(...)` (umgeht die Paper/Leaf-Plugin-Classloader-Isolation, die zuvor `0 Trust-Eintraege` verursachte).
+  * Führt beim Serverstart automatisch (und manuell via `/staffclaim inactivity syncrights`) einen Rechte-Sync für bereits aus dem Claim-Log wiederhergestellte Claims durch und trägt fehlende Trust-, Manager-, Ban- und Flag-Rechte aus `plugins/Ztone/backups/*claims*.db` nach.

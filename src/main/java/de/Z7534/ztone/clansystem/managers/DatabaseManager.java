@@ -64,14 +64,18 @@ public class DatabaseManager {
             if (dialect.type() == StorageType.SQLITE) {
                 dropAllSqliteViews();
                 try (Connection conn = dataSource.getConnection()) {
-                    int clanCount = getTableRowCount(conn, "clan_clans");
-                    int ztoneCount = getTableRowCount(conn, "ztone_clans");
-                    if (clanCount > ztoneCount && clanCount > 0) {
-                        tablePrefix = "clan_";
-                        plugin.getLogger().info("Bestehende Clan-Datenbank mit 'clan_'-Präfix erkannt (" + clanCount + " Clans) - verwende 'clan_'.");
-                    } else if (ztoneCount > clanCount && ztoneCount > 0) {
-                        tablePrefix = "ztone_";
-                        plugin.getLogger().info("Bestehende Clan-Datenbank mit 'ztone_'-Präfix erkannt (" + ztoneCount + " Clans) - verwende 'ztone_'.");
+                    String configuredPrefix = (tablePrefix != null && !tablePrefix.isBlank()) ? tablePrefix : "clan_";
+                    int configuredCount = getTableRowCount(conn, configuredPrefix + "clans");
+                    if (configuredCount > 0) {
+                        tablePrefix = configuredPrefix;
+                        plugin.getLogger().info("Bestehende Clan-Datenbank mit konfiguriertem Präfix '" + tablePrefix + "' erkannt (" + configuredCount + " Clans).");
+                    } else {
+                        String altPrefix = "clan_".equalsIgnoreCase(configuredPrefix) ? "ztone_" : "clan_";
+                        int altCount = getTableRowCount(conn, altPrefix + "clans");
+                        if (altCount > 0) {
+                            tablePrefix = altPrefix;
+                            plugin.getLogger().info("Konfiguriertes Präfix '" + configuredPrefix + "' leer – verwende bestehende '" + altPrefix + "'-Datenbank (" + altCount + " Clans).");
+                        }
                     }
                 } catch (SQLException ignored) {}
             }
@@ -392,10 +396,6 @@ public class DatabaseManager {
             ensureColumn(conn, tablePrefix + "clans", "wars_enabled", "INTEGER DEFAULT 1");
             ensureColumn(conn, tablePrefix + "clans", "inactivity_exempt", "INTEGER DEFAULT 0");
             ensureColumn(conn, tablePrefix + "members", "last_seen", "BIGINT DEFAULT 0");
-
-            if (dialect.type() == StorageType.SQLITE) {
-                createRealCounterpartTables(conn);
-            }
 
             plugin.getLogger().info("Datenbanktabellen erstellt/überprüft.");
 

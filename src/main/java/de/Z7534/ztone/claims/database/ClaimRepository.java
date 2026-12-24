@@ -707,6 +707,184 @@ public final class ClaimRepository {
         return ids;
     }
 
+    public record RestoredClaimRef(long deleteLogId, Long oldClaimId, long newClaimId, UUID ownerUuid) {
+    }
+
+    /**
+     * Findet Claims, die zuvor nur aus dem Claim-Log (ohne Backup-Rechte) wiederhergestellt wurden
+     * und noch nicht ueber {@code INACTIVITY_RIGHTS_SYNC} mit Backup-Rechten abgeglichen wurden.
+     */
+    public List<RestoredClaimRef> findLogRestoredClaimsNeedingRightsSync() {
+        List<RestoredClaimRef> result = new ArrayList<>();
+        java.util.regex.Pattern newIdPattern = java.util.regex.Pattern.compile("neue Claim-ID #(\\d+)");
+        synchronized (db) {
+            Set<Long> alreadySynced = new HashSet<>();
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(
+                         "SELECT claim_id FROM claims_logs WHERE action = 'INACTIVITY_RIGHTS_SYNC' AND claim_id IS NOT NULL");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    alreadySynced.add(rs.getLong("claim_id"));
+                }
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Pruefen bereits synchronisierter Claim-Rechte", e);
+            }
+
+            String sql = """
+                SELECT r.claim_id AS del_log_id, r.details, d.claim_id AS old_claim_id, d.player_uuid
+                FROM claims_logs r
+                JOIN claims_logs d ON d.id = r.claim_id
+                WHERE r.action = 'INACTIVITY_RESTORE'
+                  AND r.details LIKE 'Wiederhergestellt aus Claim-Log%'
+                ORDER BY r.id ASC
+                """;
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    long delLogId = rs.getLong("del_log_id");
+                    if (alreadySynced.contains(delLogId)) {
+                        continue;
+                    }
+                    long rawOldId = rs.getLong("old_claim_id");
+                    Long oldClaimId = rs.wasNull() ? null : rawOldId;
+                    String details = rs.getString("details");
+                    String uuidStr = rs.getString("player_uuid");
+                    if (oldClaimId == null || details == null || uuidStr == null || uuidStr.isBlank()) {
+                        continue;
+                    }
+                    var m = newIdPattern.matcher(details);
+                    if (!m.find()) {
+                        continue;
+                    }
+                    long newClaimId = Long.parseLong(m.group(1));
+                    try {
+                        UUID owner = UUID.fromString(uuidStr);
+                        result.add(new RestoredClaimRef(delLogId, oldClaimId, newClaimId, owner));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Laden der Claim-Rechte-Sync-Kandidaten", e);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Uebertraegt fehlende Rechte (Trust, Manager, Bans, Visitor-Flags, Clan-/Ally-Trust, Ban-All)
+     * aus einem Backup-Snapshot atomar in einen bereits wiederhergestellten Claim.
+     */
+    public int[] applyBackupRightsToClaim(Claim liveClaim, Claim backupSnapshot) {
+        int addedTrust = 0;
+        int addedManagers = 0;
+        int addedBans = 0;
+
+        liveClaim.setVisitorPermissionMask(backupSnapshot.visitorPermissionMask());
+        liveClaim.setClanTrustEnabled(backupSnapshot.isClanTrustEnabled());
+        liveClaim.setAllyTrustEnabled(backupSnapshot.isAllyTrustEnabled());
+        liveClaim.setBanAll(backupSnapshot.isBanAll());
+
+        List<TrustedPlayer> trustToWrite = new ArrayList<>();
+        for (TrustedPlayer tp : backupSnapshot.trusted().values()) {
+            if (tp.uuid().equals(liveClaim.owner()) || liveClaim.banned().contains(tp.uuid())) {
+                continue;
+            }
+            TrustedPlayer existing = liveClaim.trusted().get(tp.uuid());
+            if (existing == null) {
+                TrustedPlayer copy = new TrustedPlayer(tp.uuid(), tp.permissionMask());
+                liveClaim.trusted().put(tp.uuid(), copy);
+                trustToWrite.add(copy);
+                addedTrust++;
+            } else {
+                int merged = existing.permissionMask() | tp.permissionMask();
+                if (merged != existing.permissionMask()) {
+                    existing.setPermissionMask(merged);
+                    trustToWrite.add(existing);
+                    addedTrust++;
+                }
+            }
+        }
+
+        List<UUID> managersToWrite = new ArrayList<>();
+        for (UUID mgr : backupSnapshot.managers()) {
+            if (!mgr.equals(liveClaim.owner()) && liveClaim.managers().add(mgr)) {
+                managersToWrite.add(mgr);
+                addedManagers++;
+            }
+        }
+
+        List<UUID> bansToWrite = new ArrayList<>();
+        for (UUID ban : backupSnapshot.banned()) {
+            if (!ban.equals(liveClaim.owner()) && liveClaim.banned().add(ban)) {
+                liveClaim.trusted().remove(ban);
+                bansToWrite.add(ban);
+                addedBans++;
+            }
+        }
+
+        long id = liveClaim.id();
+        String trustSql = db.isMariaDb()
+                ? "INSERT INTO claims_trust (claim_id, player_uuid, perm_mask) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE perm_mask = VALUES(perm_mask)"
+                : "INSERT INTO claims_trust (claim_id, player_uuid, perm_mask) VALUES (?, ?, ?) ON CONFLICT(claim_id, player_uuid) DO UPDATE SET perm_mask = excluded.perm_mask";
+        String mgrSql = db.isMariaDb()
+                ? "INSERT IGNORE INTO claims_managers (claim_id, player_uuid) VALUES (?, ?)"
+                : "INSERT OR IGNORE INTO claims_managers (claim_id, player_uuid) VALUES (?, ?)";
+        String banSql = db.isMariaDb()
+                ? "INSERT IGNORE INTO claims_bans (claim_id, player_uuid) VALUES (?, ?)"
+                : "INSERT OR IGNORE INTO claims_bans (claim_id, player_uuid) VALUES (?, ?)";
+
+        synchronized (db) {
+            try {
+                db.inTransaction(c -> {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "UPDATE claims_claims SET visitor_perm_mask = ?, clan_trust_enabled = ?, ally_trust_enabled = ?, ban_all = ? WHERE id = ?")) {
+                        ps.setInt(1, liveClaim.visitorPermissionMask());
+                        ps.setInt(2, liveClaim.isClanTrustEnabled() ? 1 : 0);
+                        ps.setInt(3, liveClaim.isAllyTrustEnabled() ? 1 : 0);
+                        ps.setInt(4, liveClaim.isBanAll() ? 1 : 0);
+                        ps.setLong(5, id);
+                        ps.executeUpdate();
+                    }
+                    if (!trustToWrite.isEmpty()) {
+                        try (PreparedStatement ps = c.prepareStatement(trustSql)) {
+                            for (TrustedPlayer tp : trustToWrite) {
+                                ps.setLong(1, id);
+                                ps.setString(2, tp.uuid().toString());
+                                ps.setInt(3, tp.permissionMask());
+                                ps.addBatch();
+                            }
+                            ps.executeBatch();
+                        }
+                    }
+                    if (!managersToWrite.isEmpty()) {
+                        try (PreparedStatement ps = c.prepareStatement(mgrSql)) {
+                            for (UUID mgr : managersToWrite) {
+                                ps.setLong(1, id);
+                                ps.setString(2, mgr.toString());
+                                ps.addBatch();
+                            }
+                            ps.executeBatch();
+                        }
+                    }
+                    if (!bansToWrite.isEmpty()) {
+                        try (PreparedStatement ps = c.prepareStatement(banSql)) {
+                            for (UUID ban : bansToWrite) {
+                                ps.setLong(1, id);
+                                ps.setString(2, ban.toString());
+                                ps.addBatch();
+                            }
+                            ps.executeBatch();
+                        }
+                    }
+                });
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Nachsynchronisieren der Claim-Rechte fuer Claim #" + id, e);
+            }
+        }
+        return new int[]{addedTrust, addedManagers, addedBans};
+    }
+
     private ClaimLogEntry readLogRow(ResultSet rs) throws SQLException {
         long id = rs.getLong("id");
         long cId = rs.getLong("claim_id");

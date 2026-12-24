@@ -12,7 +12,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.*;
@@ -54,6 +53,10 @@ public final class ClaimInactivityManager {
 
     public record RestoreResult(int restoredClaims, int restoredChunks, int restoredTrusts,
                                 int skippedOccupiedChunks, int skippedAlreadyOccupiedClaims) {
+    }
+
+    public record RightsSyncResult(int updatedClaims, int addedTrusts, int addedManagers, int addedBans,
+                                   int missingBackupClaims) {
     }
 
     /**
@@ -302,13 +305,72 @@ public final class ClaimInactivityManager {
                 skippedOccupiedChunks, skippedAlreadyOccupiedClaims);
     }
 
+    /**
+     * Synchronisiert nachtraeglich fehlende Trust-/Manager-/Ban-/Flag-Rechte fuer Claims,
+     * die zuvor nur aus dem Claim-Log (z. B. wegen JDBC-DriverManager-Isolation oder fehlendem Backup)
+     * wiederhergestellt wurden. Markiert nur tatsaechlich aus einem Backup synchronisierte Claims als erledigt.
+     */
+    public RightsSyncResult syncMissingRightsFromBackups() {
+        ClaimRepository repo = claimManager.getClaimRepository();
+        List<ClaimRepository.RestoredClaimRef> refs = repo.findLogRestoredClaimsNeedingRightsSync();
+        if (refs.isEmpty()) {
+            return new RightsSyncResult(0, 0, 0, 0, 0);
+        }
+
+        List<File> backupFiles = findSortedClaimsBackupFiles();
+        if (backupFiles.isEmpty()) {
+            plugin.getLogger().warning("[Claims-Restore] Rechte-Sync uebersprungen: keine claims_*.db Backups in plugins/Ztone/backups/ gefunden.");
+            return new RightsSyncResult(0, 0, 0, 0, refs.size());
+        }
+
+        int updatedClaims = 0;
+        int addedTrusts = 0;
+        int addedManagers = 0;
+        int addedBans = 0;
+        int missingBackup = 0;
+
+        for (ClaimRepository.RestoredClaimRef ref : refs) {
+            Claim liveClaim = claimManager.getById(ref.newClaimId());
+            if (liveClaim == null) {
+                continue;
+            }
+            Claim snapshot = loadClaimFromBackups(backupFiles, ref.oldClaimId(), ref.ownerUuid());
+            if (snapshot == null) {
+                missingBackup++;
+                continue;
+            }
+            int[] counts = repo.applyBackupRightsToClaim(liveClaim, snapshot);
+            updatedClaims++;
+            addedTrusts += counts[0];
+            addedManagers += counts[1];
+            addedBans += counts[2];
+
+            String details = "Rechte aus Backup nachsynchronisiert (Claim #" + liveClaim.id() + "): "
+                    + counts[0] + " Trust, " + counts[1] + " Manager, " + counts[2] + " Bans";
+            repo.insertLog(ref.deleteLogId(), liveClaim.name(), liveClaim.world(), ref.ownerUuid(), "InactivityRestore",
+                    "INACTIVITY_RIGHTS_SYNC", details, Collections.emptyList());
+        }
+
+        if (updatedClaims > 0 || missingBackup > 0) {
+            plugin.getLogger().info("[Claims-Restore] Rechte-Sync abgeschlossen: " + updatedClaims
+                    + " Claim(s) aus " + backupFiles.size() + " Backup(s) aktualisiert (" + addedTrusts
+                    + " Trust, " + addedManagers + " Manager, " + addedBans + " Bans wiederhergestellt"
+                    + (missingBackup > 0 ? "; " + missingBackup + " Claim(s) nicht in vorhandenen Backups gefunden" : "")
+                    + ").");
+        }
+        return new RightsSyncResult(updatedClaims, addedTrusts, addedManagers, addedBans, missingBackup);
+    }
+
     private List<File> findSortedClaimsBackupFiles() {
         File backupDir = new File(plugin.getDataFolder(), "backups");
         if (!backupDir.isDirectory()) {
             return Collections.emptyList();
         }
-        File[] files = backupDir.listFiles((dir, name) ->
-                name.startsWith("claims_") && name.endsWith(".db") && !name.endsWith("-wal") && !name.endsWith("-shm"));
+        File[] files = backupDir.listFiles((dir, name) -> {
+            String lower = name.toLowerCase(Locale.ROOT);
+            return lower.contains("claims") && lower.endsWith(".db")
+                    && !lower.endsWith("-wal") && !lower.endsWith("-shm");
+        });
         if (files == null || files.length == 0) {
             return Collections.emptyList();
         }
@@ -321,16 +383,17 @@ public final class ClaimInactivityManager {
         if (backupFiles.isEmpty()) {
             return null;
         }
-        try {
-            Class.forName("org.sqlite.JDBC");
-        } catch (ClassNotFoundException ignored) {
-        }
+        org.sqlite.JDBC sqliteDriver = new org.sqlite.JDBC();
+        Properties props = new Properties();
         for (File backup : backupFiles) {
             if (!backup.isFile() || backup.length() == 0L) {
                 continue;
             }
             String url = "jdbc:sqlite:" + backup.getAbsolutePath();
-            try (Connection conn = DriverManager.getConnection(url)) {
+            try (Connection conn = sqliteDriver.connect(url, props)) {
+                if (conn == null) {
+                    continue;
+                }
                 Claim found = null;
                 try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM claims_claims WHERE id = ?")) {
                     ps.setLong(1, oldClaimId);
@@ -388,8 +451,8 @@ public final class ClaimInactivityManager {
                 } catch (Exception ignored) {}
 
                 return found;
-            } catch (Exception ignored) {
-                // Naechstes Backup pruefen
+            } catch (Exception ex) {
+                plugin.getLogger().fine("[Claims-Restore] Backup '" + backup.getName() + "' uebersprungen: " + ex.getMessage());
             }
         }
         return null;

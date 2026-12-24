@@ -1089,7 +1089,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin promote <spieler> [clan] &8- &7Spieler im Clan befördern"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin demote <spieler> [clan] &8- &7Spieler im Clan degradieren"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin bank <set|take|give> <clan> <betrag> &8- &7Clankasse verwalten"));
-        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup> &8- &740-Tage-Inaktivitäts-Cleanup & Schutz"));
+        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup|restore> &8- &740-Tage-Inaktivitäts-Cleanup & Schutz"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m---------------------------------"));
     }
 
@@ -1109,7 +1109,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                 ColorUtils.colorize(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps(text)));
 
         if (args.length < 2) {
-            msg.accept("&7Verwendung: &e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup>");
+            msg.accept("&7Verwendung: &e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup|restore>");
             return;
         }
 
@@ -1247,7 +1247,16 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                     msg.accept("&aCleanup abgeschlossen: &f" + result.deletedClans() + " inaktive(r) Clan(s) &aentfernt.");
                 }
             }
-            default -> msg.accept("&7Verwendung: &e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup>");
+            case "restore" -> {
+                var res = mgr.restoreMissingClansFromBackups();
+                if (res.restoredClans() == 0) {
+                    msg.accept("&7Keine fehlenden Clans in den Backups (" + res.scannedBackups() + " Datei(en)) gefunden.");
+                } else {
+                    msg.accept("&aClan-Wiederherstellung abgeschlossen: &f" + res.restoredClans() + " Clan(s) &7("
+                            + res.restoredMembers() + " Mitglieder) &aaus Backups wiederhergestellt.");
+                }
+            }
+            default -> msg.accept("&7Verwendung: &e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup|restore>");
         }
     }
 
@@ -1284,7 +1293,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                             .collect(Collectors.toList());
                 }
                 case "inactivity" -> {
-                    completions = Arrays.asList("exempt", "unexempt", "list", "info", "reset", "cleanup").stream()
+                    completions = Arrays.asList("exempt", "unexempt", "list", "info", "reset", "cleanup", "restore").stream()
                             .filter(s -> s.startsWith(input))
                             .collect(Collectors.toList());
                 }

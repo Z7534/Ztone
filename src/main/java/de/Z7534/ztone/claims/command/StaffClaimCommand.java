@@ -647,7 +647,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                 }
                 case "inactivity" -> {
                     if (sender.hasPermission("claims.admin.inactivity") || sender.hasPermission("claims.admin")) {
-                        StringUtil.copyPartialMatches(args[1], List.of("exempt", "unexempt", "list", "info", "reset", "cleanup", "restore"), out);
+                        StringUtil.copyPartialMatches(args[1], List.of("exempt", "unexempt", "list", "info", "reset", "cleanup", "restore", "syncrights"), out);
                         Collections.sort(out);
                     }
                 }
@@ -921,18 +921,39 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             case "cleanup" -> handleInactivityCleanup(sender, args, 2);
             case "restore" -> {
                 var res = ctx.inactivity().restoreDeletedByInactivity(true);
-                if (res.restoredClaims() == 0 && res.skippedAlreadyOccupiedClaims() == 0) {
+                var sync = ctx.inactivity().syncMissingRightsFromBackups();
+                if (res.restoredClaims() == 0 && res.skippedAlreadyOccupiedClaims() == 0 && sync.updatedClaims() == 0) {
                     sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Es wurden keine noch nicht wiederhergestellten Inactivity-Löschungen gefunden."));
                 } else {
-                    sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Wiederherstellung abgeschlossen: <white>"
-                            + res.restoredClaims() + " Claim(s) <gray>(" + res.restoredChunks() + " Chunks, "
-                            + res.restoredTrusts() + " Trust-Einträge) <green>wiederhergestellt"
-                            + (res.skippedOccupiedChunks() > 0
-                                ? " <dark_gray>| <yellow>" + res.skippedOccupiedChunks() + " inzwischen neu geclaimte Chunks unverändert gelassen"
+                    if (res.restoredClaims() > 0 || res.skippedAlreadyOccupiedClaims() > 0) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Wiederherstellung abgeschlossen: <white>"
+                                + res.restoredClaims() + " Claim(s) <gray>(" + res.restoredChunks() + " Chunks, "
+                                + res.restoredTrusts() + " Trust-Einträge) <green>wiederhergestellt"
+                                + (res.skippedOccupiedChunks() > 0
+                                    ? " <dark_gray>| <yellow>" + res.skippedOccupiedChunks() + " inzwischen neu geclaimte Chunks unverändert gelassen"
+                                    : "") + "."));
+                    }
+                    if (sync.updatedClaims() > 0) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Rechte-Sync aus Backups: <white>"
+                                + sync.updatedClaims() + " Claim(s) <gray>(" + sync.addedTrusts() + " Trust, "
+                                + sync.addedManagers() + " Manager, " + sync.addedBans() + " Bans) <green>aktualisiert."));
+                    }
+                }
+            }
+            case "syncrights" -> {
+                var sync = ctx.inactivity().syncMissingRightsFromBackups();
+                if (sync.updatedClaims() == 0 && sync.missingBackupClaims() == 0) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Alle wiederhergestellten Claims haben bereits vollständige Backup-Rechte."));
+                } else {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Rechte-Sync abgeschlossen: <white>"
+                            + sync.updatedClaims() + " Claim(s) <gray>(" + sync.addedTrusts() + " Trust, "
+                            + sync.addedManagers() + " Manager, " + sync.addedBans() + " Bans) <green>aktualisiert"
+                            + (sync.missingBackupClaims() > 0
+                                ? " <dark_gray>| <yellow>" + sync.missingBackupClaims() + " ohne passendes Backup"
                                 : "") + "."));
                 }
             }
-            default -> sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Verwendung: <yellow>/staffclaim inactivity <exempt|unexempt|list|info|reset|cleanup|restore>"));
+            default -> sender.sendMessage(Text.line(ctx.config().prefix() + "<gray>Verwendung: <yellow>/staffclaim inactivity <exempt|unexempt|list|info|reset|cleanup|restore|syncrights>"));
         }
     }
 
