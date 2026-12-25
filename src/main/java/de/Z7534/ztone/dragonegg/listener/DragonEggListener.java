@@ -15,8 +15,14 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
@@ -319,6 +325,107 @@ public class DragonEggListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreakQuest(BlockBreakEvent event) {
         questManager.recordBlockBreak(event.getPlayer());
+        if (event.getBlock().getType() == Material.DRAGON_EGG) {
+            Block broken = event.getBlock();
+            Bukkit.getScheduler().runTaskLater(plugin, () -> manager.cleanupIfNotEgg(broken), 1L);
+        }
+    }
+
+    // ==================== FESTE LORE BEIM PLATZIEREN & ABBAUEN ====================
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDragonEggPlace(BlockPlaceEvent event) {
+        if (event.getBlockPlaced().getType() != Material.DRAGON_EGG) return;
+        ItemStack placedItem = event.getItemInHand();
+        if (!config.isSecuredEgg(placedItem)) return;
+
+        DragonEggConfig.EggMetaInfo info = config.extractEggMetaInfo(placedItem);
+        String owner = (info != null && info.owner() != null) ? info.owner() : event.getPlayer().getName();
+        String date = (info != null) ? info.date() : null;
+        manager.trackPlacedEgg(event.getBlockPlaced(), owner, date);
+        scheduleCheck(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDragonEggBlockDrop(BlockDropItemEvent event) {
+        if (event.getBlockState().getType() != Material.DRAGON_EGG) return;
+        DragonEggManager.PlacedEggData data = manager.untrackPlacedEgg(event.getBlock());
+        if (!config.isFixedLore()) return;
+        if (data == null && !config.isMatchAnyEgg()) return;
+
+        String fallbackOwner = data != null && data.owner() != null ? data.owner() : event.getPlayer().getName();
+        String fallbackDate = data != null ? data.date() : null;
+
+        for (Item drop : event.getItems()) {
+            ItemStack stack = drop.getItemStack();
+            if (stack.getType() == Material.DRAGON_EGG) {
+                if (config.applyConfiguredMeta(stack, fallbackOwner, fallbackDate)) {
+                    drop.setItemStack(stack);
+                }
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDragonEggTeleport(BlockFromToEvent event) {
+        if (event.getBlock().getType() != Material.DRAGON_EGG) return;
+        manager.movePlacedEgg(event.getBlock(), event.getToBlock());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDragonEggGravity(EntityChangeBlockEvent event) {
+        if (!(event.getEntity() instanceof FallingBlock fb)) return;
+
+        if (event.getBlock().getType() == Material.DRAGON_EGG && event.getTo().isAir()) {
+            DragonEggManager.PlacedEggData data = manager.untrackPlacedEgg(event.getBlock());
+            if (data != null || config.isMatchAnyEgg()) {
+                config.tagEntityAsSecuredEgg(fb,
+                        data != null ? data.owner() : null,
+                        data != null ? data.date() : null);
+            }
+        } else if (event.getTo() == Material.DRAGON_EGG) {
+            if (config.isEntitySecuredEgg(fb) || config.isMatchAnyEgg()) {
+                DragonEggConfig.EggMetaInfo info = config.extractEntityEggMetaInfo(fb);
+                manager.trackPlacedEgg(event.getBlock(),
+                        info != null ? info.owner() : null,
+                        info != null ? info.date() : null);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFallingDragonEggDrop(EntityDropItemEvent event) {
+        if (!(event.getEntity() instanceof FallingBlock fb)) return;
+        Item drop = event.getItemDrop();
+        ItemStack stack = drop.getItemStack();
+        if (stack.getType() != Material.DRAGON_EGG) return;
+        if (!config.isFixedLore()) return;
+        if (!config.isEntitySecuredEgg(fb) && !config.isMatchAnyEgg()) return;
+
+        DragonEggConfig.EggMetaInfo info = config.extractEntityEggMetaInfo(fb);
+        if (config.applyConfiguredMeta(stack,
+                info != null ? info.owner() : null,
+                info != null ? info.date() : null)) {
+            drop.setItemStack(stack);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDragonEggItemSpawn(ItemSpawnEvent event) {
+        if (!config.isFixedLore()) return;
+        Item drop = event.getEntity();
+        ItemStack stack = drop.getItemStack();
+        if (stack.getType() != Material.DRAGON_EGG) return;
+        if (config.hasSecuredTag(stack)) return;
+
+        DragonEggManager.PlacedEggData data = manager.findAndUntrackNear(event.getLocation());
+        if (data == null && !config.isMatchAnyEgg()) return;
+
+        if (config.applyConfiguredMeta(stack,
+                data != null ? data.owner() : null,
+                data != null ? data.date() : null)) {
+            drop.setItemStack(stack);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

@@ -64,8 +64,12 @@ public class DragonEggCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(config.getMessage("no-permission"));
                     return true;
                 }
-                config.load();
-                manager.scanAllOnlinePlayers();
+                if (plugin.getDragonEgg() != null) {
+                    plugin.getDragonEgg().reload();
+                } else {
+                    config.load();
+                    manager.scanAllOnlinePlayers();
+                }
                 sender.sendMessage(config.getMessage("reloaded"));
             }
             default -> sendHelp(sender);

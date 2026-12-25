@@ -136,7 +136,18 @@ class CoreLogicTest {
                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
             assertTrue(yml.getBoolean("allow-claim-entry", false),
                     "dragonegg/config.yml must allow claim entry by default");
+            assertTrue(yml.getBoolean("egg.secured.fixed-lore", false),
+                    "dragonegg/config.yml must enable fixed-lore by default");
         }
+
+        // Placeholder normalization for fixed lore templates
+        assertEquals("<gray>Von <player> am <date></gray>",
+                de.Z7534.ztone.dragonegg.config.DragonEggConfig.normalizePlaceholders("<gray>Von {player} am %date%</gray>"));
+
+        // Stable block key format for persistent placed DragonEggs
+        var worldId = java.util.UUID.fromString("00000000-0000-0000-0000-000000000001");
+        assertEquals("00000000-0000-0000-0000-000000000001:10:64:-20",
+                de.Z7534.ztone.dragonegg.manager.DragonEggManager.blockKey(worldId, 10, 64, -20));
 
         // Container-Typen werden erkannt
         assertTrue(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("SHULKER_BOX"));

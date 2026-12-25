@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.10.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.11.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -64,6 +64,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 56. [Changelog v1.9.5](#changelog-v195)
 57. [Changelog v1.10.0](#changelog-v1100)
 58. [Changelog v1.10.1](#changelog-v1101)
+59. [Changelog v1.11.0](#changelog-v1110)
 
 ---
 
@@ -1344,3 +1345,16 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * `{item}` in `Player Kills.Commands On Kill.Commands` nutzt nun den benutzerdefinierten Anzeigenamen (`displayName` / `itemName`) der Waffe in der Haupthand statt des rohen Material-Enums (Fallback: formatierter Materialname wie `Mace` oder `Faust` bei leerer Hand).
   * Adventure-Farben (inkl. Hex-Farben `&#RRGGBB`) sowie direkte `&`-Farbcodes (z. B. vom Amboss) werden vollständig über `LegacyComponentSerializer` + `ColorUtils.colorize(...)` erkannt und gerendert.
   * Am Ende des Waffennamens wird automatisch `&r` angehängt (sofern nicht bereits vorhanden), damit Farben und Formatierungen (z. B. Fett/Kursiv) danach sauber zurückgesetzt werden.
+
+---
+
+## Changelog v1.11.0
+
+### 🥚 DragonEgg: Feste Config-Lore (Platzieren & Abbauen) & Live-Update bei `/dragonegg reload`
+* **Versionierung:** Plugin auf Version `1.11.0` (`+0.1.0` Minor) angehoben.
+* **Feste Lore & Name aus der Config (`egg.secured.fixed-lore: true`):**
+  * Gesicherte Dracheneier erhalten neben dem konfigurierten Namen und der festen Lore aus `dragonegg/config.yml` ein persistentes PDC-Tag (`ztone:secured_dragon_egg` inkl. optionalem `<player>`/`<date>`-Metadaten-Cache).
+  * Beim Platzieren und erneuten Abbauen – inklusive Abbau per Hand/Spitzhacke, Fackel/Fallen (`FallingBlock`), Teleport (`BlockFromToEvent`), Kolben oder Explosion – bleibt das Drachenei persistent in `dragonegg/placed-eggs.yml` getrackt (auch über Server-Restarts hinweg) und erhält beim Droppen automatisch wieder exakt die konfigurierte Lore und den Namen.
+* **Live-Update bei `/dragonegg reload` & `/ztone reload`:**
+  * Ändert sich die Lore oder der Name in `dragonegg/config.yml`, aktualisiert `/dragonegg reload` (bzw. `/ztone reload`) sofort alle Dracheneier in sämtlichen Online-Spielerinventaren (inkl. Cursor & Container), auf dem Boden in geladenen Welten, im Admin-Vault (`/dragonegg vault`) sowie in den Quest-Snapshots.
+  * Offline-Spieler erhalten die aktualisierte Lore automatisch beim nächsten Server-Beitritt.

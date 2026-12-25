@@ -39,6 +39,10 @@ quest:
 # Definition des gesicherten Dracheneis (nur dieses spezifische Item aktiviert das Modul!)
 egg:
   secured:
+    # Wenn true, wird die konfigurierte Lore (und Name) fest am Drachenei gehalten:
+    # bleibt beim Platzieren & Abbauen (inkl. Fackel/Kolben/Teleport) erhalten und
+    # wird bei /dragonegg reload automatisch auf allen Dracheneiern aktualisiert.
+    fixed-lore: true
     # Name des gesicherten Dracheneis (MiniMessage). Platzhalter: <player>, <date>
     name: "<light_purple><bold>Drachenei</bold></light_purple>"
     lore:

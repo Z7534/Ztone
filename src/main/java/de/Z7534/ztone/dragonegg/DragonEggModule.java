@@ -76,13 +76,24 @@ public class DragonEggModule {
         plugin.getLogger().info("DragonEgg-Modul wurde deaktiviert.");
     }
 
-    public void reload() {
+    public int reload() {
+        DragonEggConfig.EggMatcherSnapshot previousMatcher = config != null ? config.createMatcherSnapshot() : null;
         if (config != null) {
             config.load();
+        }
+        int updated = 0;
+        if (config != null && config.isFixedLore()) {
+            if (manager != null) {
+                updated += manager.syncAllOnlineAndWorldEggs(previousMatcher);
+            }
+            if (questManager != null) {
+                updated += questManager.syncStoredEggs(previousMatcher);
+            }
         }
         if (manager != null) {
             manager.scanAllOnlinePlayers();
         }
+        return updated;
     }
 
     public DragonEggConfig getConfig() {

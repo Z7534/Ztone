@@ -165,6 +165,26 @@ public class DragonEggQuestManager {
         }
     }
 
+    public int syncStoredEggs(@org.jetbrains.annotations.Nullable DragonEggConfig.EggMatcherSnapshot preReloadMatcher) {
+        if (!config.isFixedLore()) return 0;
+        int updated = 0;
+        synchronized (vaultItems) {
+            for (ItemStack item : vaultItems) {
+                updated += eggManager.syncEggItem(item, preReloadMatcher, null);
+            }
+        }
+        for (QuestProgress p : progressMap.values()) {
+            if (p.lastEggSnapshot != null) {
+                updated += eggManager.syncEggItem(p.lastEggSnapshot, preReloadMatcher, p.lastKnownName);
+            }
+        }
+        if (updated > 0) {
+            dirty = true;
+            saveNow();
+        }
+        return updated;
+    }
+
     public Collection<QuestProgress> getAllProgress() {
         return Collections.unmodifiableCollection(progressMap.values());
     }
