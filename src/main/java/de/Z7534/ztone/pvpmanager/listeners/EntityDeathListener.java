@@ -1,6 +1,9 @@
 package de.Z7534.ztone.pvpmanager.listeners;
 
 import de.Z7534.ztone.pvpmanager.Pvpmanager;
+import de.Z7534.ztone.stonelog.util.MaterialNameUtil;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Item;
@@ -9,8 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.metadata.FixedMetadataValue;
-import org.bukkit.metadata.MetadataValue;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -159,14 +161,64 @@ public class EntityDeathListener implements Listener {
         }
     }
 
+    private static final LegacyComponentSerializer LEGACY_AMPERSAND_HEX = LegacyComponentSerializer.builder()
+            .character('&')
+            .hexColors()
+            .build();
+
     private void handleCommandsOnKill(Player killer, Player victim, PlayerDeathEvent event) {
-        String itemName = killer.getInventory().getItemInMainHand().getType().name();
+        String itemName = resolveWeaponDisplayName(killer.getInventory().getItemInMainHand());
         for (String command : plugin.getConfigManager().config().getStringList("Player Kills.Commands On Kill.Commands")) {
             String parsed = command.replace("{player}", killer.getName())
                     .replace("{victim}", victim.getName())
                     .replace("{item}", itemName);
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), parsed);
         }
+    }
+
+    public static String resolveWeaponDisplayName(ItemStack item) {
+        if (item == null || item.getType().isAir()) {
+            return ensureResetSuffix("Faust");
+        }
+        String fallback = MaterialNameUtil.prettify(item.getType());
+        if (item.hasItemMeta()) {
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                Component nameComponent = null;
+                if (meta.hasDisplayName()) {
+                    nameComponent = meta.displayName();
+                } else if (meta.hasItemName()) {
+                    nameComponent = meta.itemName();
+                }
+                if (nameComponent != null) {
+                    return formatWeaponComponent(nameComponent, fallback);
+                }
+            }
+        }
+        return ensureResetSuffix(fallback);
+    }
+
+    public static String formatWeaponComponent(Component component, String fallbackName) {
+        if (component != null) {
+            String serialized = LEGACY_AMPERSAND_HEX.serialize(component)
+                    .replace("\r", "")
+                    .replace("\n", "")
+                    .trim();
+            if (!serialized.isEmpty()) {
+                return ensureResetSuffix(serialized);
+            }
+        }
+        return ensureResetSuffix(fallbackName != null && !fallbackName.isBlank() ? fallbackName.trim() : "Faust");
+    }
+
+    public static String ensureResetSuffix(String name) {
+        if (name == null || name.isBlank()) {
+            return "Faust&r";
+        }
+        if (name.endsWith("&r") || name.endsWith("&R") || name.endsWith("§r") || name.endsWith("§R")) {
+            return name;
+        }
+        return name + "&r";
     }
 
     private void handleDeathEffects(Player victim) {

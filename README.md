@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.10.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.10.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -63,6 +63,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 55. [Changelog v1.9.4](#changelog-v194)
 56. [Changelog v1.9.5](#changelog-v195)
 57. [Changelog v1.10.0](#changelog-v1100)
+58. [Changelog v1.10.1](#changelog-v1101)
 
 ---
 
@@ -1332,3 +1333,14 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * `/dragonegg info [spieler]` – zeigt Status (Online/Offline, Ei-Besitz, Bypass, Quest-Urlaub, Restzeit & Quest-Fortschritt).
   * `/dragonegg list` – Übersicht über alle erfassten Ei-Träger, aktive Quest-Befreiungen, ausstehende Offline-Entfernungen & Vault-Anzahl (inkl. klickbarem `[Vault öffnen]`).
   * `/dragonegg confiscate <spieler>` – zieht das Drachenei manuell (online sofort oder offline beim nächsten Join) in den Admin-Vault ein.
+
+---
+
+## Changelog v1.10.1
+
+### ⚔️ PvP-Death-Message: Waffen-Anzeigename mit `&`-Farbcodes & `&r`-Reset
+* **Versionierung:** Plugin auf Version `1.10.1` (`+0.0.1` Patch) angehoben.
+* **Waffenname in Kill-Nachrichten (`EntityDeathListener`):**
+  * `{item}` in `Player Kills.Commands On Kill.Commands` nutzt nun den benutzerdefinierten Anzeigenamen (`displayName` / `itemName`) der Waffe in der Haupthand statt des rohen Material-Enums (Fallback: formatierter Materialname wie `Mace` oder `Faust` bei leerer Hand).
+  * Adventure-Farben (inkl. Hex-Farben `&#RRGGBB`) sowie direkte `&`-Farbcodes (z. B. vom Amboss) werden vollständig über `LegacyComponentSerializer` + `ColorUtils.colorize(...)` erkannt und gerendert.
+  * Am Ende des Waffennamens wird automatisch `&r` angehängt (sofern nicht bereits vorhanden), damit Farben und Formatierungen (z. B. Fett/Kursiv) danach sauber zurückgesetzt werden.

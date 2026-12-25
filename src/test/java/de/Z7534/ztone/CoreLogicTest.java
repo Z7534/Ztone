@@ -152,4 +152,31 @@ class CoreLogicTest {
         assertFalse(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("STONE"));
         assertFalse(de.Z7534.ztone.dragonegg.manager.DragonEggManager.isContainerMaterialName("AIR"));
     }
+
+    @Test
+    void deathMessageWeaponNamePreservesAmpersandAndHexCodesWithReset() {
+        var hexBold = net.kyori.adventure.text.Component.text("Drachenklinge")
+                .color(net.kyori.adventure.text.format.TextColor.color(0xFF5500))
+                .decorate(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        String formattedHex = de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener
+                .formatWeaponComponent(hexBold, "Mace");
+        assertEquals("&#ff5500&lDrachenklinge&r", formattedHex);
+        String colorizedHex = de.Z7534.ztone.pvpmanager.utils.ColorUtils.colorize(formattedHex);
+        assertTrue(colorizedHex.contains("§x"), "Hex color must be translated");
+        assertTrue(colorizedHex.endsWith("§r"), "Colorized weapon name must end with §r reset");
+
+        // Literal &-codes typed in an anvil
+        var anvilLiteral = net.kyori.adventure.text.Component.text("&c&lBlutklinge");
+        String formattedAnvil = de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener
+                .formatWeaponComponent(anvilLiteral, "Mace");
+        assertEquals("&c&lBlutklinge&r", formattedAnvil);
+        assertEquals("§c§lBlutklinge§r", de.Z7534.ztone.pvpmanager.utils.ColorUtils.colorize(formattedAnvil));
+
+        // Existing reset suffix is not duplicated
+        assertEquals("&bMace&r", de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener.ensureResetSuffix("&bMace&r"));
+
+        // Fallback when no custom display name exists
+        assertEquals("Mace&r", de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener.formatWeaponComponent(null, "Mace"));
+        assertEquals("Faust&r", de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener.formatWeaponComponent(null, null));
+    }
 }
