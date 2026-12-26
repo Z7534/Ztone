@@ -73,7 +73,7 @@ public class DiscordWebhookSender {
     private void enqueue(String webhookUrl, String username, String avatarUrl, Embed embed) {
         ConcurrentLinkedQueue<WebhookItem> queue = urlQueues.computeIfAbsent(webhookUrl, k -> new ConcurrentLinkedQueue<>());
         if (queue.size() >= MAX_QUEUE_SIZE_PER_URL) {
-            plugin.getLogger().warning("Stonelog Webhook Queue voll (" + MAX_QUEUE_SIZE_PER_URL + ") fuer " + webhookUrl + ", aelteste Nachricht verworfen.");
+            plugin.getLogger().warning("Stonelog Webhook Queue voll (" + MAX_QUEUE_SIZE_PER_URL + ") fuer " + maskWebhookUrl(webhookUrl) + ", aelteste Nachricht verworfen.");
             queue.poll();
         }
         queue.offer(new WebhookItem(username, avatarUrl, embed, 0));
@@ -122,7 +122,7 @@ public class DiscordWebhookSender {
             dispatchBatch(webhookUrl, batch);
         } catch (Throwable t) {
             releaseWorker(webhookUrl);
-            plugin.getLogger().warning("Fehler beim Verarbeiten der Webhook-Queue fuer " + webhookUrl + ": " + t.getMessage());
+            plugin.getLogger().warning("Fehler beim Verarbeiten der Webhook-Queue fuer " + maskWebhookUrl(webhookUrl) + ": " + t.getMessage());
         }
     }
 
@@ -152,7 +152,7 @@ public class DiscordWebhookSender {
                     .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
                     .build();
         } catch (Exception e) {
-            plugin.getLogger().warning("Ungueltige Webhook-URL: " + webhookUrl);
+            plugin.getLogger().warning("Ungueltige Webhook-URL: " + maskWebhookUrl(webhookUrl));
             releaseWorker(webhookUrl);
             return;
         }
@@ -257,6 +257,26 @@ public class DiscordWebhookSender {
             } catch (Exception ignored) {}
         }
         return 2000L;
+    }
+
+    public static String maskWebhookUrl(String url) {
+        if (url == null || url.isBlank()) {
+            return "<empty>";
+        }
+        int webhooksIdx = url.indexOf("/webhooks/");
+        if (webhooksIdx >= 0) {
+            int idStart = webhooksIdx + "/webhooks/".length();
+            int nextSlash = url.indexOf('/', idStart);
+            if (nextSlash > idStart) {
+                return url.substring(0, nextSlash + 1) + "***";
+            }
+            return url.substring(0, idStart) + "***";
+        }
+        int lastSlash = url.lastIndexOf('/');
+        if (lastSlash > 0) {
+            return url.substring(0, lastSlash + 1) + "***";
+        }
+        return "***";
     }
 
     public void shutdown() {

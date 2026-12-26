@@ -25,6 +25,11 @@ public class AdminVoiceManager {
         this.plugin = plugin;
     }
 
+    private static Component prefix() {
+        return Component.text("StoneVoice ", NamedTextColor.AQUA)
+                .append(Component.text("» ", NamedTextColor.DARK_GRAY));
+    }
+
     private void send(Player player, Component component) {
         if (player != null && player.isOnline()) {
             player.sendMessage(SmallCapsUtil.apply(component));
@@ -63,7 +68,7 @@ public class AdminVoiceManager {
 
         Component modesJoined = Component.join(net.kyori.adventure.text.JoinConfiguration.separator(Component.text(", ", NamedTextColor.GRAY)), modeBadges);
 
-        send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+        send(player, prefix()
                 .append(Component.text("Voice-Gruppe beigetreten: ", NamedTextColor.GREEN))
                 .append(Component.text(group.getName(), NamedTextColor.GOLD))
                 .append(Component.text(" (", NamedTextColor.GRAY))
@@ -78,7 +83,7 @@ public class AdminVoiceManager {
             return;
         }
         var api = plugin.getVoicechatPlugin().getServerApi();
-        Component alertMessage = Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+        Component alertMessage = prefix()
                 .append(Component.text(admin.getName(), NamedTextColor.GOLD))
                 .append(Component.text(" ist per AdminJoinVoice deinem VC beigetreten! (Modus: ", NamedTextColor.YELLOW))
                 .append(modesJoined)
@@ -110,11 +115,11 @@ public class AdminVoiceManager {
         }
 
         if (session != null || wasInGroup) {
-            send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+            send(player, prefix()
                     .append(Component.text("Du hast die Voice-Gruppe / Admin-Session verlassen.", NamedTextColor.GREEN)));
             return true;
         } else {
-            send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+            send(player, prefix()
                     .append(Component.text("Du bist aktuell in keiner Admin-Voice-Session oder Gruppe.", NamedTextColor.YELLOW)));
             return false;
         }
@@ -151,7 +156,7 @@ public class AdminVoiceManager {
                 activeSessions.remove(session.getPlayerUuid());
                 Player player = Bukkit.getPlayer(session.getPlayerUuid());
                 if (player != null && player.isOnline()) {
-                    send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+                    send(player, prefix()
                             .append(Component.text("Die Voice-Gruppe ", NamedTextColor.RED))
                             .append(Component.text(session.getTargetGroupName(), NamedTextColor.GOLD))
                             .append(Component.text(" wurde gelöscht.", NamedTextColor.RED)));

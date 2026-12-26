@@ -525,7 +525,7 @@ public class Clan {
         return amount > 0 && this.balance >= amount;
     }
 
-    public boolean deposit(double amount) {
+    public synchronized boolean deposit(double amount) {
         if (amount > 0) {
             boolean wasInDebt = isInDebt();
             this.balance += amount;
@@ -566,7 +566,7 @@ public class Clan {
         this.inactivityExempt = inactivityExempt;
     }
 
-    public boolean withdraw(double amount) {
+    public synchronized boolean withdraw(double amount) {
         if (amount > 0 && this.balance >= amount) {
             this.balance -= amount;
             return true;

@@ -11,16 +11,24 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class EntityDeathListener implements Listener {
 
+    private static final int MAX_WEAPON_NAME_LENGTH = 64;
+
     private final Pvpmanager plugin;
+    private final Set<UUID> pendingRespawnCommands = ConcurrentHashMap.newKeySet();
 
     public EntityDeathListener(Pvpmanager plugin) {
         this.plugin = plugin;
@@ -74,9 +82,8 @@ public class EntityDeathListener implements Listener {
             handleDeathEffects(victim);
         }
 
-        for (String command : plugin.getConfigManager().config().getStringList("Player Kills.Commands On Respawn")) {
-            Bukkit.getScheduler().runTask(plugin.getPlugin(), () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
-                    command.replace("{player}", victim.getName())));
+        if (!plugin.getConfigManager().config().getStringList("Player Kills.Commands On Respawn").isEmpty()) {
+            pendingRespawnCommands.add(victim.getUniqueId());
         }
 
         plugin.getAntiKillAbuseManager().registerKillAndCheckAbuse(killer, victim);
@@ -84,6 +91,29 @@ public class EntityDeathListener implements Listener {
         if (isCombatLogDeath) {
             victim.removeMetadata("combatlog_punishment", plugin.getPlugin());
         }
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        if (!pendingRespawnCommands.remove(player.getUniqueId())) {
+            return;
+        }
+        List<String> commands = plugin.getConfigManager().config().getStringList("Player Kills.Commands On Respawn");
+        if (commands.isEmpty()) {
+            return;
+        }
+        String playerName = player.getName();
+        Bukkit.getScheduler().runTask(plugin.getPlugin(), () -> {
+            for (String command : commands) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("{player}", playerName));
+            }
+        });
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        pendingRespawnCommands.remove(event.getPlayer().getUniqueId());
     }
 
     private void handleProtectedDrops(PlayerDeathEvent event, Player killer, Player victim) {
@@ -200,15 +230,34 @@ public class EntityDeathListener implements Listener {
 
     public static String formatWeaponComponent(Component component, String fallbackName) {
         if (component != null) {
-            String serialized = LEGACY_AMPERSAND_HEX.serialize(component)
-                    .replace("\r", "")
-                    .replace("\n", "")
-                    .trim();
+            String serialized = sanitizeWeaponName(LEGACY_AMPERSAND_HEX.serialize(component));
             if (!serialized.isEmpty()) {
                 return ensureResetSuffix(serialized);
             }
         }
-        return ensureResetSuffix(fallbackName != null && !fallbackName.isBlank() ? fallbackName.trim() : "Faust");
+        String fallback = fallbackName != null && !fallbackName.isBlank() ? sanitizeWeaponName(fallbackName) : "Faust";
+        return ensureResetSuffix(fallback.isEmpty() ? "Faust" : fallback);
+    }
+
+    public static String sanitizeWeaponName(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        // Strip control characters (newlines, tabs, NUL, etc.), MiniMessage tag brackets (<, >) and @ selectors
+        String cleaned = raw.replaceAll("\\p{Cntrl}", "")
+                .replace("<", "")
+                .replace(">", "")
+                .replace("@", "")
+                .trim();
+        if (cleaned.length() > MAX_WEAPON_NAME_LENGTH) {
+            cleaned = cleaned.substring(0, MAX_WEAPON_NAME_LENGTH);
+            // Avoid dangling '&' or '§' color prefix at truncation boundary
+            while (cleaned.endsWith("&") || cleaned.endsWith("§")) {
+                cleaned = cleaned.substring(0, cleaned.length() - 1);
+            }
+            cleaned = cleaned.trim();
+        }
+        return cleaned;
     }
 
     public static String ensureResetSuffix(String name) {

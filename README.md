@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.12.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.12.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -66,6 +66,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 58. [Changelog v1.10.1](#changelog-v1101)
 59. [Changelog v1.11.0](#changelog-v1110)
 60. [Changelog v1.12.0](#changelog-v1120)
+61. [Changelog v1.12.1](#changelog-v1121)
 
 ---
 
@@ -1378,3 +1379,21 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Admin-Command & Modul-Steuerung:**
   * Neuer Befehl `/itemstacker <merge|status|reload>` (Alias `/istack`, Permission `itemstacker.admin`) mit deutscher SmallCaps-Ausgabe und Tab-Completion.
   * Steuerbar über `modules.itemstacker: true` in `config.yml`, eingebunden in `/ztone status`, `/ztone reload` und `ModuleCommandFilterListener`. ClearLag bleibt unverändert erhalten.
+
+---
+
+## Changelog v1.12.1
+
+### 🛡️ Sicherheits-, Bug- & Performance-Fixes
+* **Versionierung:** Plugin auf Version `1.12.1` (`+0.0.1` Patch) angehoben.
+* **Clankasse Race-Condition / Dupe-Fix (`ClanCommand`, `Clan`):** `handleWithdraw` zieht den Betrag nun zuerst atomar (`synchronized`) per `clan.withdraw(amount)` ab und führt erst danach `eco.depositPlayer(...)` aus; bei einem Vault-Fehler wird der Betrag sofort per `clan.deposit(amount)` zurückgebucht.
+* **Non-Blocking Offline-Spieler-Auflösung (`ClanCommand`, `ClanAdminCommand`, `LeaderboardCommand`):** Synchron blockierende `Bukkit.getOfflinePlayer(String)`-Aufrufe im Main-Thread wurden durch direkte Clan-Member-/Bewerbungs-Suche sowie `Bukkit.getOfflinePlayerIfCached(name)` ersetzt.
+* **PvPManager `{item}`-Sanitizing & Respawn-Commands (`EntityDeathListener`):**
+  * `{item}` wird vor der Einsetzung in Konsolen-Commands bereinigt (Steuerzeichen/Newlines, `<`/`>` gegen MiniMessage-Injection, `@`-Selektoren entfernt, Maximallänge 64 Zeichen).
+  * `Commands On Respawn` werden nun erst beim tatsächlichen `PlayerRespawnEvent` ausgeführt (inkl. Cleanup bei `PlayerQuitEvent`).
+* **ClearLag Schutz & Performance (`ClearLagManager`):** Nutzt nun `world.getEntitiesByClass(Item.class)` statt `world.getEntities()` und löscht niemals Deko-/Shop-Items (`!canPlayerPickup()` oder `pickupDelay >= 32000`) sowie `DRAGON_EGG`.
+* **ItemStacker Fixes (`ItemStackerListener`, `itemstacker/config.yml`):** `DRAGON_EGG` standardmäßig auf der `blacklist`; bei Spieler-Pickup gestackter Items wird nun `Statistic.PICKUP` korrekt hochgezählt.
+* **Claims Grief-Schutz (`ProtectionListener`):** Blockiert unberechtigtes Bearbeiten/Rechtsklicken von Schildern (`SignChangeEvent`, `Tag.ALL_SIGNS`), `PlayerBucketEntityEvent` (Axolotl/Fische) sowie fremde Blöcke aus `StructureGrowEvent` und `BlockFertilizeEvent`.
+* **Stonelog Webhook-Token-Maskierung (`DiscordWebhookSender`):** Log-Ausgaben maskieren Discord-Webhook-URLs künftig als `.../api/webhooks/<id>/***`.
+* **ClanChestGUI Sicherheit & Performance (`ClanChestGUI`, `ClanManager`):** Offene Clan-Truhen werden bei Kick/Entfernen oder Clan-Auflösung automatisch (inkl. Cursor-Rückgabe) geschlossen; DB-Speicherung beim Schließen erfolgt nur noch bei tatsächlicher Inhaltsänderung.
+* **StoneVoice Prefix-Hygiene (`AdminVoiceManager`, `AdminJoinVoiceCommand`):** Alte `[StoneVoice]`-Tags durch einheitliches `»`-Prefix in SmallCaps ersetzt.

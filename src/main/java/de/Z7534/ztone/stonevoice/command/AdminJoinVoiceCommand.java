@@ -34,6 +34,11 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
         this.plugin = plugin;
     }
 
+    private static Component prefix() {
+        return Component.text("StoneVoice ", NamedTextColor.AQUA)
+                .append(Component.text("» ", NamedTextColor.DARK_GRAY));
+    }
+
     private void send(CommandSender sender, Component component) {
         sender.sendMessage(SmallCapsUtil.apply(component));
     }
@@ -46,12 +51,12 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!player.hasPermission(PERMISSION)) {
-            send(player, Component.text("[StoneVoice] Dazu hast du keine Berechtigung.", NamedTextColor.RED));
+            send(player, prefix().append(Component.text("Dazu hast du keine Berechtigung.", NamedTextColor.RED)));
             return true;
         }
 
         if (args.length == 0) {
-            send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+            send(player, prefix()
                     .append(Component.text("Verwendung: ", NamedTextColor.GOLD))
                     .append(Component.text("/" + label + " <Spieler|Voicegruppe|leave> [muted] [hidden] [FullMuted]", NamedTextColor.YELLOW)));
             return true;
@@ -59,13 +64,13 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
 
         VoicechatServerApi api = plugin.getVoicechatPlugin() != null ? plugin.getVoicechatPlugin().getServerApi() : null;
         if (api == null) {
-            send(player, Component.text("[StoneVoice] SimpleVoiceChat Server-API ist noch nicht verfügbar.", NamedTextColor.RED));
+            send(player, prefix().append(Component.text("SimpleVoiceChat Server-API ist noch nicht verfügbar.", NamedTextColor.RED)));
             return true;
         }
 
         VoicechatConnection adminConn = api.getConnectionOf(player.getUniqueId());
         if (adminConn == null || !adminConn.isConnected()) {
-            send(player, Component.text("[StoneVoice] Du bist nicht mit Simple Voice Chat verbunden.", NamedTextColor.RED));
+            send(player, prefix().append(Component.text("Du bist nicht mit Simple Voice Chat verbunden.", NamedTextColor.RED)));
             return true;
         }
 
@@ -89,7 +94,7 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
             if (targetConn != null && targetConn.isInGroup()) {
                 targetGroup = targetConn.getGroup();
             } else {
-                send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+                send(player, prefix()
                         .append(Component.text("Spieler ", NamedTextColor.RED))
                         .append(Component.text(targetPlayer.getName(), NamedTextColor.GOLD))
                         .append(Component.text(" ist in keiner Voice-Gruppe.", NamedTextColor.RED)));
@@ -107,7 +112,7 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
         }
 
         if (targetGroup == null) {
-            send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+            send(player, prefix()
                     .append(Component.text("Voice-Gruppe oder Spieler '", NamedTextColor.RED))
                     .append(Component.text(target, NamedTextColor.GOLD))
                     .append(Component.text("' wurde nicht gefunden.", NamedTextColor.RED)));
@@ -125,7 +130,7 @@ public class AdminJoinVoiceCommand implements CommandExecutor, TabCompleter {
                 case "hidden" -> hidden = true;
                 case "fullmuted" -> fullMuted = true;
                 default -> {
-                    send(player, Component.text("[StoneVoice] ", NamedTextColor.BLUE)
+                    send(player, prefix()
                             .append(Component.text("Unbekannte Option: '", NamedTextColor.RED))
                             .append(Component.text(args[i], NamedTextColor.GOLD))
                             .append(Component.text("'. Verfügbare Optionen: muted, hidden, FullMuted", NamedTextColor.RED)));

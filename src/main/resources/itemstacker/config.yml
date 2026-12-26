@@ -36,7 +36,8 @@ display:
 disabled-worlds: []
 
 # Materialien, die niemals gestackt werden sollen (z. B. SHULKER_BOX, DRAGON_EGG)
-blacklist: []
+blacklist:
+  - DRAGON_EGG
 
 # Nachrichten (Deutsch in SmallCaps, MiniMessage)
 messages:

@@ -628,11 +628,30 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         String targetName = args[1];
 
-        Player target = Bukkit.getPlayer(targetName);
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target == null) {
+            target = Bukkit.getPlayer(targetName);
+        }
 
-        UUID targetUuid = target != null ? target.getUniqueId() : Bukkit.getOfflinePlayer(targetName).getUniqueId();
+        UUID targetUuid = null;
+        if (target != null) {
+            targetUuid = target.getUniqueId();
+        } else {
+            for (ClanMember m : clan.getMembers().values()) {
+                if (m.getName() != null && m.getName().equalsIgnoreCase(targetName)) {
+                    targetUuid = m.getUuid();
+                    break;
+                }
+            }
+            if (targetUuid == null) {
+                org.bukkit.OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(targetName);
+                if (cached != null) {
+                    targetUuid = cached.getUniqueId();
+                }
+            }
+        }
 
-        ClanMember targetMember = clan.getMember(targetUuid);
+        ClanMember targetMember = targetUuid != null ? clan.getMember(targetUuid) : null;
 
         if (targetMember == null) {
 
@@ -899,9 +918,29 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
                     MessageManager.of("usage", "/clan " + (accept ? "applyaccept" : "applydeny") + " <spieler>"));
             return;
         }
-        org.bukkit.OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        UUID targetUuid = target.getUniqueId();
-        if (!clan.hasApplication(targetUuid)) {
+        UUID targetUuid = null;
+        Player onlineCandidate = Bukkit.getPlayerExact(args[1]);
+        if (onlineCandidate == null) {
+            onlineCandidate = Bukkit.getPlayer(args[1]);
+        }
+        if (onlineCandidate != null) {
+            targetUuid = onlineCandidate.getUniqueId();
+        } else {
+            for (UUID appUuid : clan.getPendingApplications().keySet()) {
+                String cachedName = Bukkit.getOfflinePlayer(appUuid).getName();
+                if (cachedName != null && cachedName.equalsIgnoreCase(args[1])) {
+                    targetUuid = appUuid;
+                    break;
+                }
+            }
+            if (targetUuid == null) {
+                org.bukkit.OfflinePlayer cached = Bukkit.getOfflinePlayerIfCached(args[1]);
+                if (cached != null) {
+                    targetUuid = cached.getUniqueId();
+                }
+            }
+        }
+        if (targetUuid == null || !clan.hasApplication(targetUuid)) {
             plugin.getMessageManager().send(player, "clan.no-applications");
             return;
         }
@@ -3131,7 +3170,7 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
         }
         double amount = parsed;
 
-        if (!clan.hasBalance(amount)) {
+        if (!clan.withdraw(amount)) {
 
             plugin.getMessageManager().send(player, "bank.insufficient-clan-funds");
 
@@ -3141,13 +3180,13 @@ public class ClanCommand implements CommandExecutor, TabCompleter {
 
         if (!eco.depositPlayer(player, amount)) {
 
+            clan.deposit(amount);
+
             plugin.getMessageManager().send(player, "bank.error");
 
             return;
 
         }
-
-        clan.withdraw(amount);
 
         plugin.getDatabaseManager().updateClan(clan);
 

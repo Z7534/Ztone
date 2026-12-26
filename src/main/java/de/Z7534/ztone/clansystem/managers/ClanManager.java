@@ -101,6 +101,7 @@ public class ClanManager {
     }
 
     public void disbandClan(Clan clan) {
+        de.Z7534.ztone.clansystem.gui.ClanChestGUI.closeForClan(clan.getId());
 
         for (int warClanId : new HashSet<>(clan.getActiveWars())) {
             plugin.getWarManager().endWar(clan.getId(), warClanId, null);
@@ -178,6 +179,7 @@ public class ClanManager {
     }
 
     public void removeMember(Clan clan, UUID uuid) {
+        de.Z7534.ztone.clansystem.gui.ClanChestGUI.closeForPlayer(uuid);
         Player player = plugin.getServer().getPlayer(uuid);
         ClanMember existing = clan.getMember(uuid);
         String removedName = player != null ? player.getName()

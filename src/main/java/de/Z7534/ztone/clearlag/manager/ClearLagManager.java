@@ -4,8 +4,8 @@ import de.Z7534.ztone.Ztone;
 import de.Z7534.ztone.clearlag.config.ClearLagConfig;
 import de.Z7534.ztone.util.SmallCapsUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -57,17 +57,28 @@ public class ClearLagManager {
         int minAge = config.getMinItemAgeTicks();
 
         for (World world : Bukkit.getWorlds()) {
-            for (Entity entity : world.getEntities()) {
-                if (entity instanceof Item item) {
-                    if (item.getTicksLived() < minAge) {
-                        continue;
-                    }
-                    item.remove();
-                    count++;
+            for (Item item : world.getEntitiesByClass(Item.class)) {
+                if (item.getTicksLived() < minAge) {
+                    continue;
                 }
+                if (isProtectedItem(item)) {
+                    continue;
+                }
+                item.remove();
+                count++;
             }
         }
         return count;
+    }
+
+    public static boolean isProtectedItem(Item item) {
+        if (item == null || !item.isValid()) {
+            return true;
+        }
+        if (!item.canPlayerPickup() || item.getPickupDelay() >= 32000) {
+            return true;
+        }
+        return item.getItemStack().getType() == Material.DRAGON_EGG;
     }
 
     public void resetTimer() {

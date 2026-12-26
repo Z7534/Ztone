@@ -202,6 +202,8 @@ class CoreLogicTest {
             assertTrue(yml.getBoolean("display.enabled", false),
                     "itemstacker/config.yml must enable display by default");
             assertEquals(2, yml.getInt("display.min-amount", 0));
+            assertTrue(yml.getStringList("blacklist").contains("DRAGON_EGG"),
+                    "itemstacker/config.yml must blacklist DRAGON_EGG by default");
         }
 
         assertEquals("Diamond Sword",
@@ -214,5 +216,23 @@ class CoreLogicTest {
                 250, "Ender Pearl", true);
         String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(comp);
         assertTrue(plain.contains("250"), "Display must contain formatted amount");
+    }
+
+    @Test
+    void weaponNameSanitizationAndWebhookMasking() {
+        String sanitized = de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener
+                .sanitizeWeaponName("<click:run_command:/op evil>Sword\n@a");
+        assertFalse(sanitized.contains("<"));
+        assertFalse(sanitized.contains(">"));
+        assertFalse(sanitized.contains("\n"));
+        assertFalse(sanitized.contains("@"));
+
+        String tooLong = "A".repeat(120);
+        assertTrue(de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener.sanitizeWeaponName(tooLong).length() <= 64);
+
+        String masked = de.Z7534.ztone.stonelog.discord.DiscordWebhookSender
+                .maskWebhookUrl("https://discord.com/api/webhooks/123456789/super-secret-token-xyz");
+        assertEquals("https://discord.com/api/webhooks/123456789/***", masked);
+        assertFalse(masked.contains("super-secret-token-xyz"));
     }
 }

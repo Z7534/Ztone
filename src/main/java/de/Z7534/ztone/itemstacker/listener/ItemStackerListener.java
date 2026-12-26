@@ -3,6 +3,7 @@ package de.Z7534.ztone.itemstacker.listener;
 import de.Z7534.ztone.itemstacker.config.ItemStackerConfig;
 import de.Z7534.ztone.itemstacker.manager.ItemStackerManager;
 import org.bukkit.Sound;
+import org.bukkit.Statistic;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -96,6 +97,7 @@ public class ItemStackerListener implements Listener {
             int remaining = total - actuallyGiven;
 
             if (actuallyGiven > 0) {
+                player.incrementStatistic(Statistic.PICKUP, template.getType(), actuallyGiven);
                 float pitch = ((ThreadLocalRandom.current().nextFloat() - ThreadLocalRandom.current().nextFloat()) * 0.7f + 1.0f) * 2.0f;
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.2f, pitch);
             }

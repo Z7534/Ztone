@@ -21,6 +21,7 @@ import org.bukkit.GameMode;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.World.Environment;
 import org.bukkit.block.Block;
@@ -66,12 +67,14 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -98,6 +101,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketEntityEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
@@ -115,6 +119,7 @@ import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.event.weather.LightningStrikeEvent;
 import org.bukkit.event.weather.LightningStrikeEvent.Cause;
+import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.projectiles.ProjectileSource;
@@ -342,6 +347,64 @@ public final class ProtectionListener implements Listener {
    @EventHandler(
       ignoreCancelled = true
    )
+   public void onBucketEntity(PlayerBucketEntityEvent e) {
+      if (!this.allowed(e.getPlayer(), e.getEntity().getLocation(), ClaimPermission.BUCKETS)) {
+         e.setCancelled(true);
+         this.deny(e.getPlayer());
+      }
+
+   }
+
+   @EventHandler(
+      ignoreCancelled = true
+   )
+   public void onSignChange(SignChangeEvent e) {
+      if (!this.allowed(e.getPlayer(), e.getBlock().getLocation(), ClaimPermission.BUILD)) {
+         e.setCancelled(true);
+         this.deny(e.getPlayer());
+      }
+
+   }
+
+   @EventHandler(
+      ignoreCancelled = true
+   )
+   public void onStructureGrow(StructureGrowEvent e) {
+      Player player = e.getPlayer();
+      Claim originClaim = this.claimManager.getClaimAt(e.getLocation());
+      e.getBlocks().removeIf(state -> {
+         Claim targetClaim = this.claimManager.getClaimAt(state.getLocation());
+         if (targetClaim == null) {
+            return false;
+         }
+         if (player != null) {
+            return !this.allowed(player, state.getLocation(), ClaimPermission.BUILD);
+         }
+         return targetClaim != originClaim;
+      });
+   }
+
+   @EventHandler(
+      ignoreCancelled = true
+   )
+   public void onBlockFertilize(BlockFertilizeEvent e) {
+      Player player = e.getPlayer();
+      Claim originClaim = this.claimManager.getClaimAt(e.getBlock().getLocation());
+      e.getBlocks().removeIf(state -> {
+         Claim targetClaim = this.claimManager.getClaimAt(state.getLocation());
+         if (targetClaim == null) {
+            return false;
+         }
+         if (player != null) {
+            return !this.allowed(player, state.getLocation(), ClaimPermission.BUILD);
+         }
+         return targetClaim != originClaim;
+      });
+   }
+
+   @EventHandler(
+      ignoreCancelled = true
+   )
    public void onInteract(PlayerInteractEvent e) {
       Player player = e.getPlayer();
       if (e.getAction() == Action.PHYSICAL) {
@@ -404,7 +467,10 @@ public final class ProtectionListener implements Listener {
             if (block != null) {
                Material type = block.getType();
                EquipmentSlot hand = e.getHand();
-               if (type == Material.SPAWNER && !this.allowed(player, block.getLocation(), ClaimPermission.SPAWNER)) {
+               if (Tag.ALL_SIGNS.isTagged(type) && !this.allowed(player, block.getLocation(), ClaimPermission.BUILD)) {
+                  e.setCancelled(true);
+                  this.deny(player, hand);
+               } else if (type == Material.SPAWNER && !this.allowed(player, block.getLocation(), ClaimPermission.SPAWNER)) {
                   e.setCancelled(true);
                   this.deny(player, hand);
                } else if (e.getItem() != null && (e.getItem().getType() == Material.SPAWNER || e.getItem().getType().name().endsWith("_SPAWN_EGG")) && type == Material.SPAWNER && !this.allowed(player, block.getLocation(), ClaimPermission.SPAWNER)) {

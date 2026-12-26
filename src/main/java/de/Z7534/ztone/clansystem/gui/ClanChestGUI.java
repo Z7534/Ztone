@@ -195,17 +195,20 @@ public class ClanChestGUI implements InventoryHolder {
             ItemStack it = inventory.getItem(i);
             contents[i] = it != null ? it.clone() : null;
         }
-        clan.setChestContents(contents);
-        plugin.getClanManager().saveClanChest(clan);
-
         ItemStack[] baseline = lastClanSnapshots.get(clan.getId());
         if (baseline == null) {
             baseline = originalContents;
         }
+        boolean changed = !contentsEqual(baseline, contents);
+        if (changed) {
+            clan.setChestContents(contents);
+            plugin.getClanManager().saveClanChest(clan);
+        }
+
         long itemsBefore = countItems(baseline);
         long itemsAfter = countItems(contents);
 
-        if (!adminView) {
+        if (!adminView && changed) {
             if (plugin.getActivityLogManager() != null) {
                 plugin.getActivityLogManager().logChestDiff(clan, closer, baseline, contents);
             }
@@ -218,7 +221,9 @@ public class ClanChestGUI implements InventoryHolder {
             }
         }
 
-        lastClanSnapshots.put(clan.getId(), cloneContents(contents));
+        if (changed) {
+            lastClanSnapshots.put(clan.getId(), cloneContents(contents));
+        }
         this.originalContents = cloneContents(contents);
 
         openChests.remove(closer.getUniqueId());
@@ -227,6 +232,69 @@ public class ClanChestGUI implements InventoryHolder {
             activeClanInventories.remove(clan.getId());
             lastClanSnapshots.remove(clan.getId());
         }
+    }
+
+    public static void closeForPlayer(UUID playerUuid) {
+        if (playerUuid == null) return;
+        ClanChestGUI gui = openChests.get(playerUuid);
+        if (gui == null) return;
+        Player p = Bukkit.getPlayer(playerUuid);
+        if (p != null && p.isOnline()) {
+            returnCursorItem(p);
+            p.closeInventory();
+        } else {
+            openChests.remove(playerUuid);
+        }
+    }
+
+    public static void closeForClan(int clanId) {
+        Inventory inv = activeClanInventories.remove(clanId);
+        lastClanSnapshots.remove(clanId);
+        if (inv != null) {
+            for (HumanEntity viewer : new ArrayList<>(inv.getViewers())) {
+                returnCursorItem(viewer);
+                openChests.remove(viewer.getUniqueId());
+                viewer.closeInventory();
+            }
+        }
+        openChests.entrySet().removeIf(entry -> {
+            if (entry.getValue().getClan().getId() == clanId) {
+                Player p = Bukkit.getPlayer(entry.getKey());
+                if (p != null && p.isOnline()) {
+                    returnCursorItem(p);
+                    p.closeInventory();
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private static void returnCursorItem(HumanEntity viewer) {
+        ItemStack cursor = viewer.getItemOnCursor();
+        if (cursor != null && !cursor.getType().isAir()) {
+            viewer.setItemOnCursor(null);
+            if (viewer instanceof Player p) {
+                Map<Integer, ItemStack> leftover = p.getInventory().addItem(cursor);
+                for (ItemStack drop : leftover.values()) {
+                    p.getWorld().dropItemNaturally(p.getLocation(), drop);
+                }
+            }
+        }
+    }
+
+    private static boolean contentsEqual(ItemStack[] a, ItemStack[] b) {
+        int lenA = a == null ? 0 : a.length;
+        int lenB = b == null ? 0 : b.length;
+        int max = Math.max(lenA, lenB);
+        for (int i = 0; i < max; i++) {
+            ItemStack itemA = (i < lenA && a[i] != null && !a[i].getType().isAir()) ? a[i] : null;
+            ItemStack itemB = (i < lenB && b[i] != null && !b[i].getType().isAir()) ? b[i] : null;
+            if (!java.util.Objects.equals(itemA, itemB)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static void closeAllOpenChests(Ztone plugin) {

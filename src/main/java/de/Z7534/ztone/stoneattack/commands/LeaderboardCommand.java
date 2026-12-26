@@ -356,8 +356,8 @@ public class LeaderboardCommand implements CommandExecutor, TabCompleter {
         if (online != null) {
             return online.getUniqueId();
         }
-        OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
-        if (offline.hasPlayedBefore() || offline.isOnline()) {
+        OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(name);
+        if (offline != null && (offline.hasPlayedBefore() || offline.isOnline())) {
             return offline.getUniqueId();
         }
         return null;
