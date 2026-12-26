@@ -1,0 +1,128 @@
+package de.Z7534.ztone.itemstacker.config;
+
+import de.Z7534.ztone.Ztone;
+import de.Z7534.ztone.util.ConfigUtil;
+import de.Z7534.ztone.util.Text;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.util.*;
+
+public class ItemStackerConfig {
+
+    private final Ztone plugin;
+    private YamlConfiguration cfg;
+
+    private double mergeRadius = 3.5;
+    private int maxStackSize = -1;
+    private int mergeIntervalTicks = 20;
+    private boolean resetDespawnTimerOnMerge = false;
+
+    private boolean displayEnabled = true;
+    private int displayMinAmount = 2;
+    private String displayFormat = "<gold><bold>{amount}x</bold></gold> <white>{item}</white>";
+    private boolean displaySmallCaps = true;
+
+    private final Set<String> disabledWorlds = new HashSet<>();
+    private final Set<Material> blacklist = EnumSet.noneOf(Material.class);
+
+    public ItemStackerConfig(Ztone plugin) {
+        this.plugin = plugin;
+    }
+
+    public void load() {
+        File file = new File(plugin.getDataFolder(), "itemstacker/config.yml");
+        this.cfg = ConfigUtil.loadAndSync(plugin, file, "itemstacker/config.yml");
+
+        this.mergeRadius = Math.max(0.5, Math.min(32.0, cfg.getDouble("merge-radius", 3.5)));
+        this.maxStackSize = cfg.getInt("max-stack-size", -1);
+        this.mergeIntervalTicks = Math.max(0, cfg.getInt("merge-interval-ticks", 20));
+        this.resetDespawnTimerOnMerge = cfg.getBoolean("reset-despawn-timer-on-merge", false);
+
+        this.displayEnabled = cfg.getBoolean("display.enabled", true);
+        this.displayMinAmount = Math.max(1, cfg.getInt("display.min-amount", 2));
+        this.displayFormat = cfg.getString("display.format", "<gold><bold>{amount}x</bold></gold> <white>{item}</white>");
+        this.displaySmallCaps = cfg.getBoolean("display.small-caps", true);
+
+        this.disabledWorlds.clear();
+        for (String world : cfg.getStringList("disabled-worlds")) {
+            if (world != null && !world.isBlank()) {
+                this.disabledWorlds.add(world.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+
+        this.blacklist.clear();
+        for (String matName : cfg.getStringList("blacklist")) {
+            if (matName == null || matName.isBlank()) continue;
+            Material mat = Material.matchMaterial(matName.trim());
+            if (mat != null) {
+                this.blacklist.add(mat);
+            } else {
+                plugin.getLogger().warning("[ItemStacker] Unbekanntes Material in blacklist: " + matName);
+            }
+        }
+    }
+
+    public double getMergeRadius() {
+        return mergeRadius;
+    }
+
+    public int getMaxStackSize() {
+        return maxStackSize;
+    }
+
+    public boolean isUnlimited() {
+        return maxStackSize <= 0;
+    }
+
+    public int getMergeIntervalTicks() {
+        return mergeIntervalTicks;
+    }
+
+    public boolean isResetDespawnTimerOnMerge() {
+        return resetDespawnTimerOnMerge;
+    }
+
+    public boolean isDisplayEnabled() {
+        return displayEnabled;
+    }
+
+    public int getDisplayMinAmount() {
+        return displayMinAmount;
+    }
+
+    public String getDisplayFormat() {
+        return displayFormat;
+    }
+
+    public boolean isDisplaySmallCaps() {
+        return displaySmallCaps;
+    }
+
+    public boolean isWorldDisabled(String worldName) {
+        if (worldName == null) return true;
+        return disabledWorlds.contains(worldName.toLowerCase(Locale.ROOT));
+    }
+
+    public boolean isBlacklisted(Material material) {
+        return material == null || material == Material.AIR || blacklist.contains(material);
+    }
+
+    public Component getMessage(String key) {
+        return getMessage(key, Map.of());
+    }
+
+    public Component getMessage(String key, Map<String, String> placeholders) {
+        String prefix = cfg != null
+                ? cfg.getString("messages.prefix", "<gradient:#FFB75E:#ED8F03><bold>ɪᴛᴇᴍꜱᴛᴀᴄᴋᴇʀ</bold></gradient> <dark_gray>»</dark_gray>")
+                : "<gradient:#FFB75E:#ED8F03><bold>ɪᴛᴇᴍꜱᴛᴀᴄᴋᴇʀ</bold></gradient> <dark_gray>»</dark_gray>";
+        String raw = cfg != null ? cfg.getString("messages." + key, "") : "";
+        raw = raw.replace("{prefix}", prefix);
+        if (placeholders == null || placeholders.isEmpty()) {
+            return Text.line(raw);
+        }
+        return Text.line(raw, placeholders);
+    }
+}

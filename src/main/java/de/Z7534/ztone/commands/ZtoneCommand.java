@@ -83,6 +83,7 @@ public class ZtoneCommand implements CommandExecutor, TabCompleter {
             addMod(activeMods, inactiveMods, "Deathchest", cfg.isDeathchestEnabled());
             addMod(activeMods, inactiveMods, "ClearLag", cfg.isClearlagEnabled());
             addMod(activeMods, inactiveMods, "DragonEgg", cfg.isDragoneggEnabled());
+            addMod(activeMods, inactiveMods, "ItemStacker", cfg.isItemstackerEnabled());
         }
         sender.sendMessage(Text.line(" <gray>Module aktiv (<green>" + activeMods.size() + "</green>): <white>" + (activeMods.isEmpty() ? "-" : String.join(", ", activeMods)) + "</white></gray>"));
         if (!inactiveMods.isEmpty()) {

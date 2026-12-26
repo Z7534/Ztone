@@ -20,6 +20,7 @@
 #  - Deathchest:  plugins/Ztone/deathchest/ (config.yml)
 #  - ClearLag:    plugins/Ztone/clearlag/ (config.yml)
 #  - DragonEgg:   plugins/Ztone/dragonegg/ (config.yml)
+#  - ItemStacker: plugins/Ztone/itemstacker/ (config.yml)
 # ==============================================================================
 
 # ==============================================================================
@@ -87,6 +88,11 @@ modules:
   # Befehle: /dragonegg
   # Detaillierte Config: plugins/Ztone/dragonegg/
   dragonegg: true
+
+  # ItemStacker: Performance-Modul, das identische Boden-Items unbegrenzt zu 1 Entity inkl. Display zusammenfasst
+  # Befehle: /itemstacker
+  # Detaillierte Config: plugins/Ztone/itemstacker/
+  itemstacker: true
 
 
 # ==============================================================================

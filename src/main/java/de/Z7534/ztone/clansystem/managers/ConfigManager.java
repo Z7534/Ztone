@@ -78,6 +78,7 @@ public class ConfigManager {
     private boolean deathchestEnabled = true;
     private boolean clearlagEnabled = true;
     private boolean dragoneggEnabled = true;
+    private boolean itemstackerEnabled = true;
 
     private StorageType storageType;
     private String dbFile;
@@ -201,6 +202,7 @@ public class ConfigManager {
             this.deathchestEnabled = modules.getBoolean("deathchest", true);
             this.clearlagEnabled = modules.getBoolean("clearlag", true);
             this.dragoneggEnabled = modules.getBoolean("dragonegg", true);
+            this.itemstackerEnabled = modules.getBoolean("itemstacker", true);
         } else {
             this.clansystemEnabled = globalConfig.getBoolean("modules.clansystem", true);
             this.clankasseEnabled = globalConfig.getBoolean("modules.clankasse", clansystemEnabled);
@@ -214,6 +216,7 @@ public class ConfigManager {
             this.deathchestEnabled = globalConfig.getBoolean("modules.deathchest", true);
             this.clearlagEnabled = globalConfig.getBoolean("modules.clearlag", true);
             this.dragoneggEnabled = globalConfig.getBoolean("modules.dragonegg", true);
+            this.itemstackerEnabled = globalConfig.getBoolean("modules.itemstacker", true);
         }
 
         ConfigurationSection db = globalConfig.getConfigurationSection("database");
@@ -456,6 +459,7 @@ public class ConfigManager {
     public boolean isDeathchestEnabled() { return deathchestEnabled; }
     public boolean isClearlagEnabled() { return clearlagEnabled; }
     public boolean isDragoneggEnabled() { return dragoneggEnabled; }
+    public boolean isItemstackerEnabled() { return itemstackerEnabled; }
 
     public boolean isModuleEnabled(String moduleName) {
         if (moduleName == null) return false;
@@ -472,6 +476,7 @@ public class ConfigManager {
             case "deathchest" -> isDeathchestEnabled();
             case "clearlag" -> isClearlagEnabled();
             case "dragonegg" -> isDragoneggEnabled();
+            case "itemstacker" -> isItemstackerEnabled();
             default -> false;
         };
     }

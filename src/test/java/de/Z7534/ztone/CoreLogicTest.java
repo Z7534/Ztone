@@ -190,4 +190,29 @@ class CoreLogicTest {
         assertEquals("Mace&r", de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener.formatWeaponComponent(null, "Mace"));
         assertEquals("Faust&r", de.Z7534.ztone.pvpmanager.listeners.EntityDeathListener.formatWeaponComponent(null, null));
     }
+
+    @Test
+    void itemStackerConfigAndFormattingWorkAsExpected() throws Exception {
+        try (var in = getClass().getClassLoader().getResourceAsStream("itemstacker/config.yml")) {
+            assertNotNull(in, "itemstacker/config.yml missing from resources");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            assertEquals(-1, yml.getInt("max-stack-size", 0),
+                    "itemstacker/config.yml must default to unlimited (-1)");
+            assertTrue(yml.getBoolean("display.enabled", false),
+                    "itemstacker/config.yml must enable display by default");
+            assertEquals(2, yml.getInt("display.min-amount", 0));
+        }
+
+        assertEquals("Diamond Sword",
+                de.Z7534.ztone.itemstacker.manager.ItemStackerManager.prettifyMaterial(org.bukkit.Material.DIAMOND_SWORD));
+        assertEquals("1.250",
+                de.Z7534.ztone.itemstacker.manager.ItemStackerManager.formatAmount(1250));
+
+        var comp = de.Z7534.ztone.itemstacker.manager.ItemStackerManager.formatDisplay(
+                "<gold><bold>{amount}x</bold></gold> <white>{item}</white>",
+                250, "Ender Pearl", true);
+        String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(comp);
+        assertTrue(plain.contains("250"), "Display must contain formatted amount");
+    }
 }

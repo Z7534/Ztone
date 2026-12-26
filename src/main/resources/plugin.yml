@@ -4,7 +4,7 @@ main: de.Z7534.ztone.Ztone
 api-version: '26.2'
 authors: [Z7534]
 load: STARTUP
-description: All-in-One Ztone System (Clansystem, Clankasse, PvPManager, Claims, StoneAttack, Stonelog, MapControl, StoneVoice, PlayRewards, Deathchest, ClearLag, DragonEgg)
+description: All-in-One Ztone System (Clansystem, Clankasse, PvPManager, Claims, StoneAttack, Stonelog, MapControl, StoneVoice, PlayRewards, Deathchest, ClearLag, DragonEgg, ItemStacker)
 softdepend: [Vault, PlaceholderAPI, LuckPerms, ProtocolLib, WorldGuard, GriefPrevention, Towny, Lands, Kingdoms, SimpleClans, HuskTowns, BountyHunters, NotBounties, CMI, Essentials, TAB, LibsDisguises, voicechat, floodgate, StoneSMPCore, Multiverse-Core]
 
 commands:
@@ -120,6 +120,12 @@ commands:
     description: Zeigt deine wöchentliche Drachenei-Quest im GUI an
     usage: /dragonquest
     aliases: [dq, eggquest]
+
+  itemstacker:
+    description: Verwaltet das ItemStacker-Modul (Merge, Status, Reload)
+    usage: /itemstacker <merge|status|reload>
+    aliases: [istack]
+    permission: itemstacker.admin
 
 permissions:
   clansystem.use:
@@ -508,6 +514,10 @@ permissions:
 
   clearlag.admin:
     description: Erlaubt Zugriff auf alle /clearlag Admin-Befehle
+    default: op
+
+  itemstacker.admin:
+    description: Erlaubt Zugriff auf alle /itemstacker Admin-Befehle
     default: op
 
   dragonegg.admin:

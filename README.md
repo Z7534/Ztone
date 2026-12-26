@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.11.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.12.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -65,6 +65,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 57. [Changelog v1.10.0](#changelog-v1100)
 58. [Changelog v1.10.1](#changelog-v1101)
 59. [Changelog v1.11.0](#changelog-v1110)
+60. [Changelog v1.12.0](#changelog-v1120)
 
 ---
 
@@ -77,6 +78,7 @@ Ztone bündelt alle wichtigen Core-Features für moderne Survival- und SMP-Netzw
 * **StoneAttack:** Modulare Dual-Mode-Leaderboards (Custom-Resourcepack-UI + automatischer Fallback) mit pixelgenauem 4-Spalten-Layout, dynamischer Höhenskalierung (3–12 Blöcke), automatischer Namens-Skalierung und Instant-Raycast-Buttons sowie dynamisches PlayerLimit und TPS/MSPT-Serverüberwachung.
 * **DeathChest:** Sichere Todeskisten mit Restart-Persistenz, Anti-Rollback, automatischer Hologramm-Bereinigung, Killer-Lock-Bypass, Echtzeit-Chatbenachrichtigung beim Plündern sowie welt-/dimensionsbasierter Deaktivierung (inkl. Multiverse-Core-Welten für Vanilla-Verhalten).
 * **ClearLag:** Intelligente Boden-Item-Bereinigung mit Countdown-Warnungen und Actionbar.
+* **ItemStacker:** Performance-Modul, das identische Boden-Items (auch 1er- und 16er-Items wie Schwerter, Rüstungen, Tränke oder Enderperlen) unbegrenzt zu **1 Entity** inkl. CustomName-Display zusammenfasst – 100 % dupe-frei für Spieler, Mobs und Hopper sowie voll kompatibel mit ClearLag.
 * **PlayRewards:** Tägliche Belohnungen, Playtime-Tracking und Streak-System mit Schutzpunkten.
 * **StoneVoice:** SimpleVoiceChat-Gruppenüberwachung für Admins inkl. Beitritts-Alerts (*Hinweis: Stonemute wurde als eigenständiges Plugin nach C:\Stonemute ausgelagert*).
 * **MapControl:** Erzwingen von Fairplay-Regeln für Client-Minimaps (Xaero, JourneyMap, VoxelMap).
@@ -1358,3 +1360,21 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Live-Update bei `/dragonegg reload` & `/ztone reload`:**
   * Ändert sich die Lore oder der Name in `dragonegg/config.yml`, aktualisiert `/dragonegg reload` (bzw. `/ztone reload`) sofort alle Dracheneier in sämtlichen Online-Spielerinventaren (inkl. Cursor & Container), auf dem Boden in geladenen Welten, im Admin-Vault (`/dragonegg vault`) sowie in den Quest-Snapshots.
   * Offline-Spieler erhalten die aktualisierte Lore automatisch beim nächsten Server-Beitritt.
+
+---
+
+## Changelog v1.12.0
+
+### 📦 Neues Performance-Modul: `itemstacker` (Unbegrenztes Boden-Item-Stacking)
+* **Versionierung:** Plugin auf Version `1.12.0` (`+0.1.0` Minor) angehoben.
+* **Nur Boden-Items, 1 Entity inkl. Display:**
+  * Fasst identische Boden-Items (`ItemStack.isSimilar(...)` inkl. Name, Lore, Verzauberungen, Haltbarkeit, Trank-Effekte, Shulker-Inhalt & PDC) zu einem einzigen `Item`-Entity zusammen – inklusive nicht-stackbarer Items (1er-Stacks wie Schwerter, Rüstungen, Tränke) und 16er-Stacks (z. B. Enderperlen, Schneebälle).
+  * Unbegrenztes Stack-Limit standardmäßig (`max-stack-size: -1` in `itemstacker/config.yml`, optional begrenzbar).
+  * Das schwebende Mengen-Display über dem Item nutzt den nativen CustomName des `Item`-Entities (0 Extra-Entities, automatische Bewegung, keine verwaisten Hologramme bei Despawn oder ClearLag).
+  * Respektiert PvPManager-Loot-Owner (`item.getOwner()`), Deko-/Shop-Items (`canPlayerPickup()`), konfigurierbare `disabled-worlds` und `blacklist`.
+* **100 % dupe-freie Entnahme & Farm-Kompatibilität:**
+  * Spieler-Pickup (`EntityPickupItemEvent`), Trichter/Hopper (`InventoryPickupItemEvent`) sowie Allays/Villager/Mobs entnehmen stets exakt so viele Items wie in das Ziel-Inventar passen und aktualisieren den Rest-Stack am Boden persistent per PDC (`ztone:itemstacker_amount`).
+  * Periodischer Spatial-Grid-Sweep (`merge-interval-ticks: 20`) fasst auch nachträglich bewegte Items (z. B. Wasser-/Eisstraßen) in O(n) zusammen.
+* **Admin-Command & Modul-Steuerung:**
+  * Neuer Befehl `/itemstacker <merge|status|reload>` (Alias `/istack`, Permission `itemstacker.admin`) mit deutscher SmallCaps-Ausgabe und Tab-Completion.
+  * Steuerbar über `modules.itemstacker: true` in `config.yml`, eingebunden in `/ztone status`, `/ztone reload` und `ModuleCommandFilterListener`. ClearLag bleibt unverändert erhalten.
