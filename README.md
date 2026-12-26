@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.12.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.12.2).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -67,6 +67,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 59. [Changelog v1.11.0](#changelog-v1110)
 60. [Changelog v1.12.0](#changelog-v1120)
 61. [Changelog v1.12.1](#changelog-v1121)
+62. [Changelog v1.12.2](#changelog-v1122)
 
 ---
 
@@ -1397,3 +1398,12 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Stonelog Webhook-Token-Maskierung (`DiscordWebhookSender`):** Log-Ausgaben maskieren Discord-Webhook-URLs künftig als `.../api/webhooks/<id>/***`.
 * **ClanChestGUI Sicherheit & Performance (`ClanChestGUI`, `ClanManager`):** Offene Clan-Truhen werden bei Kick/Entfernen oder Clan-Auflösung automatisch (inkl. Cursor-Rückgabe) geschlossen; DB-Speicherung beim Schließen erfolgt nur noch bei tatsächlicher Inhaltsänderung.
 * **StoneVoice Prefix-Hygiene (`AdminVoiceManager`, `AdminJoinVoiceCommand`):** Alte `[StoneVoice]`-Tags durch einheitliches `»`-Prefix in SmallCaps ersetzt.
+
+---
+
+## Changelog v1.12.2
+
+### 🛡️ ZProtect-Kompatibilität (`PvPManager`)
+* **Versionierung:** Plugin auf Version `1.12.2` (`+0.0.1` Patch) angehoben.
+* **Anti-Cheat-Setbacks im Kampf (`ActionBlockListener`):** Erlaubt `ZProtect`-Setback-Teleports (Metadata `zprotect_setback`) während aktivem Combat-Tag, statt sie als Spieler-Teleport zu blockieren.
+* **Border-Pushback Whitelisting (`BorderHoppingManager`):** Setzt vor `event.setTo(...)`-Rücksetzungen kurzzeitig die Metadata `zprotect_exempt_move` (1500 ms), sodass `ZProtect` keinen `Speed`/`Step`-False-Positive auslöst.

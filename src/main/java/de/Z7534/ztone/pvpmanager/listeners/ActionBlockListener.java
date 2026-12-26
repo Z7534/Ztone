@@ -73,6 +73,10 @@ public class ActionBlockListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
+        // Allow ZProtect anti-cheat setbacks during PvP combat
+        if (player.hasMetadata("zprotect_setback")) {
+            return;
+        }
         if (!isTagged(player) || plugin.getCombatManager().hasTeleportBypass(player.getUniqueId())
                 || player.hasPermission(Permissions.EXEMPT_DISABLEACTIONS) || player.hasPermission(Permissions.EXEMPT)) {
             return;

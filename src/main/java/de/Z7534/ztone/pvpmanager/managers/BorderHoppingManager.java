@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.util.Vector;
 
 import java.util.EnumSet;
@@ -192,6 +193,7 @@ public class BorderHoppingManager {
             Location safeReturn = from.clone();
             safeReturn.setYaw(to.getYaw());
             safeReturn.setPitch(to.getPitch());
+            player.setMetadata("zprotect_exempt_move", new FixedMetadataValue(plugin.getPlugin(), System.currentTimeMillis() + 1500L));
             event.setTo(safeReturn);
 
             Vector outwardDir = computeOutwardDirection(player, safeReturn, to, checkClaims, shouldCheckWg);
@@ -205,6 +207,7 @@ public class BorderHoppingManager {
         Location safeOut = spot.location().clone();
         safeOut.setYaw(to.getYaw());
         safeOut.setPitch(to.getPitch());
+        player.setMetadata("zprotect_exempt_move", new FixedMetadataValue(plugin.getPlugin(), System.currentTimeMillis() + 1500L));
         event.setTo(safeOut);
 
         if (!spot.farFallback()) {
