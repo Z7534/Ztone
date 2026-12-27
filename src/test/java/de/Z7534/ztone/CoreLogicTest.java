@@ -382,6 +382,135 @@ class CoreLogicTest {
         assertEquals("9 Sek.", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDurationDative(9_000L));
     }
 
+    @Test
+    void clanLeaveCooldownDurationParserHandlesSecondsAndUnits() {
+        assertEquals(300L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds(300, 86400L));
+        assertEquals(86400L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("24h", 300L));
+        assertEquals(5400L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("1.5h", 300L));
+        assertEquals(5400L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("1,5h", 300L));
+        assertEquals(129600L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("1d 12h", 300L));
+        assertEquals(1800L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("30m", 300L));
+        assertEquals(0L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds(0, 300L));
+        assertEquals(0L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("0", 300L));
+        assertEquals(86400L, de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds("invalid", 86400L));
+    }
+
+    @Test
+    void clanPvpAndMutualAllyPvpRulesWorkStrictly() {
+        var clanA = new de.Z7534.ztone.clansystem.models.Clan(1, "Alpha", java.util.UUID.randomUUID());
+        var clanB = new de.Z7534.ztone.clansystem.models.Clan(2, "Beta", java.util.UUID.randomUUID());
+        var clanC = new de.Z7534.ztone.clansystem.models.Clan(3, "Gamma", java.util.UUID.randomUUID());
+        clanA.addAlly(clanB.getId());
+        clanB.addAlly(clanA.getId());
+
+        // Defaults: both Clan-PvP and Ally-PvP are OFF -> blocked
+        assertFalse(clanA.isClanPvpEnabled());
+        assertFalse(clanA.isAllyPvpEnabled());
+        assertTrue(de.Z7534.ztone.clansystem.models.Clan.shouldBlockClanFriendlyFire(true, clanA));
+        assertTrue(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanA, clanB));
+
+        // Enabling Clan-PvP allows intra-clan PvP without unlocking Ally-PvP
+        clanA.setClanPvpEnabled(true);
+        assertFalse(de.Z7534.ztone.clansystem.models.Clan.shouldBlockClanFriendlyFire(true, clanA));
+        assertTrue(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanA, clanB));
+
+        // Ally-PvP requires BOTH allied clans to have it enabled
+        clanA.setAllyPvpEnabled(true);
+        assertTrue(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanA, clanB),
+                "Ally PvP must stay blocked when only clanA enabled it");
+        assertTrue(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanB, clanA),
+                "Ally PvP must stay blocked symmetrically when only clanA enabled it");
+
+        clanB.setAllyPvpEnabled(true);
+        assertFalse(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanA, clanB),
+                "Ally PvP must be allowed when BOTH allied clans enabled it");
+        assertFalse(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanB, clanA));
+
+        clanA.setAllyPvpEnabled(false);
+        assertTrue(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanA, clanB),
+                "Ally PvP must block again when only clanB enabled it");
+
+        // Non-allied clans are never blocked by ally check
+        assertFalse(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(true, clanA, clanC));
+
+        // Global disable=false allows PvP regardless
+        assertFalse(de.Z7534.ztone.clansystem.models.Clan.shouldBlockClanFriendlyFire(false, clanB));
+        assertFalse(de.Z7534.ztone.clansystem.models.Clan.shouldBlockAllyFriendlyFire(false, clanA, clanB));
+    }
+
+    @Test
+    void clanViewLogsPermissionAndAllCategoriesAndConfigKeysExist() throws Exception {
+        var viewLogs = de.Z7534.ztone.clansystem.models.Permission.fromString("VIEW_LOGS");
+        assertEquals(de.Z7534.ztone.clansystem.models.Permission.VIEW_LOGS, viewLogs);
+
+        var rank = new de.Z7534.ztone.clansystem.models.ClanRank(1, 1, "Member", 5);
+        var member = new de.Z7534.ztone.clansystem.models.ClanMember(java.util.UUID.randomUUID(), 1, 1);
+        member.setRank(rank);
+        assertFalse(member.hasPermission(viewLogs));
+
+        rank.addPermission(viewLogs);
+        assertTrue(member.hasPermission(viewLogs));
+
+        var leader = new de.Z7534.ztone.clansystem.models.ClanMember(java.util.UUID.randomUUID(), 1, 1);
+        leader.setLeader(true);
+        assertTrue(leader.hasPermission(viewLogs));
+
+        // Verify ClanLogGUI.nextFilter visits every single Category and loops back to null
+        var visited = new java.util.LinkedHashSet<de.Z7534.ztone.clansystem.models.ClanActivityLog.Category>();
+        var cur = de.Z7534.ztone.clansystem.gui.ClanLogGUI.nextFilter(null);
+        while (cur != null) {
+            assertTrue(visited.add(cur), "Duplicate category in filter cycle: " + cur);
+            cur = de.Z7534.ztone.clansystem.gui.ClanLogGUI.nextFilter(cur);
+        }
+        assertEquals(java.util.Set.of(de.Z7534.ztone.clansystem.models.ClanActivityLog.Category.values()), visited);
+
+        // Verify bundled clansystem config & messages contain required keys
+        try (var in = getClass().getClassLoader().getResourceAsStream("clansystem/config.yml")) {
+            assertNotNull(in, "clansystem/config.yml missing");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(de.Z7534.ztone.clansystem.managers.ConfigManager.parseDurationSeconds(
+                    yml.get("clan.leave-cooldown"), 0L) > 0L);
+            var ranks = yml.getMapList("default-ranks");
+            boolean coOwnerHasViewLogs = false;
+            boolean memberHasViewLogs = false;
+            for (var map : ranks) {
+                String name = String.valueOf(map.get("name"));
+                var perms = (java.util.List<?>) map.get("permissions");
+                if ("Co. Owner".equalsIgnoreCase(name) && perms != null && perms.contains("VIEW_LOGS")) {
+                    coOwnerHasViewLogs = true;
+                }
+                if ("Member".equalsIgnoreCase(name) && perms != null && perms.contains("VIEW_LOGS")) {
+                    memberHasViewLogs = true;
+                }
+            }
+            assertTrue(coOwnerHasViewLogs, "Co. Owner default rank must include VIEW_LOGS");
+            assertFalse(memberHasViewLogs, "Member default rank must NOT include VIEW_LOGS");
+        }
+
+        try (var in = getClass().getClassLoader().getResourceAsStream("clansystem/messages.yml")) {
+            assertNotNull(in, "clansystem/messages.yml missing");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            for (String key : java.util.List.of(
+                    "clan.create-cooldown",
+                    "clan.join-cooldown",
+                    "clan.target-join-cooldown",
+                    "clan.leave-cooldown-applied",
+                    "clan.log-no-permission",
+                    "settings.clan-pvp-enabled",
+                    "settings.clan-pvp-disabled",
+                    "settings.ally-pvp-enabled",
+                    "settings.ally-pvp-disabled",
+                    "admin.cooldown-cleared",
+                    "admin.cooldown-none",
+                    "admin.cooldown-info"
+            )) {
+                assertNotNull(yml.getString(key), "Missing clansystem message key: " + key);
+            }
+        }
+    }
+
     private static org.bukkit.command.CommandSender mockSender(boolean op, java.util.Set<String> perms) {
         return (org.bukkit.command.CommandSender) java.lang.reflect.Proxy.newProxyInstance(
                 org.bukkit.command.CommandSender.class.getClassLoader(),

@@ -458,12 +458,7 @@ public class CombatListener implements Listener {
         if (ztone == null || ztone.getConfigManager() == null || !ztone.getConfigManager().isClansystemEnabled()) {
             return false;
         }
-        if (ztone.getConfigManager().isDisableFriendlyFire()
-                && ztone.isSameClan(attacker.getUniqueId(), victim.getUniqueId())) {
-            return true;
-        }
-        return ztone.getConfigManager().isDisableAllyFire()
-                && ztone.isAlly(attacker.getUniqueId(), victim.getUniqueId());
+        return ztone.isClanFriendlyFireBlocked(attacker.getUniqueId(), victim.getUniqueId());
     }
 
     private boolean canEngagePvp(Player attacker, Player victim) {

@@ -669,6 +669,22 @@ public class Ztone extends JavaPlugin {
         return clanA != null && clanB != null && clanA.isAlliedWith(clanB.getId());
     }
 
+    public boolean isClanFriendlyFireBlocked(UUID attackerUuid, UUID victimUuid) {
+        if (clanManager == null || configManager == null || !configManager.isClansystemEnabled()
+                || attackerUuid == null || victimUuid == null) {
+            return false;
+        }
+        Clan clanA = clanManager.getClanByPlayer(attackerUuid);
+        Clan clanB = clanManager.getClanByPlayer(victimUuid);
+        if (clanA == null || clanB == null) {
+            return false;
+        }
+        if (clanA.getId() == clanB.getId()) {
+            return Clan.shouldBlockClanFriendlyFire(configManager.isDisableFriendlyFire(), clanA);
+        }
+        return Clan.shouldBlockAllyFriendlyFire(configManager.isDisableAllyFire(), clanA, clanB);
+    }
+
     public boolean areWarOpponentsWithPvP(UUID a, UUID b) {
         if (clanManager == null || warManager == null || a == null || b == null) return false;
         Clan clanA = clanManager.getClanByPlayer(a);

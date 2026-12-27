@@ -146,6 +146,13 @@ public class WarManager {
         attacker.addWar(defender.getId());
         defender.addWar(attacker.getId());
 
+        if (plugin.getActivityLogManager() != null) {
+            plugin.getActivityLogManager().logDiplomacy(attacker.getId(), null, "System",
+                    "WAR_DECLARE", "Clankrieg gegen '" + defender.getName() + "' erklärt");
+            plugin.getActivityLogManager().logDiplomacy(defender.getId(), null, "System",
+                    "WAR_DECLARE", "Kriegserklärung von '" + attacker.getName() + "' erhalten");
+        }
+
         String declaredMessage = plugin.getMessageManager().get("broadcast.war-declared",
                 MessageManager.of("clan", attacker.getColoredName(), "enemy", defender.getColoredName()));
         attacker.broadcastMessage(declaredMessage);
@@ -284,6 +291,10 @@ public class WarManager {
 
         if (inviter != null) {
             sendPrefixed(inviter, "&aDu hast die Allianz &e" + allyClan.getColoredName() + " &ain euren Clankrieg eingeladen!");
+            if (plugin.getActivityLogManager() != null) {
+                plugin.getActivityLogManager().logDiplomacy(mainClan.getId(), inviter.getUniqueId(), inviter.getName(),
+                        "WAR_ALLY_INVITE", "Allianz '" + allyClan.getName() + "' in den Krieg eingeladen");
+            }
         }
 
         String inviteBody = "&e" + mainClan.getColoredName() + " &7lädt euch als Kriegs-Allianz gegen &c" + enemyName + " &7ein!";
@@ -359,6 +370,14 @@ public class WarManager {
 
         if (plugin.getGlowManager() != null) {
             plugin.getGlowManager().refresh(allyClan);
+        }
+        if (plugin.getActivityLogManager() != null) {
+            UUID actorId = acceptor != null ? acceptor.getUniqueId() : null;
+            String actorName = acceptor != null ? acceptor.getName() : "System";
+            plugin.getActivityLogManager().logDiplomacy(allyClan.getId(), actorId, actorName,
+                    "WAR_ALLY_JOIN", "Clankrieg auf Seite von '" + invitingMainClan.getName() + "' beigetreten");
+            plugin.getActivityLogManager().logDiplomacy(invitingMainClan.getId(), actorId, actorName,
+                    "WAR_ALLY_JOIN", "Allianz '" + allyClan.getName() + "' ist dem Krieg beigetreten");
         }
         return true;
     }
@@ -556,6 +575,18 @@ public class WarManager {
                         "enemy", clanB != null ? clanB.getColoredName() : "?",
                         "winner", winnerName));
         broadcastToAllWarClans(war, endedMessage);
+
+        if (plugin.getActivityLogManager() != null) {
+            String plainWinner = ColorUtils.stripColors(winnerName);
+            if (clanA != null) {
+                plugin.getActivityLogManager().logDiplomacy(clanA.getId(), null, "System",
+                        "WAR_END", "Krieg gegen '" + (clanB != null ? clanB.getName() : "?") + "' beendet (Sieger: " + plainWinner + ")");
+            }
+            if (clanB != null) {
+                plugin.getActivityLogManager().logDiplomacy(clanB.getId(), null, "System",
+                        "WAR_END", "Krieg gegen '" + (clanA != null ? clanA.getName() : "?") + "' beendet (Sieger: " + plainWinner + ")");
+            }
+        }
     }
 
     public boolean deleteWar(int clanIdA, int clanIdB) {
@@ -607,6 +638,17 @@ public class WarManager {
                 MessageManager.of("clan", clanA != null ? clanA.getColoredName() : "?",
                         "enemy", clanB != null ? clanB.getColoredName() : "?"));
         broadcastToAllWarClans(war, adminDeletedMsg);
+
+        if (plugin.getActivityLogManager() != null) {
+            if (clanA != null) {
+                plugin.getActivityLogManager().logDiplomacy(clanA.getId(), null, "Admin",
+                        "WAR_DELETE", "Krieg gegen '" + (clanB != null ? clanB.getName() : "?") + "' durch Admin gelöscht");
+            }
+            if (clanB != null) {
+                plugin.getActivityLogManager().logDiplomacy(clanB.getId(), null, "Admin",
+                        "WAR_DELETE", "Krieg gegen '" + (clanA != null ? clanA.getName() : "?") + "' durch Admin gelöscht");
+            }
+        }
 
         return true;
     }

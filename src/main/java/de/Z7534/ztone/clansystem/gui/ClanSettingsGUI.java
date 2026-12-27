@@ -1,6 +1,7 @@
 package de.Z7534.ztone.clansystem.gui;
 
 import de.Z7534.ztone.Ztone;
+import de.Z7534.ztone.clansystem.managers.MessageManager;
 import de.Z7534.ztone.clansystem.models.Clan;
 import de.Z7534.ztone.clansystem.models.ClanMember;
 import de.Z7534.ztone.clansystem.models.Permission;
@@ -8,6 +9,9 @@ import de.Z7534.ztone.clansystem.utils.ClanIcons;
 import de.Z7534.ztone.clansystem.utils.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ClanSettingsGUI extends AbstractGUI {
 
@@ -20,7 +24,7 @@ public class ClanSettingsGUI extends AbstractGUI {
     }
 
     public ClanSettingsGUI(Ztone plugin, Player player, Clan clan, boolean adminView) {
-        super(plugin, player, plugin.getMessageManager().getRaw("gui.settings"), 45);
+        super(plugin, player, plugin.getMessageManager().getRaw("gui.settings"), 54);
         this.clan = clan;
         this.member = clan.getMember(player.getUniqueId());
         this.adminView = adminView;
@@ -34,6 +38,7 @@ public class ClanSettingsGUI extends AbstractGUI {
     public void setup() {
         fillFancyBorder();
 
+        // REIHE 1 (Slots 11-15): Identität & Aussehen
         if (clan.isLeader(player.getUniqueId()) || adminView || hasPerm(Permission.SETTINGS)) {
             setItem(11, new ItemBuilder(Material.NAME_TAG)
                     .name("&6&l➤ Clan umbenennen")
@@ -54,8 +59,12 @@ public class ClanSettingsGUI extends AbstractGUI {
                         } else {
                             String oldName = clan.getName();
                             plugin.getClanManager().renameClan(clan, newName);
+                            if (plugin.getActivityLogManager() != null) {
+                                plugin.getActivityLogManager().logSettings(clan.getId(), player.getUniqueId(), player.getName(),
+                                        "CLAN_RENAME", "Clan umbenannt (Admin): '" + oldName + "' → '" + newName + "'");
+                            }
                             plugin.getMessageManager().send(player, "clan.renamed",
-                                    de.Z7534.ztone.clansystem.managers.MessageManager.of("old", oldName, "new", clan.getColoredName()));
+                                    MessageManager.of("old", oldName, "new", clan.getColoredName()));
                         }
                         new ClanSettingsGUI(plugin, player, clan, true).open();
                     } else {
@@ -118,6 +127,7 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanGlowGUI(plugin, player, clan, adminView).open());
         }
 
+        // REIHE 2 (Slots 20, 21 | 22 | 23, 24): Verwaltung & Rechte
         if (hasPerm(Permission.SETTINGS)) {
             Material joinMaterial;
             String joinTypeName;
@@ -149,11 +159,16 @@ public class ClanSettingsGUI extends AbstractGUI {
                             "&eKlicke zum Ändern"
                     )
                     .build(), () -> {
+                Clan.JoinType oldType = clan.getJoinType();
                 Clan.JoinType[] types = Clan.JoinType.values();
-                int currentIndex = clan.getJoinType().ordinal();
-                int nextIndex = (currentIndex + 1) % types.length;
-                clan.setJoinType(types[nextIndex]);
+                int nextIndex = (oldType.ordinal() + 1) % types.length;
+                Clan.JoinType newType = types[nextIndex];
+                clan.setJoinType(newType);
                 plugin.getClanManager().updateClanInDatabase(clan);
+                if (plugin.getActivityLogManager() != null) {
+                    plugin.getActivityLogManager().logSettings(clan.getId(), player.getUniqueId(), player.getName(),
+                            "SETTING_JOIN_TYPE", "Beitrittsart geändert: " + formatJoinType(oldType) + " → " + formatJoinType(newType));
+                }
                 refresh();
                 player.updateInventory();
             });
@@ -205,6 +220,7 @@ public class ClanSettingsGUI extends AbstractGUI {
                     .build(), () -> new ClanRankGUI(plugin, player, clan, adminView).open());
         }
 
+        // REIHE 3 (Slots 29, 31, 33): Kampf & PvP
         if (hasPerm(Permission.SETTINGS)) {
             boolean unlocked = plugin.getLevelManager().isWarsToggleUnlocked(clan.getLevel());
             if (unlocked) {
@@ -220,11 +236,17 @@ public class ClanSettingsGUI extends AbstractGUI {
                                 "",
                                 "&eKlicke zum Umschalten"
                         )
+                        .hideFlags()
                         .glow(enabled)
                         .build(), () -> {
-                    clan.setWarsEnabled(!clan.isWarsEnabled());
+                    boolean newState = !clan.isWarsEnabled();
+                    clan.setWarsEnabled(newState);
                     plugin.getClanManager().updateClanInDatabase(clan);
-                    plugin.getMessageManager().send(player, clan.isWarsEnabled() ? "settings.wars-enabled" : "settings.wars-disabled");
+                    if (plugin.getActivityLogManager() != null) {
+                        plugin.getActivityLogManager().logSettings(clan.getId(), player.getUniqueId(), player.getName(),
+                                "SETTING_WARS", "Clankriege " + (newState ? "aktiviert" : "deaktiviert"));
+                    }
+                    plugin.getMessageManager().send(player, newState ? "settings.wars-enabled" : "settings.wars-disabled");
                     refresh();
                     player.updateInventory();
                 });
@@ -240,10 +262,86 @@ public class ClanSettingsGUI extends AbstractGUI {
                         )
                         .build());
             }
+
+            // Slot 31: Clan-PvP (Friendly Fire innerhalb des Clans)
+            boolean clanPvp = clan.isClanPvpEnabled();
+            setItem(31, new ItemBuilder(clanPvp ? Material.DIAMOND_SWORD : Material.STONE_SWORD)
+                    .name("&c&l⚔ Clan-PvP: " + (clanPvp ? "&aAktiviert" : "&cDeaktiviert"))
+                    .lore(
+                            "&7Status: " + (clanPvp ? "&aAktiv" : "&cDeaktiviert"),
+                            "",
+                            "&7Wenn aktiviert, können sich",
+                            "&7Mitglieder deines Clans",
+                            "&7gegenseitig angreifen (PvP).",
+                            "",
+                            "&eKlicke zum Umschalten"
+                    )
+                    .hideFlags()
+                    .glow(clanPvp)
+                    .build(), () -> {
+                boolean newState = !clan.isClanPvpEnabled();
+                clan.setClanPvpEnabled(newState);
+                plugin.getClanManager().updateClanInDatabase(clan);
+                if (plugin.getActivityLogManager() != null) {
+                    plugin.getActivityLogManager().logSettings(clan.getId(), player.getUniqueId(), player.getName(),
+                            "SETTING_CLAN_PVP", "Clan-PvP " + (newState ? "aktiviert" : "deaktiviert"));
+                }
+                plugin.getMessageManager().send(player, newState ? "settings.clan-pvp-enabled" : "settings.clan-pvp-disabled");
+                clan.broadcastMessage(plugin.getMessageManager().get(
+                        newState ? "settings.clan-pvp-broadcast-enabled" : "settings.clan-pvp-broadcast-disabled",
+                        MessageManager.of("player", player.getName())), player.getUniqueId());
+                refresh();
+                player.updateInventory();
+            });
+
+            // Slot 33: Allianz-PvP (erfordert Aktivierung auf BEIDEN Seiten!)
+            boolean allyPvp = clan.isAllyPvpEnabled();
+            int totalAllies = clan.getAllies().size();
+            int alliesWithPvp = 0;
+            for (int allyId : clan.getAllies()) {
+                Clan ally = plugin.getClanManager().getClan(allyId);
+                if (ally != null && ally.isAllyPvpEnabled()) {
+                    alliesWithPvp++;
+                }
+            }
+            List<String> allyPvpLore = new ArrayList<>();
+            allyPvpLore.add("&7Status: " + (allyPvp ? "&aAktiv" : "&cDeaktiviert"));
+            allyPvpLore.add("");
+            allyPvpLore.add("&7Ermöglicht PvP mit verbündeten");
+            allyPvpLore.add("&7Clans, sobald &eBEIDE Allianzen");
+            allyPvpLore.add("&7Allianz-PvP aktiviert haben.");
+            if (totalAllies > 0) {
+                allyPvpLore.add("");
+                allyPvpLore.add("&7Allianzen mit aktivem PvP: &e" + alliesWithPvp + "&8/&e" + totalAllies);
+            }
+            allyPvpLore.add("");
+            allyPvpLore.add("&eKlicke zum Umschalten");
+
+            setItem(33, new ItemBuilder(allyPvp ? Material.GOLDEN_SWORD : Material.SHIELD)
+                    .name("&e&l⚔ Allianz-PvP: " + (allyPvp ? "&aAktiviert" : "&cDeaktiviert"))
+                    .lore(allyPvpLore)
+                    .hideFlags()
+                    .glow(allyPvp)
+                    .build(), () -> {
+                boolean newState = !clan.isAllyPvpEnabled();
+                clan.setAllyPvpEnabled(newState);
+                plugin.getClanManager().updateClanInDatabase(clan);
+                if (plugin.getActivityLogManager() != null) {
+                    plugin.getActivityLogManager().logSettings(clan.getId(), player.getUniqueId(), player.getName(),
+                            "SETTING_ALLY_PVP", "Allianz-PvP " + (newState ? "aktiviert" : "deaktiviert"));
+                }
+                plugin.getMessageManager().send(player, newState ? "settings.ally-pvp-enabled" : "settings.ally-pvp-disabled");
+                clan.broadcastMessage(plugin.getMessageManager().get(
+                        newState ? "settings.ally-pvp-broadcast-enabled" : "settings.ally-pvp-broadcast-disabled",
+                        MessageManager.of("player", player.getName())), player.getUniqueId());
+                refresh();
+                player.updateInventory();
+            });
         }
 
+        // REIHE 4 (Slot 40): Danger Zone
         if (clan.isLeader(player.getUniqueId()) || adminView) {
-            setItem(31, new ItemBuilder(Material.TNT)
+            setItem(40, new ItemBuilder(Material.TNT)
                     .name("&c&l➤ Clan auflösen")
                     .lore(
                             "&c&lACHTUNG!",
@@ -257,24 +355,28 @@ public class ClanSettingsGUI extends AbstractGUI {
                     () -> {
                         if (plugin.getConfigManager().isBroadcastClanDisbanded()) {
                             plugin.getMessageManager().broadcastExcept("broadcast.clan-disbanded", player,
-                                    de.Z7534.ztone.clansystem.managers.MessageManager.of("clan", clan.getColoredName()));
+                                    MessageManager.of("clan", clan.getColoredName()));
                         }
 
                         plugin.getClanManager().disbandClan(clan);
                         plugin.getMessageManager().send(player, "clan.disbanded",
-                                de.Z7534.ztone.clansystem.managers.MessageManager.of("clan", clan.getColoredName()));
+                                MessageManager.of("clan", clan.getColoredName()));
                         player.closeInventory();
                     },
                     () -> new ClanSettingsGUI(plugin, player, clan, adminView).open()
             ).open());
         } else if (member != null) {
-            setItem(31, new ItemBuilder(Material.IRON_DOOR)
+            long cdSec = plugin.getConfigManager().getLeaveCooldownSeconds();
+            String cdLine = cdSec > 0
+                    ? "&7Danach gilt eine Abklingzeit von &e" + MessageManager.formatTime(cdSec) + "&7,"
+                    : "&7Danach kannst du wieder einem";
+            setItem(40, new ItemBuilder(Material.IRON_DOOR)
                     .name("&c&l➤ Clan verlassen")
                     .lore(
                             "&7Du verlässt den Clan &e" + clan.getName() + "&7.",
-                            "&7Danach gilt ein kurzer",
-                            "&7Cooldown, bevor du einen",
-                            "&7neuen Clan gründen kannst.",
+                            cdLine,
+                            "&7bevor du einem Clan beitreten",
+                            "&7oder einen erstellen kannst.",
                             "",
                             "&cKlicke zum Verlassen"
                     )
@@ -288,12 +390,21 @@ public class ClanSettingsGUI extends AbstractGUI {
             ).open());
         }
 
+        // REIHE 5 (Slot 49): Zurück / Schließen
         if (adminView) {
-            addCloseButton(40);
+            addCloseButton(49);
         } else {
-            addBackButton(40, () -> new ClanMainGUI(plugin, player, clan).open());
+            addBackButton(49, () -> new ClanMainGUI(plugin, player, clan).open());
         }
 
         fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
+    }
+
+    private static String formatJoinType(Clan.JoinType type) {
+        return switch (type) {
+            case OPEN -> "Offen";
+            case APPLY -> "Bewerbung";
+            case INVITE -> "Nur Einladung";
+        };
     }
 }

@@ -70,6 +70,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             case "taxes" -> handleTaxes(sender, args);
             case "bank" -> handleBank(sender, args);
             case "inactivity" -> handleInactivity(sender, args);
+            case "cooldown" -> handleCooldown(sender, args);
+            case "log" -> handleLog(sender, args);
             default -> sendHelp(sender);
         }
 
@@ -198,6 +200,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        int oldLevel = clan.getLevel();
         clan.setLevel(level);
 
         int newChestSize = plugin.getLevelManager().getChestSize(level);
@@ -206,6 +209,11 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         }
 
         plugin.getClanManager().updateClanInDatabase(clan);
+        if (plugin.getActivityLogManager() != null) {
+            UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
+            plugin.getActivityLogManager().logOther(clan.getId(), actorUuid, sender.getName(),
+                    "CLAN_LEVEL_UP", "Admin setzte Clan-Level: " + oldLevel + " → " + level);
+        }
 
         plugin.getMessageManager().send(sender, "admin.level-set",
                 MessageManager.of("clan", clan.getColoredName(), "level", String.valueOf(level)));
@@ -244,7 +252,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        boolean success = plugin.getClanManager().transferLeadership(clan, targetUuid);
+        UUID adminUuid = sender instanceof Player p ? p.getUniqueId() : null;
+        boolean success = plugin.getClanManager().transferLeadership(clan, targetUuid, adminUuid, "Admin " + sender.getName());
         if (!success) {
             plugin.getMessageManager().send(sender, "general.no-permission");
             return;
@@ -396,6 +405,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&7Mitglieder: &e" + clan.getMemberCount()));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&7Online: &a" + clan.getOnlineMembers().size()));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&7Beitrittsart: &e" + clan.getJoinType().name()));
+        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&7Clan-PvP: " + (clan.isClanPvpEnabled() ? "&cAktiviert" : "&aDeaktiviert")
+                + " &8| &7Allianz-PvP: " + (clan.isAllyPvpEnabled() ? "&eAktiviert" : "&aDeaktiviert")));
 
         ClanMember leader = clan.getMember(clan.getLeaderUuid());
         String leaderName = leader != null ? leader.getName() : "Unbekannt";
@@ -519,7 +530,12 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         }
 
         String clanName = clan.getColoredName();
-        plugin.getClanManager().removeMember(clan, targetUuid);
+        plugin.getClanManager().removeMember(clan, targetUuid, false);
+        if (plugin.getActivityLogManager() != null) {
+            UUID adminUuid = sender instanceof Player p ? p.getUniqueId() : null;
+            plugin.getActivityLogManager().logMember(clan.getId(), adminUuid, sender.getName(),
+                    "MEMBER_KICK", "Admin " + sender.getName() + " hat " + targetName + " aus dem Clan entfernt");
+        }
 
         if (target != null) {
             plugin.getMessageManager().send(target, "clan.left",
@@ -611,6 +627,11 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
 
         clan.setSuffix(ColorUtils.setBold(clan.getSuffix(), bold));
         plugin.getClanManager().updateClanInDatabase(clan);
+        if (plugin.getActivityLogManager() != null) {
+            UUID adminUuid = sender instanceof Player p ? p.getUniqueId() : null;
+            plugin.getActivityLogManager().logSettings(clan.getId(), adminUuid, sender.getName(),
+                    "SETTING_SUFFIX", "Admin setzte Suffix-Fettschrift: " + (bold ? "An" : "Aus"));
+        }
 
         String suffixDisplay = clan.getSuffix().isEmpty() ? "&8Keiner" : clan.getColoredSuffix();
 
@@ -794,8 +815,14 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        String oldRankName = currentRank != null ? currentRank.getName() : "Keiner";
         targetMember.setRank(nextRank);
         plugin.getDatabaseManager().updateMember(targetMember);
+        if (plugin.getActivityLogManager() != null) {
+            UUID adminUuid = sender instanceof Player p ? p.getUniqueId() : null;
+            plugin.getActivityLogManager().logRank(clan.getId(), adminUuid, sender.getName(),
+                    "MEMBER_PROMOTE", "Admin beförderte " + resolvedName + ": " + oldRankName + " → " + nextRank.getName());
+        }
         if (plugin.getWarManager() != null) {
             plugin.getWarManager().syncParticipantIfEligible(clan, targetMember.getUuid());
         }
@@ -875,8 +902,14 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        String oldRankName = currentRank != null ? currentRank.getName() : "Keiner";
         targetMember.setRank(prevRank);
         plugin.getDatabaseManager().updateMember(targetMember);
+        if (plugin.getActivityLogManager() != null) {
+            UUID adminUuid = sender instanceof Player p ? p.getUniqueId() : null;
+            plugin.getActivityLogManager().logRank(clan.getId(), adminUuid, sender.getName(),
+                    "MEMBER_DEMOTE", "Admin degradierte " + resolvedName + ": " + oldRankName + " → " + prevRank.getName());
+        }
         if (plugin.getWarManager() != null) {
             plugin.getWarManager().syncParticipantIfEligible(clan, targetMember.getUuid());
         }
@@ -1092,6 +1125,8 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin promote <spieler> [clan] &8- &7Spieler im Clan befördern"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin demote <spieler> [clan] &8- &7Spieler im Clan degradieren"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin bank <set|take|give> <clan> <betrag> &8- &7Clankasse verwalten"));
+        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin log <clan> &8- &7Aktivitäts-Log eines Clans einsehen"));
+        sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin cooldown <info|clear> <spieler> &8- &7Leave-Cooldown prüfen/zurücksetzen"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&e/clanadmin inactivity <exempt|unexempt|list|info|reset|cleanup|restore> &8- &740-Tage-Inaktivitäts-Cleanup & Schutz"));
         sender.sendMessage(de.Z7534.ztone.clansystem.utils.ColorUtils.colorize("&8&m---------------------------------"));
     }
@@ -1146,6 +1181,11 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
 
                 clan.setInactivityExempt(newState);
                 plugin.getClanManager().updateClanInDatabase(clan);
+                if (plugin.getActivityLogManager() != null) {
+                    UUID adminUuid = sender instanceof Player p ? p.getUniqueId() : null;
+                    plugin.getActivityLogManager().logSettings(clan.getId(), adminUuid, sender.getName(),
+                            "SETTING_INACTIVITY_EXEMPT", "Inaktivitäts-Schutz " + (newState ? "aktiviert" : "deaktiviert"));
+                }
                 if (newState) {
                     msg.accept("&aInaktivitäts-Schutz für Clan &e" + clan.getName()
                             + " &aaktiviert! Dieser Clan wird bei Inaktivität nicht gelöscht.");
@@ -1279,6 +1319,70 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private void handleCooldown(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("clansystem.admin")) {
+            plugin.getMessageManager().send(sender, "general.no-permission");
+            return;
+        }
+        if (args.length < 3) {
+            plugin.getMessageManager().send(sender, "general.invalid-usage",
+                    MessageManager.of("usage", "/clanadmin cooldown <info|clear> <spieler>"));
+            return;
+        }
+        String action = args[1].toLowerCase(Locale.ROOT);
+        Player targetOnline = Bukkit.getPlayerExact(args[2]);
+        if (targetOnline == null) {
+            targetOnline = Bukkit.getPlayer(args[2]);
+        }
+        UUID targetUuid = resolveNonBlockingUuid(args[2], targetOnline, null);
+        String resolvedName = targetOnline != null ? targetOnline.getName() : args[2];
+        if (targetUuid == null) {
+            plugin.getMessageManager().send(sender, "general.player-not-found", MessageManager.of("player", args[2]));
+            return;
+        }
+        switch (action) {
+            case "info" -> {
+                long remaining = plugin.getClanManager().getLeaveCooldownRemainingSeconds(targetUuid);
+                if (remaining > 0L) {
+                    plugin.getMessageManager().send(sender, "admin.cooldown-info",
+                            MessageManager.of("player", resolvedName, "time", MessageManager.formatTime(remaining)));
+                } else {
+                    plugin.getMessageManager().send(sender, "admin.cooldown-none",
+                            MessageManager.of("player", resolvedName));
+                }
+            }
+            case "clear" -> {
+                plugin.getClanManager().clearLeaveCooldown(targetUuid);
+                plugin.getMessageManager().send(sender, "admin.cooldown-cleared",
+                        MessageManager.of("player", resolvedName));
+            }
+            default -> plugin.getMessageManager().send(sender, "general.invalid-usage",
+                    MessageManager.of("usage", "/clanadmin cooldown <info|clear> <spieler>"));
+        }
+    }
+
+    private void handleLog(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("clansystem.admin")) {
+            plugin.getMessageManager().send(sender, "general.no-permission");
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            plugin.getMessageManager().sendRaw(sender, "general.player-only");
+            return;
+        }
+        if (args.length < 2) {
+            plugin.getMessageManager().send(sender, "general.invalid-usage",
+                    MessageManager.of("usage", "/clanadmin log <clanname>"));
+            return;
+        }
+        Clan clan = plugin.getClanManager().getClan(args[1]);
+        if (clan == null) {
+            plugin.getMessageManager().send(sender, "clan.not-found", MessageManager.of("clan", args[1]));
+            return;
+        }
+        new de.Z7534.ztone.clansystem.gui.ClanLogGUI(plugin, player, clan, true).open();
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!sender.hasPermission("clansystem.admin")
@@ -1295,7 +1399,7 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
             List<String> subCommands = Arrays.asList(
                     "reload", "delete", "war", "setlevel", "setleader", "chest", "points",
                     "info", "forcejoin", "forceleave", "list", "settings", "bold",
-                    "home", "warp", "promote", "demote", "taxes", "bank", "inactivity"
+                    "home", "warp", "promote", "demote", "taxes", "bank", "inactivity", "cooldown", "log"
             );
             String input = args[0].toLowerCase();
             completions = subCommands.stream()
@@ -1327,7 +1431,12 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                             .filter(n -> n.toLowerCase().startsWith(input))
                             .collect(Collectors.toList());
                 }
-                case "delete", "setlevel", "setleader", "chest", "settings", "bold", "home", "warp" -> {
+                case "cooldown" -> {
+                    completions = Arrays.asList("info", "clear").stream()
+                            .filter(s -> s.startsWith(input))
+                            .collect(Collectors.toList());
+                }
+                case "delete", "setlevel", "setleader", "chest", "settings", "bold", "home", "warp", "log" -> {
                     completions = plugin.getClanManager().getAllClans().stream()
                             .map(Clan::getName)
                             .filter(n -> n.toLowerCase().startsWith(input))
@@ -1361,6 +1470,13 @@ public class ClanAdminCommand implements CommandExecutor, TabCompleter {
                             }
                         }
                     }
+                }
+                case "cooldown" -> {
+                    completions = Arrays.stream(Bukkit.getOfflinePlayers())
+                            .map(OfflinePlayer::getName)
+                            .filter(java.util.Objects::nonNull)
+                            .filter(n -> n.toLowerCase().startsWith(input))
+                            .collect(Collectors.toList());
                 }
                 case "bank", "points" -> {
                     completions = plugin.getClanManager().getAllClans().stream()

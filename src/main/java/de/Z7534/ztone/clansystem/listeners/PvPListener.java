@@ -5,6 +5,8 @@ import de.Z7534.ztone.clansystem.managers.ConfigManager;
 import de.Z7534.ztone.clansystem.managers.MessageManager;
 import de.Z7534.ztone.clansystem.models.Clan;
 import de.Z7534.ztone.clansystem.models.ClanWar;
+import org.bukkit.entity.AreaEffectCloud;
+import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -42,12 +44,14 @@ public class PvPListener implements Listener {
 
         ConfigManager config = plugin.getConfigManager();
 
-        if (victimClan.getId() == attackerClan.getId() && config.isDisableFriendlyFire()) {
-            event.setCancelled(true);
+        if (victimClan.getId() == attackerClan.getId()) {
+            if (Clan.shouldBlockClanFriendlyFire(config.isDisableFriendlyFire(), victimClan)) {
+                event.setCancelled(true);
+            }
             return;
         }
 
-        if (config.isDisableAllyFire() && attackerClan.isAlliedWith(victimClan.getId())) {
+        if (Clan.shouldBlockAllyFriendlyFire(config.isDisableAllyFire(), attackerClan, victimClan)) {
             event.setCancelled(true);
         }
     }
@@ -85,7 +89,7 @@ public class PvPListener implements Listener {
                     "player", killer.getName(),
                     "target", victim.getName(),
                     "points", String.valueOf(config.getWarKillPoints())));
-        } else if (config.isCountNormalKills()) {
+        } else if (config.isCountNormalKills() && !killerClan.isAlliedWith(victimClan.getId())) {
 
             int points = config.getNormalKillPoints();
             plugin.getClanManager().addPointsToClan(killerClan, points);
@@ -104,6 +108,14 @@ public class PvPListener implements Listener {
             if (shooter instanceof Player player) {
                 return player;
             }
+        }
+
+        if (event.getDamager() instanceof AreaEffectCloud cloud && cloud.getSource() instanceof Player player) {
+            return player;
+        }
+
+        if (event.getDamager() instanceof Firework firework && firework.getShooter() instanceof Player player) {
+            return player;
         }
 
         return null;

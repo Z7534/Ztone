@@ -9,10 +9,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ClanManager {
 
+    public static final String COOLDOWN_LEAVE = "LEAVE";
+    public static final String COOLDOWN_CREATE_LEGACY = "CREATE";
+
     private final Ztone plugin;
     private final Map<Integer, Clan> clansById;
     private final Map<String, Clan> clansByName;
     private final Map<UUID, Clan> playerClans;
+    private final Map<UUID, Long> leaveCooldownCache = new ConcurrentHashMap<>();
 
     public ClanManager(Ztone plugin) {
         this.plugin = plugin;
@@ -96,6 +100,11 @@ public class ClanManager {
 
             registerClan(clan);
 
+            if (plugin.getActivityLogManager() != null) {
+                plugin.getActivityLogManager().logMember(clan.getId(), leader.getUniqueId(), leader.getName(),
+                        "CLAN_CREATE", leader.getName() + " hat den Clan '" + clan.getName() + "' gegründet");
+            }
+
             return clan;
         }).join();
     }
@@ -150,6 +159,12 @@ public class ClanManager {
     }
 
     public boolean transferLeadership(Clan clan, UUID newLeaderUuid) {
+        ClanMember currentLeader = clan.getMember(clan.getLeaderUuid());
+        String actorName = currentLeader != null ? currentLeader.getName() : "System";
+        return transferLeadership(clan, newLeaderUuid, clan.getLeaderUuid(), actorName);
+    }
+
+    public boolean transferLeadership(Clan clan, UUID newLeaderUuid, UUID actorUuid, String actorName) {
         ClanMember newLeader = clan.getMember(newLeaderUuid);
         if (newLeader == null) {
             return false;
@@ -172,13 +187,18 @@ public class ClanManager {
         updateClanInDatabase(clan);
         plugin.getGlowManager().refresh(clan);
         if (plugin.getActivityLogManager() != null) {
-            plugin.getActivityLogManager().logMember(clan.getId(), newLeaderUuid, newLeader.getName(),
-                    "LEADER_TRANSFER", "Clan-Leitung übertragen an " + newLeader.getName());
+            String safeActor = actorName != null && !actorName.isBlank() ? actorName : "System";
+            plugin.getActivityLogManager().logMember(clan.getId(), actorUuid, safeActor,
+                    "LEADER_TRANSFER", safeActor + " hat die Clan-Leitung an " + newLeader.getName() + " übertragen");
         }
         return true;
     }
 
     public void removeMember(Clan clan, UUID uuid) {
+        removeMember(clan, uuid, true);
+    }
+
+    public void removeMember(Clan clan, UUID uuid, boolean logDefaultLeave) {
         de.Z7534.ztone.clansystem.gui.ClanChestGUI.closeForPlayer(uuid);
         Player player = plugin.getServer().getPlayer(uuid);
         ClanMember existing = clan.getMember(uuid);
@@ -189,9 +209,9 @@ public class ClanManager {
         playerClans.remove(uuid);
         plugin.getDatabaseManager().removeMember(uuid);
 
-        if (plugin.getActivityLogManager() != null) {
+        if (logDefaultLeave && plugin.getActivityLogManager() != null) {
             plugin.getActivityLogManager().logMember(clan.getId(), uuid, removedName,
-                    "MEMBER_LEAVE", removedName + " hat den Clan verlassen / wurde entfernt");
+                    "MEMBER_LEAVE", removedName + " hat den Clan verlassen");
         }
 
         if (player != null) {
@@ -199,6 +219,54 @@ public class ClanManager {
             plugin.getGlowManager().removeFromPlayer(player);
             plugin.getGlowManager().refreshVisibilityForLeavingMember(clan, player);
         }
+    }
+
+    public long applyLeaveCooldown(UUID playerUuid) {
+        if (playerUuid == null) {
+            return 0L;
+        }
+        long durationSeconds = plugin.getConfigManager().getLeaveCooldownSeconds();
+        if (durationSeconds <= 0L) {
+            return 0L;
+        }
+        long expiresAt = System.currentTimeMillis() + (durationSeconds * 1000L);
+        leaveCooldownCache.put(playerUuid, expiresAt);
+        plugin.getDatabaseManager().setCooldown(playerUuid, COOLDOWN_LEAVE, expiresAt);
+        return durationSeconds;
+    }
+
+    public long getLeaveCooldownRemainingSeconds(UUID playerUuid) {
+        if (playerUuid == null) {
+            return 0L;
+        }
+        long now = System.currentTimeMillis();
+        Long cached = leaveCooldownCache.get(playerUuid);
+        if (cached != null) {
+            if (cached > now) {
+                return (cached - now + 999L) / 1000L;
+            }
+            leaveCooldownCache.remove(playerUuid, cached);
+            return 0L;
+        }
+        long leaveExpires = plugin.getDatabaseManager().getCooldown(playerUuid, COOLDOWN_LEAVE);
+        long legacyExpires = plugin.getDatabaseManager().getCooldown(playerUuid, COOLDOWN_CREATE_LEGACY);
+        long effective = Math.max(leaveExpires, legacyExpires);
+        if (effective > now) {
+            leaveCooldownCache.put(playerUuid, effective);
+            return (effective - now + 999L) / 1000L;
+        }
+        return 0L;
+    }
+
+    public boolean clearLeaveCooldown(UUID playerUuid) {
+        if (playerUuid == null) {
+            return false;
+        }
+        boolean hadActive = getLeaveCooldownRemainingSeconds(playerUuid) > 0L;
+        leaveCooldownCache.remove(playerUuid);
+        plugin.getDatabaseManager().clearCooldown(playerUuid, COOLDOWN_LEAVE);
+        plugin.getDatabaseManager().clearCooldown(playerUuid, COOLDOWN_CREATE_LEGACY);
+        return hadActive;
     }
 
     public Clan getClan(int id) {
@@ -296,6 +364,11 @@ public class ClanManager {
 
         if (leveledUp) {
             updateClanInDatabase(clan);
+
+            if (plugin.getActivityLogManager() != null) {
+                plugin.getActivityLogManager().logOther(clan.getId(), null, "System",
+                        "CLAN_LEVEL_UP", "Clan hat Level " + clan.getLevel() + " erreicht!");
+            }
 
             String rewards = levelManager.getRewardsDescription(clan.getLevel());
             for (ClanMember member : clan.getOnlineMembers()) {

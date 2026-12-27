@@ -105,6 +105,8 @@ public class ClanInfoGUI extends AbstractGUI {
                 ? plugin.getWarManager().getActiveWarsForClan(clan.getId()).size()
                 : clan.getActiveWars().size();
         diplomacyLore.add("&7Aktive Kriege: &c" + activeWarCount);
+        diplomacyLore.add("&7Clan-PvP: " + (clan.isClanPvpEnabled() ? "&cAktiv" : "&aAus"));
+        diplomacyLore.add("&7Allianz-PvP: " + (clan.isAllyPvpEnabled() ? "&eAktiv" : "&aAus"));
 
         if (!clan.getAllies().isEmpty()) {
             diplomacyLore.add("");

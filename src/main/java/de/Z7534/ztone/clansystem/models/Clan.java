@@ -34,6 +34,8 @@ public class Clan {
     private int bonusWarps = 0;
     private long warCooldownUntil = 0L;
     private boolean warsEnabled = true;
+    private volatile boolean clanPvpEnabled = false;
+    private volatile boolean allyPvpEnabled = false;
     private boolean inactivityExempt = false;
 
     private Map<UUID, ClanMember> members;
@@ -556,6 +558,47 @@ public class Clan {
 
     public void setWarsEnabled(boolean warsEnabled) {
         this.warsEnabled = warsEnabled;
+    }
+
+    public boolean isClanPvpEnabled() {
+        return clanPvpEnabled;
+    }
+
+    public void setClanPvpEnabled(boolean clanPvpEnabled) {
+        this.clanPvpEnabled = clanPvpEnabled;
+    }
+
+    public boolean isAllyPvpEnabled() {
+        return allyPvpEnabled;
+    }
+
+    public void setAllyPvpEnabled(boolean allyPvpEnabled) {
+        this.allyPvpEnabled = allyPvpEnabled;
+    }
+
+    /**
+     * Prüft, ob Clan-internes Friendly Fire blockiert werden soll.
+     * Blockiert, wenn global disableFriendlyFire aktiv ist und der Clan Clan-PvP NICHT aktiviert hat.
+     */
+    public static boolean shouldBlockClanFriendlyFire(boolean globalDisableFriendlyFire, Clan clan) {
+        if (!globalDisableFriendlyFire || clan == null) {
+            return false;
+        }
+        return !clan.isClanPvpEnabled();
+    }
+
+    /**
+     * Prüft, ob Schaden zwischen zwei verbündeten Clans blockiert werden soll.
+     * Allianz-PvP ist nur erlaubt, wenn BEIDE verbündeten Clans Allianz-PvP aktiviert haben.
+     */
+    public static boolean shouldBlockAllyFriendlyFire(boolean globalDisableAllyFire, Clan clanA, Clan clanB) {
+        if (!globalDisableAllyFire || clanA == null || clanB == null) {
+            return false;
+        }
+        if (!clanA.isAlliedWith(clanB.getId())) {
+            return false;
+        }
+        return !(clanA.isAllyPvpEnabled() && clanB.isAllyPvpEnabled());
     }
 
     public boolean isInactivityExempt() {
