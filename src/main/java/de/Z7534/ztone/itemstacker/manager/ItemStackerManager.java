@@ -189,6 +189,27 @@ public class ItemStackerManager {
     }
 
     /**
+     * Resets the vanilla item despawn timer (5 min / server despawn rate) back to tick 1
+     * without affecting items that explicitly have unlimited lifetime or disabled aging.
+     *
+     * @return true if the despawn timer was reset.
+     */
+    public static boolean resetDespawnTimer(Item item) {
+        if (item == null || !item.isValid() || item.isDead()) {
+            return false;
+        }
+        try {
+            if (item.isUnlimitedLifetime() || !item.willAge()) {
+                return false;
+            }
+            item.setTicksLived(1);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
      * Merges source into target.
      *
      * @return true if source was completely consumed (and removed), false if a remainder stays in source or merge was not possible.
@@ -217,10 +238,7 @@ public class ItemStackerManager {
 
         setStackedAmount(target, newTargetAmount);
         if (config.isResetDespawnTimerOnMerge()) {
-            try {
-                target.setTicksLived(1);
-            } catch (Throwable ignored) {
-            }
+            resetDespawnTimer(target);
         }
 
         if (remainingSource <= 0) {

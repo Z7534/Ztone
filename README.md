@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.14.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.14.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -72,6 +72,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 64. [Changelog v1.13.1](#changelog-v1131)
 65. [Changelog v1.13.2](#changelog-v1132)
 66. [Changelog v1.14.0](#changelog-v1140)
+67. [Changelog v1.14.1](#changelog-v1141)
 
 ---
 
@@ -1470,3 +1471,15 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * **Clan-PvP** erlaubt Friendly Fire innerhalb des eigenen Clans; **Allianz-PvP** erlaubt PvP zwischen verbündeten Clans **ausschließlich dann, wenn BEIDE verbündeten Clans Allianz-PvP aktiviert haben** (inkl. Live-Statusanzeige im `ClanAlliesGUI` & `ClanSettingsGUI`).
   * Vollständig in `clansystem/PvPListener` **und** `pvpmanager/CombatListener` (`Ztone.isClanFriendlyFireBlocked`) integriert; Kills an verbündeten Spielern vergeben keine normalen Clan-Punkte.
 * **Tests:** JUnit-5-Suite (`CoreLogicTest`) um Dauer-Parser, Clan-/Allianz-PvP-Regeln, `VIEW_LOGS`-Rechte, Filter-Zyklus & Config-/Message-Validierung erweitert.
+
+---
+
+## Changelog v1.14.1
+
+### ⏱️ ItemStacker: Vanilla-Despawn-Timer bei jedem Stack-Update aktualisieren
+* **Versionierung:** Plugin auf Version `1.14.1` (`+0.0.1` Patch) angehoben.
+* **Automatisches Despawn-Timer-Reset beim Zusammenfassen & Teil-Aufsammeln (`ItemStackerManager`, `ItemStackerListener`, `ItemStackerConfig`):**
+  * `reset-despawn-timer-on-merge` ist in `itemstacker/config.yml` nun standardmäßig **`true`** und wird für bestehende Server-Configs einmalig über `config-version: 2` automatisch von `false` auf `true` migriert (spätere manuelle Änderungen durch Admins bleiben dauerhaft erhalten).
+  * Immer wenn weitere Items in einen bestehenden Stack zusammengefasst werden (z. B. `120x` → `121x` → …), wird der Vanilla-Item-Despawn-Timer (5 Minuten / `ItemEntity.age` via `setTicksLived(1)`) über `ItemStackerManager.resetDespawnTimer(...)` frisch zurückgesetzt, sodass aktiv wachsende Stacks nicht mitten im Betrieb nach 5 Minuten verschwinden.
+  * Neue Option `reset-despawn-timer-on-pickup: true` (Standard: aktiv): Auch bei einer Teil-Aufnahme eines Stacks durch Spieler, Hopper oder Mobs wird der Vanilla-Despawn-Timer des verbleibenden Rest-Stacks zurückgesetzt (bei vollem Inventar/Hopper ohne Entnahme bleibt der Timer unberührt). Items mit `unlimitedLifetime` oder deaktiviertem Aging (`!willAge()`) werden sicher übersprungen.
+* **Tests:** JUnit-5-Suite (`CoreLogicTest`) um ItemStacker-Config-Defaults, v1→v2-Migration und `resetDespawnTimer(...)`-Guards erweitert.
