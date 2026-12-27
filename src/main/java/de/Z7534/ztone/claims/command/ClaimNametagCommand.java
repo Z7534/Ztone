@@ -103,7 +103,7 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
             return;
         }
 
-        ctx.lookup().resolve(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+        ctx.lookup().resolveOwner(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + playerName));
                 return;
@@ -147,8 +147,7 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
         for (Long id : ids) {
             Claim claim = ctx.claims().getById(id);
             if (claim != null) {
-                String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
-                if (ownerName == null) ownerName = claim.owner().toString();
+                String ownerName = ctx.claims().resolvePlayerName(claim.owner());
                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- ID: §f" + claim.id() + " §7| Name: §e" + claim.name() + " §7| Besitzer: §a" + ownerName + " §7| Welt: §b" + claim.world()));
             } else {
                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- ID: §f" + id + " §c(Claim inaktiv/gelöscht)"));
@@ -157,8 +156,7 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
     }
 
     private void notifyClaimStatus(CommandSender sender, Claim claim, boolean disabled) {
-        String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
-        if (ownerName == null) ownerName = claim.owner().toString();
+        String ownerName = ctx.claims().resolvePlayerName(claim.owner());
         if (disabled) {
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cNametags für Claim §e" + claim.name() + " §7(Besitzer: " + ownerName + ") §4DEAKTIVIERT§c! Spielernamen über den Köpfen sind auf diesem Claim nun ausgeblendet."));
         } else {
@@ -177,6 +175,9 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("off", "on", "toggle", "list"));
             subs.addAll(ctx.claims().getKnownPlayerNames());
+            if (!ctx.claims().claimsOf(de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_UUID).isEmpty()) {
+                subs.add(de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_NAME);
+            }
             StringUtil.copyPartialMatches(args[0], subs, out);
             Collections.sort(out);
             return out;
@@ -184,10 +185,14 @@ public final class ClaimNametagCommand implements CommandExecutor, TabCompleter 
 
         if (args.length == 2) {
             UUID targetUuid = null;
-            for (PlayerData pd : ctx.claims().getAllPlayerData()) {
-                if (pd.name().equalsIgnoreCase(args[0])) {
-                    targetUuid = pd.uuid();
-                    break;
+            if (de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_NAME.equalsIgnoreCase(args[0])) {
+                targetUuid = de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_UUID;
+            } else {
+                for (PlayerData pd : ctx.claims().getAllPlayerData()) {
+                    if (pd.name().equalsIgnoreCase(args[0])) {
+                        targetUuid = pd.uuid();
+                        break;
+                    }
                 }
             }
             if (targetUuid != null) {

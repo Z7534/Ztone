@@ -20,7 +20,27 @@ import java.util.regex.Pattern;
 
 public final class ClaimManager {
 
+    public static final String HIGHTEAM_OWNER_NAME = "HIGHTEAM";
+    public static final UUID HIGHTEAM_OWNER_UUID = UUID.nameUUIDFromBytes(
+            "StoneUniverse:Claims:HIGHTEAM".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
     private static final Pattern START_PERM = Pattern.compile("^claims\\.start\\.(\\d+)$");
+
+    public static boolean isHighTeamOwner(UUID uuid) {
+        return HIGHTEAM_OWNER_UUID.equals(uuid);
+    }
+
+    public static boolean isHighTeamClaim(Claim claim) {
+        return claim != null && isHighTeamOwner(claim.owner());
+    }
+
+    /**
+     * HIGHTEAM-Claims duerfen ausschliesslich von OP-Spielern, Spielern mit Wildcard-Recht {@code *}
+     * oder der Konsole (isOp() == true) verwaltet bzw. geunclaimt werden.
+     */
+    public static boolean canManageHighTeamClaim(org.bukkit.command.CommandSender sender) {
+        return sender != null && (sender.isOp() || sender.hasPermission("*"));
+    }
 
     private final JavaPlugin plugin;
     private final ConfigManager config;
@@ -106,6 +126,7 @@ public final class ClaimManager {
 
     public String resolvePlayerName(UUID uuid) {
         if (uuid == null) return "Konsole";
+        if (isHighTeamOwner(uuid)) return HIGHTEAM_OWNER_NAME;
         PlayerData pd = playerData.get(uuid);
         if (pd != null && pd.name() != null && !pd.name().isBlank()) {
             return pd.name();
@@ -248,6 +269,44 @@ public final class ClaimManager {
         claimRepository.logAsync(current.id(), current.name(), current.world(), actualActor, resolvedActorName, "TRANSFER", details, new HashSet<>(current.chunks()));
 
         mergeAdjacentClaimsFor(newOwner, current.world());
+        return true;
+    }
+
+    /**
+     * Uebertraegt einen inaktiven Claim nach Ablauf der Inaktivitaetsfrist an {@code HIGHTEAM}
+     * statt ihn zu loeschen. Der Claim gehoert fortan keinem Spieler mehr, alle bisherigen
+     * Spieler-Rechte (Trust, Manager, Bans, Clan-/Ally-Trust, Visitor-Rechte) werden entfernt
+     * und benachbarte HIGHTEAM-Claims werden bewusst NICHT automatisch zusammengeführt.
+     */
+    public boolean transferClaimToHighTeam(Claim claim, long offlineDays, UUID actorUuid, String actorName) {
+        if (claim == null) {
+            return false;
+        }
+        Claim current = claimsById.get(claim.id());
+        if (current == null || isHighTeamOwner(current.owner())) {
+            return false;
+        }
+        UUID oldOwner = current.owner();
+        String oldOwnerName = resolvePlayerName(oldOwner);
+
+        current.setOwner(HIGHTEAM_OWNER_UUID);
+        current.trusted().clear();
+        current.managers().clear();
+        current.banned().clear();
+        current.setClanTrustEnabled(false);
+        current.setAllyTrustEnabled(false);
+        current.setBanAll(false);
+        current.setVisitorPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.NONE_MASK);
+
+        final long claimId = current.id();
+        async(() -> claimRepository.transferClaimToHighTeam(claimId, HIGHTEAM_OWNER_UUID));
+
+        UUID actualActor = actorUuid != null ? actorUuid : oldOwner;
+        String resolvedActorName = (actorName != null && !actorName.isBlank()) ? actorName : "AutoInactivityCleanup";
+        String details = "Nach " + offlineDays + " Tagen Inaktivität an " + HIGHTEAM_OWNER_NAME
+                + " übertragen (ehem. Besitzer: " + oldOwnerName + ", " + current.chunks().size() + " Chunks)";
+        claimRepository.logAsync(current.id(), current.name(), current.world(), actualActor, resolvedActorName,
+                "INACTIVITY_TRANSFER", details, new HashSet<>(current.chunks()));
         return true;
     }
 
@@ -870,7 +929,9 @@ public final class ClaimManager {
     public int mergeAllAdjacentClaims() {
         Map<String, Set<UUID>> ownersByWorld = new HashMap<>();
         for (Claim c : claimsById.values()) {
-            ownersByWorld.computeIfAbsent(c.world(), w -> new HashSet<>()).add(c.owner());
+            if (!isHighTeamOwner(c.owner())) {
+                ownersByWorld.computeIfAbsent(c.world(), w -> new HashSet<>()).add(c.owner());
+            }
         }
 
         int totalMerged = 0;
@@ -884,6 +945,9 @@ public final class ClaimManager {
     }
 
     public int mergeAdjacentClaimsFor(UUID owner, String world) {
+        if (isHighTeamOwner(owner)) {
+            return 0;
+        }
         List<Claim> list = new ArrayList<>();
         for (Claim c : claimsById.values()) {
             if (c.owner().equals(owner) && c.world().equals(world)) {

@@ -235,4 +235,98 @@ class CoreLogicTest {
         assertEquals("https://discord.com/api/webhooks/123456789/***", masked);
         assertFalse(masked.contains("super-secret-token-xyz"));
     }
+
+    @Test
+    void highTeamClaimOwnershipAndPermissionsAreStrictlyEnforced() throws Exception {
+        var highTeamUuid = de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_UUID;
+        assertEquals("HIGHTEAM", de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_NAME);
+        assertTrue(de.Z7534.ztone.claims.manager.ClaimManager.isHighTeamOwner(highTeamUuid));
+        assertFalse(de.Z7534.ztone.claims.manager.ClaimManager.isHighTeamOwner(java.util.UUID.randomUUID()));
+        // Must never collide with an offline-mode player named "HIGHTEAM"
+        var offlineNamedHighTeam = java.util.UUID.nameUUIDFromBytes(
+                "OfflinePlayer:HIGHTEAM".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertNotEquals(offlineNamedHighTeam, highTeamUuid);
+
+        var claim = new de.Z7534.ztone.claims.model.Claim(1L, highTeamUuid, "Claim #1", "world");
+        assertTrue(de.Z7534.ztone.claims.manager.ClaimManager.isHighTeamClaim(claim));
+        assertFalse(claim.isOwner(java.util.UUID.randomUUID()));
+        assertFalse(claim.hasPermission(java.util.UUID.randomUUID(), de.Z7534.ztone.claims.model.ClaimPermission.BUILD));
+
+        var opSender = mockSender(true, java.util.Set.of());
+        var wildcardSender = mockSender(false, java.util.Set.of("*"));
+        var staffOnlySender = mockSender(false, java.util.Set.of("claims.admin", "claims.admin.unclaim", "claims.admin.bypass"));
+        var normalPlayer = mockSender(false, java.util.Set.of("claims.use"));
+
+        assertTrue(de.Z7534.ztone.claims.manager.ClaimManager.canManageHighTeamClaim(opSender));
+        assertTrue(de.Z7534.ztone.claims.manager.ClaimManager.canManageHighTeamClaim(wildcardSender));
+        assertFalse(de.Z7534.ztone.claims.manager.ClaimManager.canManageHighTeamClaim(staffOnlySender));
+        assertFalse(de.Z7534.ztone.claims.manager.ClaimManager.canManageHighTeamClaim(normalPlayer));
+        assertFalse(de.Z7534.ztone.claims.manager.ClaimManager.canManageHighTeamClaim(null));
+
+        try (var in = getClass().getClassLoader().getResourceAsStream("claims/messages.yml")) {
+            assertNotNull(in, "claims/messages.yml missing from resources");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            String denied = yml.getString("highteam-unclaim-denied");
+            assertNotNull(denied, "Missing claims message key: highteam-unclaim-denied");
+            assertFalse(denied.isBlank());
+        }
+    }
+
+    @Test
+    void clanInactivitySelectsLastOnlineMemberAndComputesPayoutSafely() {
+        var leader = java.util.UUID.randomUUID();
+        var olderMember = java.util.UUID.randomUUID();
+        var latestMember = java.util.UUID.randomUUID();
+
+        var seen = new java.util.LinkedHashMap<java.util.UUID, Long>();
+        seen.put(leader, 1_700_000_000_000L);
+        seen.put(olderMember, 1_699_000_000_000L);
+        seen.put(latestMember, 1_705_000_000_000L);
+
+        var picked = de.Z7534.ztone.clansystem.managers.ClanInactivityManager.selectMostRecentMember(seen, leader);
+        assertNotNull(picked);
+        assertEquals(latestMember, picked.uuid());
+        assertEquals(1_705_000_000_000L, picked.lastSeen());
+
+        // Tie-breaker prefers leader
+        var tied = new java.util.LinkedHashMap<java.util.UUID, Long>();
+        tied.put(olderMember, 1_705_000_000_000L);
+        tied.put(leader, 1_705_000_000_000L);
+        var tiedPicked = de.Z7534.ztone.clansystem.managers.ClanInactivityManager.selectMostRecentMember(tied, leader);
+        assertNotNull(tiedPicked);
+        assertEquals(leader, tiedPicked.uuid());
+
+        // Empty member map falls back to leader
+        var fallback = de.Z7534.ztone.clansystem.managers.ClanInactivityManager.selectMostRecentMember(java.util.Map.of(), leader);
+        assertNotNull(fallback);
+        assertEquals(leader, fallback.uuid());
+
+        // Payout computation handles positive, rounding, zero, debt, NaN/Infinity
+        assertEquals(1234.57, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(1234.567));
+        assertEquals(500.0, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(500.0));
+        assertEquals(0.0, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(0.0));
+        assertEquals(0.0, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(0.001));
+        assertEquals(0.0, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(-2500.0));
+        assertEquals(0.0, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(Double.NaN));
+        assertEquals(0.0, de.Z7534.ztone.clansystem.managers.ClanInactivityManager.computePayoutAmount(Double.POSITIVE_INFINITY));
+    }
+
+    private static org.bukkit.command.CommandSender mockSender(boolean op, java.util.Set<String> perms) {
+        return (org.bukkit.command.CommandSender) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.command.CommandSender.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.command.CommandSender.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "isOp" -> op;
+                    case "hasPermission" -> {
+                        if (args != null && args.length == 1 && args[0] instanceof String s) {
+                            yield perms.contains(s);
+                        }
+                        yield false;
+                    }
+                    case "getName" -> op ? "OpAdmin" : "User";
+                    default -> null;
+                }
+        );
+    }
 }

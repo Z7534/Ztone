@@ -245,6 +245,40 @@ public final class ClaimRepository {
         }
     }
 
+    /**
+     * Uebertraegt einen Claim atomar an den virtuellen HIGHTEAM-Besitzer und entfernt
+     * saemtliche spielerbezogenen Zugriffslisten (Trust, Manager, Bans) sowie Flags.
+     */
+    public void transferClaimToHighTeam(long claimId, UUID highTeamOwner) {
+        synchronized (db) {
+            try {
+                db.inTransaction(c -> {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "UPDATE claims_claims SET owner_uuid = ?, visitor_perm_mask = 0, "
+                                    + "clan_trust_enabled = 0, ally_trust_enabled = 0, ban_all = 0 WHERE id = ?")) {
+                        ps.setString(1, highTeamOwner.toString());
+                        ps.setLong(2, claimId);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = c.prepareStatement("DELETE FROM claims_trust WHERE claim_id = ?")) {
+                        ps.setLong(1, claimId);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = c.prepareStatement("DELETE FROM claims_managers WHERE claim_id = ?")) {
+                        ps.setLong(1, claimId);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = c.prepareStatement("DELETE FROM claims_bans WHERE claim_id = ?")) {
+                        ps.setLong(1, claimId);
+                        ps.executeUpdate();
+                    }
+                });
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Übertragen eines inaktiven Claims an HIGHTEAM (Claim #" + claimId + ")", e);
+            }
+        }
+    }
+
     public void updateVisitorMask(long claimId, int mask) {
         synchronized (db) {
             try (Connection c = db.getConnection();
@@ -498,7 +532,9 @@ public final class ClaimRepository {
                             ownerUuid = UUID.fromString(ownerStr);
                         } catch (Exception ignored) {}
                         if (playerName == null || playerName.isBlank()) {
-                            if (ownerUuid != null) {
+                            if (de.Z7534.ztone.claims.manager.ClaimManager.isHighTeamOwner(ownerUuid)) {
+                                playerName = de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_NAME;
+                            } else if (ownerUuid != null) {
                                 org.bukkit.OfflinePlayer op = org.bukkit.Bukkit.getOfflinePlayer(ownerUuid);
                                 playerName = op.getName() != null ? op.getName() : ownerStr;
                             } else {

@@ -35,6 +35,17 @@ public final class PlayerLookupService {
     public record Resolved(UUID uuid, String name) {
     }
 
+    /**
+     * Loest einen Claim-Besitzernamen auf, einschliesslich des virtuellen System-Besitzers {@code HIGHTEAM}.
+     */
+    public CompletableFuture<Optional<Resolved>> resolveOwner(String rawName) {
+        if (rawName != null && ClaimManager.HIGHTEAM_OWNER_NAME.equalsIgnoreCase(rawName.trim())) {
+            return CompletableFuture.completedFuture(Optional.of(
+                    new Resolved(ClaimManager.HIGHTEAM_OWNER_UUID, ClaimManager.HIGHTEAM_OWNER_NAME)));
+        }
+        return resolve(rawName);
+    }
+
     public CompletableFuture<Optional<Resolved>> resolve(String rawName) {
 
         org.bukkit.entity.Player online = Bukkit.getPlayerExact(rawName);

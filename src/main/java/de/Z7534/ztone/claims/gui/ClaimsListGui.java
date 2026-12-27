@@ -58,7 +58,7 @@ public final class ClaimsListGui extends Gui {
 
             List<Component> lore = new ArrayList<>();
             if (claim.isManager(viewer.getUniqueId()) && !claim.isOwner(viewer.getUniqueId())) {
-                String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
+                String ownerName = ctx.claims().resolvePlayerName(claim.owner());
                 if (ownerName == null) ownerName = claim.owner().toString().substring(0, 8);
                 lore.add(Text.line("<gold><bold>★ Truster (Verwalter)</bold></gold>"));
                 lore.add(Text.line("<gray>Besitzer: <white>" + ownerName));

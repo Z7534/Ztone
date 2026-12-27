@@ -2,6 +2,7 @@ package de.Z7534.ztone.claims.command;
 
 import de.Z7534.ztone.claims.ClaimsContext;
 import de.Z7534.ztone.claims.manager.BypassManager;
+import de.Z7534.ztone.claims.manager.ClaimManager;
 import de.Z7534.ztone.claims.manager.ClaimNametagManager;
 import de.Z7534.ztone.claims.manager.PvPClaimBypassManager;
 import de.Z7534.ztone.claims.model.ChunkPos;
@@ -180,7 +181,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String name = args[1];
-        ctx.lookup().resolve(name).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+        ctx.lookup().resolveOwner(name).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + name));
                 return;
@@ -300,6 +301,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                 case "ADMIN_UNCLAIM" -> "§4[ADMIN-UNCLAIM]";
                 case "DELETE" -> "§4[GELÖSCHT]";
                 case "TRANSFER" -> "§b[TRANSFER]";
+                case "INACTIVITY_TRANSFER" -> "§6[HIGHTEAM-ÜBERNAHME]";
                 case "MERGE" -> "§d[MERGE]";
                 default -> "§e[" + entry.action() + "]";
             };
@@ -387,12 +389,24 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleUnclaim(CommandSender sender, String[] args) {
-        if (!requirePerm(sender, "claims.admin.unclaim")) return;
+        if (!sender.hasPermission("claims.admin.unclaim") && !ClaimManager.canManageHighTeamClaim(sender)) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+            return;
+        }
         if (args.length < 3) {
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cVerwendung: /staffclaim unclaim <spieler> <claimnr>"));
             return;
         }
         withClaim(sender, args[1], args[2], claim -> {
+            if (ClaimManager.isHighTeamClaim(claim)) {
+                if (!ClaimManager.canManageHighTeamClaim(sender)) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("highteam-unclaim-denied")));
+                    return;
+                }
+            } else if (!sender.hasPermission("claims.admin.unclaim")) {
+                sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+                return;
+            }
             UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
             String actorName = sender.getName();
             ctx.claims().deleteClaim(claim, actorUuid, actorName);
@@ -401,7 +415,10 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleUnclaimHere(CommandSender sender) {
-        if (!requirePerm(sender, "claims.admin.unclaim")) return;
+        if (!sender.hasPermission("claims.admin.unclaim") && !ClaimManager.canManageHighTeamClaim(sender)) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+            return;
+        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("player-only")));
             return;
@@ -411,6 +428,15 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cHier befindet sich kein Claim."));
             return;
         }
+        if (ClaimManager.isHighTeamClaim(claim)) {
+            if (!ClaimManager.canManageHighTeamClaim(sender)) {
+                sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("highteam-unclaim-denied")));
+                return;
+            }
+        } else if (!sender.hasPermission("claims.admin.unclaim")) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+            return;
+        }
         UUID actorUuid = player.getUniqueId();
         String actorName = player.getName();
         ctx.claims().deleteClaim(claim, actorUuid, actorName);
@@ -418,7 +444,10 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleUnclaimHereOnly(CommandSender sender) {
-        if (!requirePerm(sender, "claims.admin.unclaim")) return;
+        if (!sender.hasPermission("claims.admin.unclaim") && !ClaimManager.canManageHighTeamClaim(sender)) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
+            return;
+        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("player-only")));
             return;
@@ -428,6 +457,15 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         Claim claim = ctx.claims().getClaimAt(pos);
         if (claim == null) {
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cHier befindet sich kein Claim."));
+            return;
+        }
+        if (ClaimManager.isHighTeamClaim(claim)) {
+            if (!ClaimManager.canManageHighTeamClaim(sender)) {
+                sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("highteam-unclaim-denied")));
+                return;
+            }
+        } else if (!sender.hasPermission("claims.admin.unclaim")) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("no-permission")));
             return;
         }
         UUID actorUuid = player.getUniqueId();
@@ -449,12 +487,18 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         String action = args[3].toLowerCase(Locale.ROOT);
 
         if (args[2].equalsIgnoreCase("all") || args[2].equals("*")) {
-            ctx.lookup().resolve(args[1]).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+            ctx.lookup().resolveOwner(args[1]).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
                 if (opt.isEmpty()) {
                     sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + args[1]));
                     return;
                 }
                 var ownerResolved = opt.get();
+                if (ClaimManager.isHighTeamOwner(ownerResolved.uuid())
+                        && !action.equals("list")
+                        && !ClaimManager.canManageHighTeamClaim(sender)) {
+                    sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("highteam-unclaim-denied")));
+                    return;
+                }
                 List<Claim> claims = ctx.claims().claimsOf(ownerResolved.uuid());
                 if (claims.isEmpty()) {
                     sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§c" + ownerResolved.name() + " besitzt keine Claims."));
@@ -522,6 +566,10 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                     }
                 }
                 case "add", "remove" -> {
+                    if (ClaimManager.isHighTeamClaim(claim) && !ClaimManager.canManageHighTeamClaim(sender)) {
+                        sender.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("highteam-unclaim-denied")));
+                        return;
+                    }
                     if (args.length < 5) {
                         sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cEs fehlt der Zielspieler."));
                         return;
@@ -636,8 +684,12 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 2) {
             switch (sub) {
-                case "addclaims", "removeclaims", "info", "loginfo", "tp", "unclaim", "trust", "ban", "merge" -> {
+                case "addclaims", "removeclaims", "merge" -> {
                     StringUtil.copyPartialMatches(args[1], getKnownPlayerNames(), out);
+                    Collections.sort(out);
+                }
+                case "info", "loginfo", "tp", "unclaim", "trust", "ban" -> {
+                    StringUtil.copyPartialMatches(args[1], getKnownOwnerNames(), out);
                     Collections.sort(out);
                 }
                 case "bypass" -> {
@@ -735,12 +787,26 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         return names;
     }
 
+    private List<String> getKnownOwnerNames() {
+        Set<String> nameSet = new HashSet<>(ctx.claims().getKnownPlayerNames());
+        if (!ctx.claims().claimsOf(ClaimManager.HIGHTEAM_OWNER_UUID).isEmpty()) {
+            nameSet.add(ClaimManager.HIGHTEAM_OWNER_NAME);
+        }
+        List<String> names = new ArrayList<>(nameSet);
+        Collections.sort(names);
+        return names;
+    }
+
     private List<String> claimNumbersFor(String playerName) {
         UUID targetUuid = null;
-        for (PlayerData pd : ctx.claims().getAllPlayerData()) {
-            if (pd.name().equalsIgnoreCase(playerName)) {
-                targetUuid = pd.uuid();
-                break;
+        if (ClaimManager.HIGHTEAM_OWNER_NAME.equalsIgnoreCase(playerName)) {
+            targetUuid = ClaimManager.HIGHTEAM_OWNER_UUID;
+        } else {
+            for (PlayerData pd : ctx.claims().getAllPlayerData()) {
+                if (pd.name().equalsIgnoreCase(playerName)) {
+                    targetUuid = pd.uuid();
+                    break;
+                }
             }
         }
         if (targetUuid == null) {
@@ -762,7 +828,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cUngültige Claim-Nummer: " + claimNrArg));
             return;
         }
-        ctx.lookup().resolve(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+        ctx.lookup().resolveOwner(playerName).thenAccept(opt -> Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
             if (opt.isEmpty()) {
                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cSpieler nicht gefunden: " + playerName));
                 return;
@@ -845,7 +911,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                     ctx.claims().savePlayerAsync(pd);
                     if (newState) {
                         sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Abmelde-Schutz für <white>" + resolved.name()
-                                + " <green>aktiviert! Seine Claims werden bei Inaktivität nicht gelöscht."));
+                                + " <green>aktiviert! Seine Claims werden bei Inaktivität nicht an " + ClaimManager.HIGHTEAM_OWNER_NAME + " übertragen."));
                     } else {
                         sender.sendMessage(Text.line(ctx.config().prefix() + "<yellow>Abmelde-Schutz für <white>" + resolved.name()
                                 + " <yellow>deaktiviert. Es gilt wieder die " + ctx.config().inactivityCleanupDays() + "-Tage-Regel."));
@@ -895,7 +961,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(Text.line("<dark_gray> • <gray>Claims: <white>" + claimCount));
                     sender.sendMessage(Text.line("<dark_gray> • <gray>Abmelde-Schutz: " + (pd.inactivityExempt() ? "<green>Aktiv (geschützt)" : "<red>Inaktiv")));
                     if (!online && !pd.inactivityExempt()) {
-                        sender.sendMessage(Text.line("<dark_gray> • <gray>Verbleibend bis Cleanup: " + (remainingDays > 0 ? "<yellow>" + remainingDays + " Tag(e)" : "<red>Fällig!")));
+                        sender.sendMessage(Text.line("<dark_gray> • <gray>Verbleibend bis " + ClaimManager.HIGHTEAM_OWNER_NAME + "-Übernahme: " + (remainingDays > 0 ? "<yellow>" + remainingDays + " Tag(e)" : "<red>Fällig!")));
                     }
                 }));
             }
@@ -986,7 +1052,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             }
             int totalClaims = candidates.stream().mapToInt(c -> c.claimCount()).sum();
             sender.sendMessage(Text.line(ctx.config().prefix() + "<yellow>Vorschau: <white>" + totalClaims + " Claim(s) <yellow>von <white>"
-                    + candidates.size() + " Spieler(n) <yellow>(>" + days + " Tage offline):"));
+                    + candidates.size() + " Spieler(n) <yellow>(>" + days + " Tage offline) → Übertragung an <gold>" + ClaimManager.HIGHTEAM_OWNER_NAME + "<yellow>:"));
             int limit = Math.min(10, candidates.size());
             for (int i = 0; i < limit; i++) {
                 var c = candidates.get(i);
@@ -1001,11 +1067,12 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
 
         UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
         var result = ctx.inactivity().cleanupInactive(days, actorUuid, sender.getName());
-        if (result.deletedClaims() == 0) {
-            sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Keine inaktiven Claims (>" + days + " Tage offline) zum Entfernen gefunden."));
+        if (result.transferredClaims() == 0) {
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Keine inaktiven Claims (>" + days + " Tage offline) zum Übertragen gefunden."));
         } else {
-            sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Cleanup abgeschlossen: <white>" + result.deletedClaims()
-                    + " Claim(s) <green>von <white>" + result.affectedPlayers() + " Spieler(n) <green>entfernt."));
+            sender.sendMessage(Text.line(ctx.config().prefix() + "<green>Cleanup abgeschlossen: <white>" + result.transferredClaims()
+                    + " Claim(s) <green>von <white>" + result.affectedPlayers() + " Spieler(n) <green>an <gold>"
+                    + ClaimManager.HIGHTEAM_OWNER_NAME + " <green>übertragen."));
         }
     }
 }

@@ -119,7 +119,7 @@ public final class ActivityManager {
         } else if (claim.owner().equals(player.getUniqueId())) {
             msg = Text.line(config.message("entry-own-claim"));
         } else {
-            String ownerName = Bukkit.getOfflinePlayer(claim.owner()).getName();
+            String ownerName = claimManager.resolvePlayerName(claim.owner());
             msg = Text.line(config.message("entry-foreign-claim"), Map.of("besitzer", ownerName != null ? ownerName : "?"));
         }
         player.sendActionBar(msg);

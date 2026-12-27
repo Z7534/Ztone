@@ -20,6 +20,9 @@ import java.util.*;
  * laenger als {@code inactivity-cleanup.days} (Standard: 40 Tage) nicht online waren,
  * wird der Clan automatisch aufgeloest – ausser der Clan ist per Admin-Befehl
  * ({@code /clanadmin inactivity exempt <clan>}) abgemeldet/geschuetzt.
+ * Befindet sich Guthaben in der Clankasse ({@code balance > 0}), wird der gesamte Betrag
+ * vor der Aufloesung per Vault-Economy auf das Konto des zuletzt online gewesenen
+ * Clan-Mitglieds ausgezahlt.
  * Sobald sich auch nur ein einziges Mitglied einloggt, wird dessen Timer sofort zurueckgesetzt.
  */
 public class ClanInactivityManager {
@@ -30,14 +33,20 @@ public class ClanInactivityManager {
     private final Ztone plugin;
     private BukkitTask task;
 
+    public record LastActiveMember(UUID uuid, long lastSeen) {
+    }
+
     public record ClanActivityStatus(boolean anyOnline, long mostRecentLastSeen,
-                                     long offlineDays, String mostRecentMemberName) {
+                                     long offlineDays, UUID mostRecentMemberUuid,
+                                     String mostRecentMemberName) {
     }
 
-    public record InactiveClanCandidate(Clan clan, long offlineDays, String lastActiveMemberName, int memberCount) {
+    public record InactiveClanCandidate(Clan clan, long offlineDays,
+                                        UUID lastActiveMemberUuid, String lastActiveMemberName,
+                                        int memberCount) {
     }
 
-    public record CleanupResult(int deletedClans) {
+    public record CleanupResult(int deletedClans, int paidOutClans, double totalPaidOut, int skippedPayoutErrors) {
     }
 
     public record ClanRestoreResult(int restoredClans, int restoredMembers, int skippedExistingClans, int scannedBackups) {
@@ -137,6 +146,60 @@ public class ClanInactivityManager {
     }
 
     /**
+     * Ermittelt anhand der effektiven {@code lastSeen}-Zeitstempel das Mitglied, das zuletzt online war.
+     * Bei identischem Zeitstempel wird der Clan-Leader bevorzugt; bei leerer Mitgliederliste gilt
+     * {@code fallbackLeaderUuid} als Fallback.
+     */
+    public static LastActiveMember selectMostRecentMember(Map<UUID, Long> memberLastSeen, UUID fallbackLeaderUuid) {
+        UUID bestUuid = null;
+        long bestSeen = Long.MIN_VALUE;
+        if (memberLastSeen != null) {
+            for (Map.Entry<UUID, Long> entry : memberLastSeen.entrySet()) {
+                UUID uuid = entry.getKey();
+                if (uuid == null) {
+                    continue;
+                }
+                long seen = entry.getValue() != null ? entry.getValue() : 0L;
+                if (bestUuid == null || seen > bestSeen
+                        || (seen == bestSeen && uuid.equals(fallbackLeaderUuid))) {
+                    bestUuid = uuid;
+                    bestSeen = seen;
+                }
+            }
+        }
+        if (bestUuid == null && fallbackLeaderUuid != null) {
+            return new LastActiveMember(fallbackLeaderUuid, 0L);
+        }
+        return bestUuid != null ? new LastActiveMember(bestUuid, Math.max(0L, bestSeen)) : null;
+    }
+
+    /**
+     * Berechnet den auszahlbaren Betrag aus einer Clankasse (auf 2 Nachkommastellen gerundet).
+     * Negative Werte (Schulden) oder ungueltige Werte ergeben {@code 0.0}.
+     */
+    public static double computePayoutAmount(double rawBalance) {
+        if (!Double.isFinite(rawBalance) || rawBalance <= 0.0) {
+            return 0.0;
+        }
+        double rounded = Math.round(rawBalance * 100.0) / 100.0;
+        return rounded > 0.0 ? rounded : 0.0;
+    }
+
+    private static String resolveMemberDisplayName(Clan clan, UUID uuid) {
+        if (uuid == null) {
+            return "-";
+        }
+        if (clan != null) {
+            ClanMember m = clan.getMember(uuid);
+            if (m != null && m.getName() != null && !m.getName().isBlank()) {
+                return m.getName();
+            }
+        }
+        OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
+        return op.getName() != null ? op.getName() : uuid.toString();
+    }
+
+    /**
      * Ermittelt den juengsten Aktivitaetszeitpunkt ueber ALLE Mitglieder des Clans.
      * Nur wenn wirklich ALLE Mitglieder laenger als X Tage offline sind, gilt der Clan als inaktiv.
      */
@@ -145,23 +208,24 @@ public class ClanInactivityManager {
         if (clan.getMembers().isEmpty()) {
             long ref = clan.getCreatedAt() > 0L ? clan.getCreatedAt() : now;
             long diffDays = Math.max(0L, now - ref) / MILLIS_PER_DAY;
-            return new ClanActivityStatus(false, ref, diffDays, "-");
+            UUID fallbackUuid = clan.getLeaderUuid();
+            return new ClanActivityStatus(false, ref, diffDays, fallbackUuid, resolveMemberDisplayName(clan, fallbackUuid));
         }
 
-        long maxLastSeen = 0L;
-        String latestMemberName = "-";
+        Map<UUID, Long> effectiveSeen = new LinkedHashMap<>();
         for (ClanMember member : clan.getMembers().values()) {
             if (member.isOnline()) {
-                return new ClanActivityStatus(true, now, 0L, member.getName());
+                return new ClanActivityStatus(true, now, 0L, member.getUuid(), member.getName());
             }
-            long seen = resolveEffectiveMemberLastSeen(member);
-            if (seen > maxLastSeen) {
-                maxLastSeen = seen;
-                latestMemberName = member.getName();
-            }
+            effectiveSeen.put(member.getUuid(), resolveEffectiveMemberLastSeen(member));
         }
+
+        LastActiveMember latest = selectMostRecentMember(effectiveSeen, clan.getLeaderUuid());
+        UUID latestUuid = latest != null ? latest.uuid() : clan.getLeaderUuid();
+        long maxLastSeen = latest != null ? latest.lastSeen() : 0L;
+        String latestMemberName = resolveMemberDisplayName(clan, latestUuid);
         long diffDays = Math.max(0L, now - maxLastSeen) / MILLIS_PER_DAY;
-        return new ClanActivityStatus(false, maxLastSeen, diffDays, latestMemberName);
+        return new ClanActivityStatus(false, maxLastSeen, diffDays, latestUuid, latestMemberName);
     }
 
     public List<InactiveClanCandidate> findInactiveClans(int thresholdDays) {
@@ -182,6 +246,7 @@ public class ClanInactivityManager {
                 candidates.add(new InactiveClanCandidate(
                         clan,
                         status.offlineDays(),
+                        status.mostRecentMemberUuid(),
                         status.mostRecentMemberName(),
                         clan.getMemberCount()
                 ));
@@ -205,19 +270,92 @@ public class ClanInactivityManager {
     public CleanupResult cleanupInactiveClans(int thresholdDays, String initiatorName) {
         List<InactiveClanCandidate> candidates = findInactiveClans(thresholdDays);
         int deleted = 0;
+        int paidOutClans = 0;
+        double totalPaidOut = 0.0;
+        int skippedPayoutErrors = 0;
+        EconomyManager eco = plugin.getEconomyManager();
+
         for (InactiveClanCandidate candidate : candidates) {
             Clan clan = candidate.clan();
             if (plugin.getClanManager().getClan(clan.getId()) == null) {
                 continue;
             }
+            if (clan.getMembers().values().stream().anyMatch(ClanMember::isOnline)) {
+                continue;
+            }
+
             String clanName = clan.getName();
+            UUID recipientUuid = candidate.lastActiveMemberUuid() != null
+                    ? candidate.lastActiveMemberUuid()
+                    : clan.getLeaderUuid();
+            String recipientName = (candidate.lastActiveMemberName() != null && !"-".equals(candidate.lastActiveMemberName()))
+                    ? candidate.lastActiveMemberName()
+                    : resolveMemberDisplayName(clan, recipientUuid);
+
+            double rawBalance;
+            double payoutAmount;
+            synchronized (clan) {
+                rawBalance = clan.getBalance();
+                payoutAmount = computePayoutAmount(rawBalance);
+                if (payoutAmount > 0.0) {
+                    clan.setBalance(0.0);
+                }
+            }
+
+            if (payoutAmount > 0.0) {
+                String formattedPayout = eco != null
+                        ? eco.format(payoutAmount)
+                        : String.format(Locale.GERMANY, "%,.2f $", payoutAmount);
+
+                if (recipientUuid == null) {
+                    synchronized (clan) {
+                        clan.setBalance(rawBalance);
+                    }
+                    skippedPayoutErrors++;
+                    plugin.getLogger().warning("[Clan-Inactivity] Clan '" + clanName + "' hat " + formattedPayout
+                            + " in der Clankasse, aber kein Zielspieler konnte ermittelt werden – Löschung übersprungen.");
+                    continue;
+                }
+
+                if (eco == null || !eco.hasEconomy()) {
+                    synchronized (clan) {
+                        clan.setBalance(rawBalance);
+                    }
+                    skippedPayoutErrors++;
+                    plugin.getLogger().warning("[Clan-Inactivity] Clan '" + clanName + "' hat " + formattedPayout
+                            + " in der Clankasse, aber keine Vault-Economy ist verfügbar – Löschung übersprungen, damit kein Guthaben verloren geht.");
+                    continue;
+                }
+
+                OfflinePlayer recipient = Bukkit.getOfflinePlayer(recipientUuid);
+                if (!eco.depositPlayer(recipient, payoutAmount)) {
+                    synchronized (clan) {
+                        clan.setBalance(rawBalance);
+                    }
+                    skippedPayoutErrors++;
+                    plugin.getLogger().warning("[Clan-Inactivity] Auszahlung der Clankasse (" + formattedPayout
+                            + ") von Clan '" + clanName + "' an " + recipientName + " (" + recipientUuid
+                            + ") fehlgeschlagen – Löschung übersprungen.");
+                    continue;
+                }
+
+                paidOutClans++;
+                totalPaidOut = Math.round((totalPaidOut + payoutAmount) * 100.0) / 100.0;
+                plugin.getLogger().info("[Clan-Inactivity] Clankasse (" + formattedPayout + ") von Clan '" + clanName
+                        + "' wurde an den zuletzt aktiven Spieler " + recipientName + " (" + recipientUuid + ") ausgezahlt.");
+            }
+
             plugin.getClanManager().disbandClan(clan);
             deleted++;
+            String payoutNote = payoutAmount > 0.0
+                    ? (", Clankasse " + (eco != null ? eco.format(payoutAmount) : String.format(Locale.GERMANY, "%,.2f $", payoutAmount))
+                            + " -> " + recipientName)
+                    : "";
             plugin.getLogger().info("[Clan-Inactivity] Clan '" + clanName + "' (" + candidate.memberCount()
-                    + " Mitglieder, zuletzt aktiv: " + candidate.lastActiveMemberName()
-                    + " vor " + candidate.offlineDays() + " Tagen) wurde von " + initiatorName + " entfernt.");
+                    + " Mitglieder, zuletzt aktiv: " + recipientName
+                    + " vor " + candidate.offlineDays() + " Tagen" + payoutNote + ") wurde von " + initiatorName + " entfernt.");
         }
-        return new CleanupResult(deleted);
+        return new CleanupResult(deleted, paidOutClans, totalPaidOut, skippedPayoutErrors);
     }
 
     public void runAutoCleanup() {
@@ -227,8 +365,13 @@ public class ClanInactivityManager {
         int days = plugin.getConfigManager().getClanInactivityCleanupDays();
         CleanupResult result = cleanupInactiveClans(days, "InactivityCleanup");
         if (result.deletedClans() > 0) {
+            EconomyManager eco = plugin.getEconomyManager();
+            String payoutSummary = result.totalPaidOut() > 0.0
+                    ? " (ausgezahlte Clankassen: " + (eco != null ? eco.format(result.totalPaidOut()) : String.format(Locale.GERMANY, "%,.2f $", result.totalPaidOut()))
+                            + " aus " + result.paidOutClans() + " Clan(s))"
+                    : "";
             plugin.getLogger().info("[Clan-Inactivity] Auto-Cleanup abgeschlossen: "
-                    + result.deletedClans() + " inaktive(r) Clan(s) (alle Mitglieder >" + days + " Tage offline) entfernt.");
+                    + result.deletedClans() + " inaktive(r) Clan(s) (alle Mitglieder >" + days + " Tage offline) entfernt" + payoutSummary + ".");
         }
     }
 

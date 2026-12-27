@@ -180,6 +180,9 @@ public final class ConfigManager {
         if ("worldguard-protected".equals(key)) {
             return messages.getString("worldguard-protected", "<red>\u026a\u0274 \u1d05\u026a\u1d07\ua731\u1d07\u1d0d \u1d21\u1d0f\u0280\u029f\u1d05\u0262\u1d1c\u1d00\u0280\u1d05-\u0280\u1d07\u0262\u026a\u1d0f\u0274 \u1d0b\u1d00\u0274\u0274 \u0274\u026a\u1d04\u029c\u1d1b \u0262\u1d07\u1d04\u029f\u1d00\u026a\u1d0d\u1d1b \u1d21\u1d07\u0280\u1d05\u1d07\u0274.</red>");
         }
+        if ("highteam-unclaim-denied".equals(key)) {
+            return "<red>ᴅɪᴇꜱᴇʀ ᴄʟᴀɪᴍ ɢᴇʜöʀᴛ ᴅᴇᴍ ʜɪɢʜᴛᴇᴀᴍ! ɴᴜʀ ᴏᴘ-ꜱᴘɪᴇʟᴇʀ ᴏᴅᴇʀ ꜱᴘɪᴇʟᴇʀ ᴍɪᴛ *-ʀᴇᴄʜᴛᴇɴ ᴋöɴɴᴇɴ ɪʜɴ ᴜɴᴄʟᴀɪᴍᴇɴ.";
+        }
         return "<red>Fehlende Nachricht: " + key;
     }
 

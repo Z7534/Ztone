@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.12.2).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.13.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -68,6 +68,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 60. [Changelog v1.12.0](#changelog-v1120)
 61. [Changelog v1.12.1](#changelog-v1121)
 62. [Changelog v1.12.2](#changelog-v1122)
+63. [Changelog v1.13.0](#changelog-v1130)
 
 ---
 
@@ -1407,3 +1408,20 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **Versionierung:** Plugin auf Version `1.12.2` (`+0.0.1` Patch) angehoben.
 * **Anti-Cheat-Setbacks im Kampf (`ActionBlockListener`):** Erlaubt `ZProtect`-Setback-Teleports (Metadata `zprotect_setback`) während aktivem Combat-Tag, statt sie als Spieler-Teleport zu blockieren.
 * **Border-Pushback Whitelisting (`BorderHoppingManager`):** Setzt vor `event.setTo(...)`-Rücksetzungen kurzzeitig die Metadata `zprotect_exempt_move` (1500 ms), sodass `ZProtect` keinen `Speed`/`Step`-False-Positive auslöst.
+
+---
+
+## Changelog v1.13.0
+
+### 🏛️ Claims 40-Tage-Inaktivität → `HIGHTEAM`-Übernahme & Clan-Auto-Deletion Kassen-Auszahlung
+* **Versionierung:** Plugin auf Version `1.13.0` (`+0.1.0` Minor) angehoben.
+* **Claims 40-Tage-Inaktivität (`ClaimInactivityManager`, `ClaimManager`, `ClaimRepository`, `StaffClaimCommand`):**
+  * Inaktive Claims (>40 Tage offline, sofern nicht per `/staffclaim inactivity exempt` geschützt) werden **nicht mehr gelöscht**, sondern automatisch an den virtuellen System-Besitzer **`HIGHTEAM`** übertragen (`INACTIVITY_TRANSFER` im Claim-Log inkl. ehemaligem Besitzer).
+  * Alle bisherigen Spieler-Rechte (Trust, Manager/Truster, Bans, Ban-All, Clan-/Ally-Trust & Visitor-Rechte) werden dabei atomar in einer Transaktion bereinigt, sodass der Claim keinem Spieler mehr gehört, sondern geschützt dem `HIGHTEAM` zugeordnet ist.
+  * Benachbarte `HIGHTEAM`-Claims werden bewusst **nicht** automatisch zusammengeführt, damit einzelne übernommene Grundstücke getrennt bleiben.
+  * **Strikte Unclaim-Berechtigung:** `HIGHTEAM`-Claims können normal über `/staffclaim unclaim HIGHTEAM <nr>`, `/staffclaim unclaimhere` oder `/staffclaim unclaimhereonly` geunclaimt werden – jedoch **ausschließlich von OP-Spielern oder Spielern mit `*`-Rechten** (sowie Konsole); reguläre Teammitglieder mit `claims.admin.unclaim` werden abgewiesen (`highteam-unclaim-denied`).
+  * **Einheitliche Anzeige & Admin-Lookup:** Actionbar (`ActivityManager`), PlaceholderAPI (`%claims_claim%`), `/staffclaim info HIGHTEAM`, `/staffclaim tp HIGHTEAM <nr>`, `/staffclaim loginfo`, `/claimnametags` und `/claimspvpoverride` zeigen durchgehend `HIGHTEAM` an.
+* **Clansystem Auto-Deletion Clankassen-Auszahlung (`ClanInactivityManager`, `EconomyManager`, `ClanAdminCommand`):**
+  * Wird ein inaktiver Clan nach Ablauf der 40-Tage-Frist (automatisch oder über `/clanadmin inactivity cleanup`) aufgelöst und besitzt positives Guthaben in der Clankasse (`balance > 0`), wird der gesamte Betrag per Vault-Economy automatisch auf das Konto des **zuletzt online gewesenen Clan-Mitglieds** ausgezahlt (bei Gleichstand Priorität für den Leader, Fallback auf Leader-UUID).
+  * Atomare Auszahlungsschutz-Logik: Schlägt Vault fehl oder ist keine Economy verfügbar, wird der Kontostand zurückgesetzt und die Clan-Löschung übersprungen, damit niemals Geld verloren geht.
+  * `/clanadmin inactivity cleanup` zeigt in der Vorschau und Zusammenfassung den auszuzahlenden Kassenbetrag sowie den Zielspieler an.

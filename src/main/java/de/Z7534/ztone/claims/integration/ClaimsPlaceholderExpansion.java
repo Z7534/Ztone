@@ -104,6 +104,9 @@ public final class ClaimsPlaceholderExpansion extends PlaceholderExpansion {
     }
 
     private String ownerName(UUID owner) {
+        if (ClaimManager.isHighTeamOwner(owner)) {
+            return ClaimManager.HIGHTEAM_OWNER_NAME;
+        }
         String name = claimManager.findPlayerData(owner)
                 .map(PlayerData::name)
                 .orElse(null);

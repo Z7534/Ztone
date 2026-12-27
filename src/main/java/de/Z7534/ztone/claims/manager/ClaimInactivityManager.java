@@ -17,16 +17,19 @@ import java.sql.ResultSet;
 import java.util.*;
 
 /**
- * Ueberwacht die Inaktivitaet von Claim-Besitzern und entfernt automatisch Claims
+ * Ueberwacht die Inaktivitaet von Claim-Besitzern und uebertraegt automatisch Claims
  * von Spielern, die laenger als {@code inactivity-cleanup.days} (Standard: 40 Tage)
- * offline sind – ausser sie sind explizit abgemeldet ({@code inactivityExempt}).
+ * offline sind, an den virtuellen Besitzer {@code HIGHTEAM} (statt sie zu loeschen) –
+ * ausser die Spieler sind explizit abgemeldet ({@code inactivityExempt}).
+ * HIGHTEAM-Claims gehoeren keinem Spieler mehr und koennen nur noch von OP-Spielern
+ * oder Spielern mit {@code *}-Rechten geunclaimt werden.
  * <p>
  * Nutzt stets {@code Math.max(dbLastSeen, offline.getLastSeen(), offline.getLastPlayed())}
  * inkl. Sekunden/Millisekunden-Normalisierung, damit aktive Spieler niemals wegen eines
- * veralteten {@code claims_players.last_seen}-Eintrags geloescht werden.
+ * veralteten {@code claims_players.last_seen}-Eintrags uebertragen werden.
  * <p>
- * Bietet zudem eine automatische &amp; manuelle Wiederherstellung aller durch
- * {@code InactivityCleanup} geloeschten Claims (inkl. aller Trust-Rechte, Manager, Bans &amp;
+ * Bietet zudem eine automatische &amp; manuelle Wiederherstellung aller durch fruehere
+ * {@code InactivityCleanup}-Laeufe geloeschten Claims (inkl. aller Trust-Rechte, Manager, Bans &amp;
  * Flags aus {@code plugins/Ztone/backups/claims_*.db}), ohne bereits neu geclaimte Chunks
  * zu ueberschreiben.
  */
@@ -48,7 +51,7 @@ public final class ClaimInactivityManager {
     public record InactiveCandidate(UUID uuid, String name, int claimCount, long offlineDays) {
     }
 
-    public record CleanupResult(int affectedPlayers, int deletedClaims) {
+    public record CleanupResult(int affectedPlayers, int transferredClaims) {
     }
 
     public record RestoreResult(int restoredClaims, int restoredChunks, int restoredTrusts,
@@ -119,6 +122,9 @@ public final class ClaimInactivityManager {
 
         List<InactiveCandidate> candidates = new ArrayList<>();
         for (PlayerData pd : claimManager.getAllPlayerData()) {
+            if (ClaimManager.isHighTeamOwner(pd.uuid())) {
+                continue;
+            }
             if (pd.inactivityExempt()) {
                 continue;
             }
@@ -148,6 +154,9 @@ public final class ClaimInactivityManager {
     public List<PlayerData> getExemptPlayers() {
         List<PlayerData> result = new ArrayList<>();
         for (PlayerData pd : claimManager.getAllPlayerData()) {
+            if (ClaimManager.isHighTeamOwner(pd.uuid())) {
+                continue;
+            }
             if (pd.inactivityExempt()) {
                 result.add(pd);
             }
@@ -159,26 +168,28 @@ public final class ClaimInactivityManager {
     public CleanupResult cleanupInactive(int thresholdDays, UUID actorUuid, String actorName) {
         List<InactiveCandidate> candidates = findInactiveCandidates(thresholdDays);
         int affectedPlayers = 0;
-        int deletedClaims = 0;
+        int transferredClaims = 0;
 
         for (InactiveCandidate candidate : candidates) {
             List<Claim> claims = new ArrayList<>(claimManager.claimsOf(candidate.uuid()));
             if (claims.isEmpty()) {
                 continue;
             }
-            int removedForPlayer = 0;
+            int transferredForPlayer = 0;
             for (Claim claim : claims) {
-                claimManager.deleteClaim(claim, actorUuid, actorName);
-                removedForPlayer++;
+                if (claimManager.transferClaimToHighTeam(claim, candidate.offlineDays(), actorUuid, actorName)) {
+                    transferredForPlayer++;
+                }
             }
-            if (removedForPlayer > 0) {
+            if (transferredForPlayer > 0) {
                 affectedPlayers++;
-                deletedClaims += removedForPlayer;
-                plugin.getLogger().info("[Claims-Inactivity] " + removedForPlayer + " Claim(s) von "
-                        + candidate.name() + " nach " + candidate.offlineDays() + " Tagen Offline-Zeit entfernt.");
+                transferredClaims += transferredForPlayer;
+                plugin.getLogger().info("[Claims-Inactivity] " + transferredForPlayer + " Claim(s) von "
+                        + candidate.name() + " nach " + candidate.offlineDays()
+                        + " Tagen Offline-Zeit an " + ClaimManager.HIGHTEAM_OWNER_NAME + " übertragen.");
             }
         }
-        return new CleanupResult(affectedPlayers, deletedClaims);
+        return new CleanupResult(affectedPlayers, transferredClaims);
     }
 
     public void runAutoCleanup() {
@@ -187,10 +198,11 @@ public final class ClaimInactivityManager {
         }
         int days = config.inactivityCleanupDays();
         CleanupResult result = cleanupInactive(days, null, "AutoInactivityCleanup");
-        if (result.deletedClaims() > 0) {
+        if (result.transferredClaims() > 0) {
             plugin.getLogger().info("[Claims-Inactivity] Auto-Cleanup abgeschlossen: "
-                    + result.deletedClaims() + " Claim(s) von " + result.affectedPlayers()
-                    + " inaktiven Spieler(n) (>" + days + " Tage offline) entfernt.");
+                    + result.transferredClaims() + " Claim(s) von " + result.affectedPlayers()
+                    + " inaktiven Spieler(n) (>" + days + " Tage offline) an "
+                    + ClaimManager.HIGHTEAM_OWNER_NAME + " übertragen.");
         }
     }
 

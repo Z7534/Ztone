@@ -58,7 +58,9 @@ claims:
 
 # ---------------------------------------------------------
 # Automatisches Inaktivitäts-Cleanup für Claims
-# Entfernt Claims von Spielern nach X Tagen Offline-Zeit.
+# Überträgt Claims von Spielern nach X Tagen Offline-Zeit an
+# HIGHTEAM (statt sie zu löschen). HIGHTEAM-Claims können nur
+# von OP-Spielern oder Spielern mit *-Rechten geunclaimt werden.
 # Beim Login wird der Timer sofort zurückgesetzt.
 # Per /staffclaim inactivity exempt <spieler> [on|off]
 # können abgemeldete Spieler geschützt werden.
