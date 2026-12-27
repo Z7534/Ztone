@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.13.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.13.1).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -69,6 +69,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 61. [Changelog v1.12.1](#changelog-v1121)
 62. [Changelog v1.12.2](#changelog-v1122)
 63. [Changelog v1.13.0](#changelog-v1130)
+64. [Changelog v1.13.1](#changelog-v1131)
 
 ---
 
@@ -1425,3 +1426,14 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Wird ein inaktiver Clan nach Ablauf der 40-Tage-Frist (automatisch oder über `/clanadmin inactivity cleanup`) aufgelöst und besitzt positives Guthaben in der Clankasse (`balance > 0`), wird der gesamte Betrag per Vault-Economy automatisch auf das Konto des **zuletzt online gewesenen Clan-Mitglieds** ausgezahlt (bei Gleichstand Priorität für den Leader, Fallback auf Leader-UUID).
   * Atomare Auszahlungsschutz-Logik: Schlägt Vault fehl oder ist keine Economy verfügbar, wird der Kontostand zurückgesetzt und die Clan-Löschung übersprungen, damit niemals Geld verloren geht.
   * `/clanadmin inactivity cleanup` zeigt in der Vorschau und Zusammenfassung den auszuzahlenden Kassenbetrag sowie den Zielspieler an.
+
+---
+
+## Changelog v1.13.1
+
+### 🧹 ClearLag: Config-Option zum Deaktivieren der Auto-Clears (`auto-clear-enabled`)
+* **Versionierung:** Plugin auf Version `1.13.1` (`+0.0.1` Patch) angehoben.
+* **Auto-Clear abschaltbar (`clearlag/config.yml: auto-clear-enabled: true`):**
+  * Mit `auto-clear-enabled: false` werden der automatische ClearLag-Timer sowie die 5m-/1m-Vorwarnungen vollständig deaktiviert – alle Befehle (`/clearlag clear`, `/clearlag time`, `/clearlag reload`) bleiben jedoch uneingeschränkt aktiv und nutzbar.
+  * Live umschaltbar via `/clearlag reload` und `/ztone reload` (inkl. `ClearLagModule.reload()` → `manager.syncWithConfig()`).
+  * `/clearlag time` und PlaceholderAPI (`%clearlag_countdown_digital%` → `--:--`, `%clearlag_countdown_smallcaps%` → `ᴅᴇᴀᴋᴛɪᴠɪᴇʀᴛ`, neu `%clearlag_auto_enabled%`) spiegeln den deaktivierten Zustand sauber wider.
