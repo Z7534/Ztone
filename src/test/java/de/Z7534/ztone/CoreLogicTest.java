@@ -324,6 +324,64 @@ class CoreLogicTest {
         }
     }
 
+    @Test
+    void claimInactivitySupportsDecimalsWhileKeepingDefault40() throws Exception {
+        try (var in = getClass().getClassLoader().getResourceAsStream("claims/config.yml")) {
+            assertNotNull(in, "claims/config.yml missing from resources");
+            var yml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            assertTrue(yml.getBoolean("inactivity-cleanup.enabled", false));
+            assertEquals(40.0, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(
+                    yml, "inactivity-cleanup.days", 40.0,
+                    de.Z7534.ztone.claims.manager.ClaimInactivityManager.MIN_THRESHOLD_DAYS));
+            assertEquals(60.0, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(
+                    yml, "inactivity-cleanup.check-interval-minutes", 60.0,
+                    de.Z7534.ztone.claims.manager.ClaimInactivityManager.MIN_CHECK_INTERVAL_MINUTES));
+        }
+
+        // Decimal parsing & safe fallbacks
+        var customYml = new org.bukkit.configuration.file.YamlConfiguration();
+        customYml.set("days-decimal", 0.0001);
+        customYml.set("days-comma", "0,0001");
+        customYml.set("days-zero", 0);
+        customYml.set("days-neg", -5);
+        customYml.set("days-invalid", "abc");
+        customYml.set("days-tiny", 0.0000001);
+
+        double minDays = de.Z7534.ztone.claims.manager.ClaimInactivityManager.MIN_THRESHOLD_DAYS;
+        assertEquals(0.0001, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-decimal", 40.0, minDays));
+        assertEquals(0.0001, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-comma", 40.0, minDays));
+        assertEquals(40.0, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-zero", 40.0, minDays));
+        assertEquals(40.0, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-neg", 40.0, minDays));
+        assertEquals(40.0, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-invalid", 40.0, minDays));
+        assertEquals(40.0, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-missing", 40.0, minDays));
+        assertEquals(minDays, de.Z7534.ztone.claims.config.ConfigManager.parsePositiveDouble(customYml, "days-tiny", 40.0, minDays));
+
+        // Threshold millis & interval ticks
+        assertEquals(8_640L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toThresholdMillis(0.0001));
+        assertEquals(40L * 86_400_000L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toThresholdMillis(40.0));
+        assertEquals(40L * 86_400_000L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toThresholdMillis(0.0));
+        assertEquals(1_000L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toThresholdMillis(0.0000001));
+
+        assertEquals(72_000L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toCheckIntervalTicks(60.0));
+        assertEquals(120L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toCheckIntervalTicks(0.1));
+        assertEquals(60L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toCheckIntervalTicks(0.001));
+        assertEquals(72_000L, de.Z7534.ztone.claims.manager.ClaimInactivityManager.toCheckIntervalTicks(0.0));
+
+        // Clean plain-text formatting (no scientific notation, no trailing .0)
+        assertEquals("40", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatDays(40.0));
+        assertEquals("0.0001", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatDays(0.0001));
+        assertEquals("1.5", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatDays(1.5));
+
+        assertEquals("9 Sek.", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDuration(9_000L));
+        assertEquals("5 Min.", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDuration(5 * 60_000L));
+        assertEquals("3 Std.", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDuration(3 * 3_600_000L));
+        assertEquals("1 Tag", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDuration(86_400_000L));
+        assertEquals("40 Tage", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDuration(40L * 86_400_000L));
+        assertEquals("40 Tagen", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDurationDative(40L * 86_400_000L));
+        assertEquals("9 Sek.", de.Z7534.ztone.claims.manager.ClaimInactivityManager.formatOfflineDurationDative(9_000L));
+    }
+
     private static org.bukkit.command.CommandSender mockSender(boolean op, java.util.Set<String> perms) {
         return (org.bukkit.command.CommandSender) java.lang.reflect.Proxy.newProxyInstance(
                 org.bukkit.command.CommandSender.class.getClassLoader(),

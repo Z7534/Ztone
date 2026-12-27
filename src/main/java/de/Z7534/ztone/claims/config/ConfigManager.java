@@ -206,11 +206,38 @@ public final class ConfigManager {
         return cfg.getBoolean("inactivity-cleanup.enabled", true);
     }
 
-    public int inactivityCleanupDays() {
-        return Math.max(1, cfg.getInt("inactivity-cleanup.days", 40));
+    public double inactivityCleanupDays() {
+        return parsePositiveDouble(cfg, "inactivity-cleanup.days",
+                de.Z7534.ztone.claims.manager.ClaimInactivityManager.DEFAULT_THRESHOLD_DAYS,
+                de.Z7534.ztone.claims.manager.ClaimInactivityManager.MIN_THRESHOLD_DAYS);
     }
 
-    public int inactivityCleanupCheckIntervalMinutes() {
-        return Math.max(5, cfg.getInt("inactivity-cleanup.check-interval-minutes", 60));
+    public double inactivityCleanupCheckIntervalMinutes() {
+        return parsePositiveDouble(cfg, "inactivity-cleanup.check-interval-minutes",
+                de.Z7534.ztone.claims.manager.ClaimInactivityManager.DEFAULT_CHECK_INTERVAL_MINUTES,
+                de.Z7534.ztone.claims.manager.ClaimInactivityManager.MIN_CHECK_INTERVAL_MINUTES);
+    }
+
+    public static double parsePositiveDouble(FileConfiguration config, String path, double defaultValue, double minValue) {
+        if (config == null || !config.contains(path)) {
+            return defaultValue;
+        }
+        Object raw = config.get(path);
+        double parsed;
+        if (raw instanceof Number n) {
+            parsed = n.doubleValue();
+        } else if (raw instanceof String s) {
+            try {
+                parsed = Double.parseDouble(s.trim().replace(',', '.'));
+            } catch (NumberFormatException ex) {
+                return defaultValue;
+            }
+        } else {
+            return defaultValue;
+        }
+        if (!Double.isFinite(parsed) || parsed <= 0.0) {
+            return defaultValue;
+        }
+        return Math.max(minValue, parsed);
     }
 }

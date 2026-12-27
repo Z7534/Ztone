@@ -157,9 +157,7 @@ public final class Claims {
             }
         }, particleInterval, particleInterval);
 
-        long inactivityIntervalTicks = configManager.inactivityCleanupCheckIntervalMinutes() * 60L * 20L;
-        this.inactivityTask = Bukkit.getScheduler().runTaskTimer(plugin, inactivityManager::runAutoCleanup,
-                inactivityIntervalTicks, inactivityIntervalTicks);
+        scheduleInactivityTask();
 
         plugin.getLogger().info("Claims-Modul wurde aktiviert.");
     }
@@ -196,10 +194,28 @@ public final class Claims {
         plugin.getLogger().info("Claims-Modul wurde deaktiviert.");
     }
 
+    public void scheduleInactivityTask() {
+        if (inactivityTask != null) {
+            inactivityTask.cancel();
+            inactivityTask = null;
+        }
+        if (configManager == null || inactivityManager == null) {
+            return;
+        }
+        if (!configManager.inactivityCleanupEnabled()) {
+            return;
+        }
+        long inactivityIntervalTicks = ClaimInactivityManager.toCheckIntervalTicks(
+                configManager.inactivityCleanupCheckIntervalMinutes());
+        this.inactivityTask = Bukkit.getScheduler().runTaskTimer(plugin, inactivityManager::runAutoCleanup,
+                inactivityIntervalTicks, inactivityIntervalTicks);
+    }
+
     public void reloadConfig() {
         if (configManager != null) {
             configManager.reload();
         }
+        scheduleInactivityTask();
     }
 
     public Ztone getPlugin() {

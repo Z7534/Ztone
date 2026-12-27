@@ -279,6 +279,11 @@ public final class ClaimManager {
      * und benachbarte HIGHTEAM-Claims werden bewusst NICHT automatisch zusammengeführt.
      */
     public boolean transferClaimToHighTeam(Claim claim, long offlineDays, UUID actorUuid, String actorName) {
+        String durationLabel = offlineDays + (offlineDays == 1L ? " Tag" : " Tagen");
+        return transferClaimToHighTeam(claim, durationLabel, actorUuid, actorName);
+    }
+
+    public boolean transferClaimToHighTeam(Claim claim, String offlineDurationLabel, UUID actorUuid, String actorName) {
         if (claim == null) {
             return false;
         }
@@ -303,7 +308,8 @@ public final class ClaimManager {
 
         UUID actualActor = actorUuid != null ? actorUuid : oldOwner;
         String resolvedActorName = (actorName != null && !actorName.isBlank()) ? actorName : "AutoInactivityCleanup";
-        String details = "Nach " + offlineDays + " Tagen Inaktivität an " + HIGHTEAM_OWNER_NAME
+        String duration = (offlineDurationLabel != null && !offlineDurationLabel.isBlank()) ? offlineDurationLabel : "40 Tagen";
+        String details = "Nach " + duration + " Inaktivität an " + HIGHTEAM_OWNER_NAME
                 + " übertragen (ehem. Besitzer: " + oldOwnerName + ", " + current.chunks().size() + " Chunks)";
         claimRepository.logAsync(current.id(), current.name(), current.world(), actualActor, resolvedActorName,
                 "INACTIVITY_TRANSFER", details, new HashSet<>(current.chunks()));

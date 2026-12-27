@@ -36,6 +36,11 @@ import java.util.*;
 public final class ClaimInactivityManager {
 
     public static final long MILLIS_PER_DAY = 86_400_000L;
+    public static final double DEFAULT_THRESHOLD_DAYS = 40.0;
+    public static final double MIN_THRESHOLD_DAYS = 0.00001;
+    public static final long MIN_THRESHOLD_MILLIS = 1_000L;
+    public static final double DEFAULT_CHECK_INTERVAL_MINUTES = 60.0;
+    public static final double MIN_CHECK_INTERVAL_MINUTES = 0.05; // 3 Sekunden (60 Ticks)
     private static final long MIN_PLAUSIBLE_EPOCH_MS = 1_577_836_800_000L; // 2020-01-01
 
     private final JavaPlugin plugin;
@@ -48,7 +53,60 @@ public final class ClaimInactivityManager {
         this.config = config;
     }
 
-    public record InactiveCandidate(UUID uuid, String name, int claimCount, long offlineDays) {
+    public record InactiveCandidate(UUID uuid, String name, int claimCount, long offlineMillis) {
+        public long offlineDays() {
+            return offlineMillis / MILLIS_PER_DAY;
+        }
+    }
+
+    public static long toThresholdMillis(double thresholdDays) {
+        if (!Double.isFinite(thresholdDays) || thresholdDays <= 0.0) {
+            return (long) DEFAULT_THRESHOLD_DAYS * MILLIS_PER_DAY;
+        }
+        double clamped = Math.max(MIN_THRESHOLD_DAYS, thresholdDays);
+        return Math.max(MIN_THRESHOLD_MILLIS, Math.round(clamped * MILLIS_PER_DAY));
+    }
+
+    public static long toCheckIntervalTicks(double intervalMinutes) {
+        if (!Double.isFinite(intervalMinutes) || intervalMinutes <= 0.0) {
+            return (long) DEFAULT_CHECK_INTERVAL_MINUTES * 60L * 20L;
+        }
+        double clamped = Math.max(MIN_CHECK_INTERVAL_MINUTES, intervalMinutes);
+        return Math.max(60L, Math.round(clamped * 60.0 * 20.0));
+    }
+
+    public static String formatDays(double days) {
+        if (!Double.isFinite(days)) {
+            return "40";
+        }
+        return java.math.BigDecimal.valueOf(days).stripTrailingZeros().toPlainString();
+    }
+
+    public static String formatOfflineDuration(long millis) {
+        long safeMs = Math.max(0L, millis);
+        if (safeMs >= MILLIS_PER_DAY) {
+            long days = safeMs / MILLIS_PER_DAY;
+            return days + (days == 1L ? " Tag" : " Tage");
+        }
+        if (safeMs >= 3_600_000L) {
+            long hours = safeMs / 3_600_000L;
+            return hours + " Std.";
+        }
+        if (safeMs >= 60_000L) {
+            long mins = safeMs / 60_000L;
+            return mins + " Min.";
+        }
+        long secs = safeMs / 1_000L;
+        return secs + " Sek.";
+    }
+
+    public static String formatOfflineDurationDative(long millis) {
+        long safeMs = Math.max(0L, millis);
+        if (safeMs >= MILLIS_PER_DAY) {
+            long days = safeMs / MILLIS_PER_DAY;
+            return days + (days == 1L ? " Tag" : " Tagen");
+        }
+        return formatOfflineDuration(safeMs);
     }
 
     public record CleanupResult(int affectedPlayers, int transferredClaims) {
@@ -106,18 +164,20 @@ public final class ClaimInactivityManager {
         return raw;
     }
 
-    public long getOfflineDays(PlayerData pd) {
+    public long getOfflineMillis(PlayerData pd) {
         if (Bukkit.getPlayer(pd.uuid()) != null) {
             return 0L;
         }
         long lastSeen = resolveEffectiveLastSeen(pd);
-        long diff = Math.max(0L, System.currentTimeMillis() - lastSeen);
-        return diff / MILLIS_PER_DAY;
+        return Math.max(0L, System.currentTimeMillis() - lastSeen);
     }
 
-    public List<InactiveCandidate> findInactiveCandidates(int thresholdDays) {
-        int safeDays = Math.max(1, thresholdDays);
-        long thresholdMillis = safeDays * MILLIS_PER_DAY;
+    public long getOfflineDays(PlayerData pd) {
+        return getOfflineMillis(pd) / MILLIS_PER_DAY;
+    }
+
+    public List<InactiveCandidate> findInactiveCandidates(double thresholdDays) {
+        long thresholdMillis = toThresholdMillis(thresholdDays);
         long now = System.currentTimeMillis();
 
         List<InactiveCandidate> candidates = new ArrayList<>();
@@ -142,12 +202,12 @@ public final class ClaimInactivityManager {
                         pd.uuid(),
                         pd.name(),
                         claims.size(),
-                        offlineMs / MILLIS_PER_DAY
+                        offlineMs
                 ));
             }
         }
 
-        candidates.sort(Comparator.comparingLong(InactiveCandidate::offlineDays).reversed());
+        candidates.sort(Comparator.comparingLong(InactiveCandidate::offlineMillis).reversed());
         return candidates;
     }
 
@@ -165,7 +225,7 @@ public final class ClaimInactivityManager {
         return result;
     }
 
-    public CleanupResult cleanupInactive(int thresholdDays, UUID actorUuid, String actorName) {
+    public CleanupResult cleanupInactive(double thresholdDays, UUID actorUuid, String actorName) {
         List<InactiveCandidate> candidates = findInactiveCandidates(thresholdDays);
         int affectedPlayers = 0;
         int transferredClaims = 0;
@@ -176,8 +236,9 @@ public final class ClaimInactivityManager {
                 continue;
             }
             int transferredForPlayer = 0;
+            String durationText = formatOfflineDurationDative(candidate.offlineMillis());
             for (Claim claim : claims) {
-                if (claimManager.transferClaimToHighTeam(claim, candidate.offlineDays(), actorUuid, actorName)) {
+                if (claimManager.transferClaimToHighTeam(claim, durationText, actorUuid, actorName)) {
                     transferredForPlayer++;
                 }
             }
@@ -185,8 +246,8 @@ public final class ClaimInactivityManager {
                 affectedPlayers++;
                 transferredClaims += transferredForPlayer;
                 plugin.getLogger().info("[Claims-Inactivity] " + transferredForPlayer + " Claim(s) von "
-                        + candidate.name() + " nach " + candidate.offlineDays()
-                        + " Tagen Offline-Zeit an " + ClaimManager.HIGHTEAM_OWNER_NAME + " übertragen.");
+                        + candidate.name() + " nach " + durationText
+                        + " Offline-Zeit an " + ClaimManager.HIGHTEAM_OWNER_NAME + " übertragen.");
             }
         }
         return new CleanupResult(affectedPlayers, transferredClaims);
@@ -196,12 +257,12 @@ public final class ClaimInactivityManager {
         if (!config.inactivityCleanupEnabled()) {
             return;
         }
-        int days = config.inactivityCleanupDays();
+        double days = config.inactivityCleanupDays();
         CleanupResult result = cleanupInactive(days, null, "AutoInactivityCleanup");
         if (result.transferredClaims() > 0) {
             plugin.getLogger().info("[Claims-Inactivity] Auto-Cleanup abgeschlossen: "
                     + result.transferredClaims() + " Claim(s) von " + result.affectedPlayers()
-                    + " inaktiven Spieler(n) (>" + days + " Tage offline) an "
+                    + " inaktiven Spieler(n) (>" + formatDays(days) + " Tage offline) an "
                     + ClaimManager.HIGHTEAM_OWNER_NAME + " übertragen.");
         }
     }

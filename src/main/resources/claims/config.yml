@@ -64,6 +64,8 @@ claims:
 # Beim Login wird der Timer sofort zurückgesetzt.
 # Per /staffclaim inactivity exempt <spieler> [on|off]
 # können abgemeldete Spieler geschützt werden.
+# Hinweis: days und check-interval-minutes unterstützen auch
+# Dezimalzahlen zum Testen (z. B. days: 0.0001 ≈ 8,6 Sek.).
 # ---------------------------------------------------------
 inactivity-cleanup:
   enabled: true

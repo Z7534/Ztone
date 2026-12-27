@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.13.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.13.2).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -70,6 +70,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 62. [Changelog v1.12.2](#changelog-v1122)
 63. [Changelog v1.13.0](#changelog-v1130)
 64. [Changelog v1.13.1](#changelog-v1131)
+65. [Changelog v1.13.2](#changelog-v1132)
 
 ---
 
@@ -1437,3 +1438,15 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Mit `auto-clear-enabled: false` werden der automatische ClearLag-Timer sowie die 5m-/1m-Vorwarnungen vollständig deaktiviert – alle Befehle (`/clearlag clear`, `/clearlag time`, `/clearlag reload`) bleiben jedoch uneingeschränkt aktiv und nutzbar.
   * Live umschaltbar via `/clearlag reload` und `/ztone reload` (inkl. `ClearLagModule.reload()` → `manager.syncWithConfig()`).
   * `/clearlag time` und PlaceholderAPI (`%clearlag_countdown_digital%` → `--:--`, `%clearlag_countdown_smallcaps%` → `ᴅᴇᴀᴋᴛɪᴠɪᴇʀᴛ`, neu `%clearlag_auto_enabled%`) spiegeln den deaktivierten Zustand sauber wider.
+
+---
+
+## Changelog v1.13.2
+
+### ⏱️ Claims Inaktivitäts-Cleanup: Dezimalwerte für Tests (Standard bleibt 40 Tage)
+* **Versionierung:** Plugin auf Version `1.13.2` (`+0.0.1` Patch) angehoben.
+* **Dezimalwerte in `claims/config.yml` (`ConfigManager`, `ClaimInactivityManager`):**
+  * `inactivity-cleanup.days` (Standard unverändert **`40`**) und `inactivity-cleanup.check-interval-minutes` (Standard unverändert **`60`**) unterstützen nun Dezimalzahlen wie `0.0001` (≈ 8,64 Sekunden, Minimum `0.00001` Tage / 1 Sekunde bzw. `0.05` Min. / 3 Sekunden) – auch mit Komma als String. Ungültige Werte (`<= 0`, `NaN`, Text) fallen sicher auf den Standard (`40` bzw. `60`) zurück.
+  * `/staffclaim inactivity cleanup <tage> [confirm]` (sowie `/staffclaim cleanup`), `/staffclaim inactivity info` und `/staffclaim inactivity list` unterstützen Dezimalwerte und zeigen bei Zeiten unter 1 Tag automatisch Sekunden/Minuten/Stunden statt `0 Tage` an; Claim-Logs nutzen ebenfalls präzise Zeitangaben.
+* **Live-Timer-Rescheduling bei Reload (`Claims.scheduleInactivityTask`, `/staffclaim reload`, `/ztone reload`):**
+  * Änderungen an `inactivity-cleanup.enabled` oder `check-interval-minutes` werden nun beim `/staffclaim reload` und `/ztone reload` sofort ohne Server-Neustart auf den laufenden Inaktivitäts-Task angewendet.
