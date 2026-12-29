@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.14.1).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.15.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -73,6 +73,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 65. [Changelog v1.13.2](#changelog-v1132)
 66. [Changelog v1.14.0](#changelog-v1140)
 67. [Changelog v1.14.1](#changelog-v1141)
+68. [Changelog v1.15.0](#changelog-v1150)
 
 ---
 
@@ -1483,3 +1484,19 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
   * Immer wenn weitere Items in einen bestehenden Stack zusammengefasst werden (z. B. `120x` → `121x` → …), wird der Vanilla-Item-Despawn-Timer (5 Minuten / `ItemEntity.age` via `setTicksLived(1)`) über `ItemStackerManager.resetDespawnTimer(...)` frisch zurückgesetzt, sodass aktiv wachsende Stacks nicht mitten im Betrieb nach 5 Minuten verschwinden.
   * Neue Option `reset-despawn-timer-on-pickup: true` (Standard: aktiv): Auch bei einer Teil-Aufnahme eines Stacks durch Spieler, Hopper oder Mobs wird der Vanilla-Despawn-Timer des verbleibenden Rest-Stacks zurückgesetzt (bei vollem Inventar/Hopper ohne Entnahme bleibt der Timer unberührt). Items mit `unlimitedLifetime` oder deaktiviertem Aging (`!willAge()`) werden sicher übersprungen.
 * **Tests:** JUnit-5-Suite (`CoreLogicTest`) um ItemStacker-Config-Defaults, v1→v2-Migration und `resetDespawnTimer(...)`-Guards erweitert.
+
+---
+
+## Changelog v1.15.0
+
+### 👑 PlayRewards: Wöchentliche Rang-Belohnungen (`rewards/ranks.yml`, direkte LuckPerms-Gruppe ohne Hierarchie)
+* **Versionierung:** Plugin auf Version `1.15.0` (`+0.1.0` Minor) angehoben.
+* **Separate Rang-Konfiguration (`playrewards/rewards/ranks.yml` & `RankConfig`):**
+  * Wöchentliche Rang-Belohnungen werden wie gewohnt in einer eigenen YAML-Datei (`rewards/ranks.yml`) mit `slot`, `luckperms_group`, `name`, `material`, `custom_head_texture`, `lore_preview` und `commands` gepflegt.
+* **Exakte LuckPerms-Gruppenprüfung ohne Hierarchie (`LuckPermsHook`):**
+  * Prüft ausschließlich die **direkte** Gruppenzugehörigkeit (Primary Group oder direkt zugewiesene, aktive, nicht abgelaufene und kontextgültige `InheritanceNode`). Geerbte Gruppen aus der Rang-Hierarchie schalten bewusst keine anderen Rang-Belohnungen frei.
+* **Automatischer wöchentlicher Reset jeden Montag um 00:00 Uhr (`Europe/Berlin`):**
+  * Persistiert über `last_rank_week_start` und `claimed_rank_tiers` in `playrewards_player_data` (automatische Spalten-Migration). Funktioniert zuverlässig sowohl für online befindliche Spieler um Montag 00:00 Uhr als auch beim späteren Login nach einem Wochenwechsel oder Server-Neustart.
+* **GUI, Join-Reminder, Admin-Command & PlaceholderAPI:**
+  * Neues `RankRewardMenu` (erreichbar über Slot 23 im `MainRewardMenu`; Streak auf Slot 21), volle Integration in „Alle Belohnungen abholen" (Slot 13), neuer Join-Reminder (`join_reminder.message_rank`), neuer Admin-Befehl `/playrewards resetrank <spieler>` sowie neue Placeholder `%playrewards_rank_available%` und `%playrewards_next_weekly_reset%`.
+* **Tests:** JUnit-5-Suite (`CoreLogicTest`) um direkte LuckPerms-Gruppenprüfung ohne Hierarchie, Montags-00:00-Wochenstart-Berechnung und `ranks.yml`-Parsing erweitert.
