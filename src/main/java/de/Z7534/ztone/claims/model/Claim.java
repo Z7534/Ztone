@@ -17,7 +17,9 @@ public final class Claim {
     private final Set<UUID> banned = new HashSet<>();
     private int visitorPermissionMask = ClaimPermission.NONE_MASK;
     private boolean clanTrustEnabled = false;
+    private int clanPermissionMask = ClaimPermission.ALL_MASK;
     private boolean allyTrustEnabled = false;
+    private int allyPermissionMask = ClaimPermission.ALL_MASK;
     private boolean banAll = false;
     private final Set<UUID> managers = new HashSet<>();
     private long createdAt;
@@ -94,12 +96,28 @@ public final class Claim {
         this.clanTrustEnabled = enabled;
     }
 
+    public int clanPermissionMask() {
+        return clanPermissionMask;
+    }
+
+    public void setClanPermissionMask(int mask) {
+        this.clanPermissionMask = mask & ClaimPermission.ALL_MASK;
+    }
+
     public boolean isAllyTrustEnabled() {
         return allyTrustEnabled;
     }
 
     public void setAllyTrustEnabled(boolean enabled) {
         this.allyTrustEnabled = enabled;
+    }
+
+    public int allyPermissionMask() {
+        return allyPermissionMask;
+    }
+
+    public void setAllyPermissionMask(int mask) {
+        this.allyPermissionMask = mask & ClaimPermission.ALL_MASK;
     }
 
     public boolean isBanAll() {
@@ -155,6 +173,14 @@ public final class Claim {
     }
 
     public boolean hasPermission(UUID uuid, ClaimPermission permission) {
+        boolean sameClan = clanTrustEnabled && de.Z7534.ztone.Ztone.getInstance() != null
+                && de.Z7534.ztone.Ztone.getInstance().isSameClan(owner, uuid);
+        boolean ally = allyTrustEnabled && de.Z7534.ztone.Ztone.getInstance() != null
+                && de.Z7534.ztone.Ztone.getInstance().isAlly(owner, uuid);
+        return hasPermission(uuid, permission, sameClan, ally);
+    }
+
+    public boolean hasPermission(UUID uuid, ClaimPermission permission, boolean sameClan, boolean ally) {
         if (permission == ClaimPermission.PVP && !ClaimPermission.has(visitorPermissionMask, ClaimPermission.PVP)) {
             return false;
         }
@@ -168,10 +194,10 @@ public final class Claim {
         if (trust != null) {
             return trust.has(permission);
         }
-        if (clanTrustEnabled && de.Z7534.ztone.Ztone.getInstance() != null && de.Z7534.ztone.Ztone.getInstance().isSameClan(owner, uuid)) {
+        if (clanTrustEnabled && sameClan && ClaimPermission.has(clanPermissionMask, permission)) {
             return true;
         }
-        if (allyTrustEnabled && de.Z7534.ztone.Ztone.getInstance() != null && de.Z7534.ztone.Ztone.getInstance().isAlly(owner, uuid)) {
+        if (allyTrustEnabled && ally && ClaimPermission.has(allyPermissionMask, permission)) {
             return true;
         }
         return ClaimPermission.has(visitorPermissionMask, permission);

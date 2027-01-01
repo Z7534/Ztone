@@ -141,10 +141,10 @@ public final class AddPlayerGui extends Gui {
         }
         ctx.claims().ensurePlayerData(target, name);
         if (mode == Mode.TRUST) {
-            ctx.claims().setTrust(current, target, de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK);
+            ctx.claims().setTrust(current, target, de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK, player.getUniqueId(), player.getName());
             player.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("player-trusted"), Map.of("spieler", name)));
         } else {
-            ctx.claims().setBan(current, target);
+            ctx.claims().setBan(current, target, player.getUniqueId(), player.getName());
             player.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("player-banned"), Map.of("spieler", name)));
             ctx.banEnforcer().handleBan(current, target, player.getName());
         }
@@ -164,7 +164,7 @@ public final class AddPlayerGui extends Gui {
         ctx.claims().ensurePlayerData(target, name);
         List<Claim> ownedClaims = ctx.claims().claimsOf(player.getUniqueId());
         for (Claim c : ownedClaims) {
-            ctx.claims().setBan(c, target);
+            ctx.claims().setBan(c, target, player.getUniqueId(), player.getName());
             ctx.banEnforcer().handleBan(c, target, player.getName());
         }
         player.sendMessage(Text.line(ctx.config().prefix() + "<green>Spieler <gold>" + name + " <green>wurde auf allen deinen Claims (" + ownedClaims.size() + ") gebannt!"));

@@ -1,6 +1,6 @@
 # 🛡️ Ztone – All-in-One Server-System
 
-Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.15.0).  
+Willkommen in der offiziellen Dokumentation für **Ztone** (Version 1.16.0).  
 Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft Paper-, Purpur- und Leaf-Server (kompatibel mit Java 21 & Java 25).
 
 ---
@@ -74,6 +74,7 @@ Ztone ist eine hochgradig optimierte, modulare All-in-One-Lösung für Minecraft
 66. [Changelog v1.14.0](#changelog-v1140)
 67. [Changelog v1.14.1](#changelog-v1141)
 68. [Changelog v1.15.0](#changelog-v1150)
+69. [Changelog v1.16.0](#changelog-v1160)
 
 ---
 
@@ -1500,3 +1501,21 @@ Die fertige Server-JAR befindet sich im Verzeichnis `build/libs/Ztone-1.1.20.jar
 * **GUI, Join-Reminder, Admin-Command & PlaceholderAPI:**
   * Neues `RankRewardMenu` (erreichbar über Slot 23 im `MainRewardMenu`; Streak auf Slot 21), volle Integration in „Alle Belohnungen abholen" (Slot 13), neuer Join-Reminder (`join_reminder.message_rank`), neuer Admin-Befehl `/playrewards resetrank <spieler>` sowie neue Placeholder `%playrewards_rank_available%` und `%playrewards_next_weekly_reset%`.
 * **Tests:** JUnit-5-Suite (`CoreLogicTest`) um direkte LuckPerms-Gruppenprüfung ohne Hierarchie, Montags-00:00-Wochenstart-Berechnung und `ranks.yml`-Parsing erweitert.
+
+---
+
+## Changelog v1.16.0
+
+### 📜 Claims: Vollständiger Trust-/Ban-Verlauf (GUI & Commands) & Konfigurierbare Clan-/Allianz-Trust-Rechte
+* **Versionierung:** Plugin auf Version `1.16.0` (`+0.1.0` Minor) angehoben.
+* **Granulare Rechte für Clan-Trust & Allianz-Trust (`Claim`, `Database`, `ClaimRepository`, `ClaimManager`, `TrustGui`, `PermissionsGui`):**
+  * Clan-Trust und Allianz-Trust besitzen nun eigene persistente Berechtigungsmasken (`clan_perm_mask` & `ally_perm_mask` in `claims_claims`, automatische Spalten-Migration mit Standard `ALL_MASK` für volle Abwärtskompatibilität bestehender Claims; inklusive Erhalt beim Claim-Merge, Claim-Split und Backup-Sync).
+  * Im `TrustGui` öffnet ein **Linksklick** auf **Clan-Trust** bzw. **Allianz-Trust** direkt das `PermissionsGui` (`TargetType.CLAN` / `TargetType.ALLY`), in dem alle 14 Claim-Rechte einzeln sowie „Alles aktivieren/deaktivieren" und der **AN/AUS-Schalter** (Slot 20) konfiguriert werden können. Per **Rechtsklick** im `TrustGui` lässt sich Clan-/Allianz-Trust weiterhin schnell ein- und ausschalten.
+  * Die Lore von Clan-Trust, Allianz-Trust und getrusteten Spielerköpfen zeigt nun direkt die aktiven Rechte an.
+* **Vollständige Zugriffs-Protokollierung & Bestands-Migration (`ClaimManager`, `ClaimRepository`, `ClaimPermission`):**
+  * Sämtliche Änderungen an Spieler-Trust (`TRUST_ADD`, `TRUST_REMOVE`, `TRUST_PERMS` mit exaktem `+`/`-`-Rechte-Diff), Truster/Co-Owner (`MANAGER_ADD`, `MANAGER_REMOVE`), Clan-Trust (`CLAN_TRUST`), Allianz-Trust (`ALLY_TRUST`), Besucher-Rechten (`VISITOR_PERMS`), Bans (`BAN_ADD`, `BAN_REMOVE`, `BAN_ALL`) sowie Umbenennungen (`RENAME`) werden nun mit Zeitstempel, ausführendem Spieler und exakten Rechten in `claims_logs` protokolliert.
+  * **Einmalige Bestands-Migration (`migrateExistingAccessToLogs`):** Bestehende Claims übernehmen beim ersten Start automatisch alle vorhandenen Trusts, Manager, Clan-/Allianz-Trust-Status, Besucher-Rechte, Bans und Ban-All-Flags idempotent als Ausgangs-Einträge in den Verlauf.
+* **Neues Verlaufs-GUI (`ClaimLogGui`) & erweiterte Admin-Befehle (`StaffClaimCommand`):**
+  * Neues asynchron geladenes, seitenbasiertes 54-Slot-**`ClaimLogGui`** mit Kategorie-Filter (`Alle Einträge`, `Trust & Rechte`, `Bans`, `Claim-Aktionen`), Zeitstempel (`dd.MM.yyyy HH:mm:ss`), Akteur und sauber umgebrochenen Rechte-Details – direkt erreichbar über den neuen Buch-Button in **`TrustGui`** (Slot 35, vorgefiltert auf Trust & Rechte), **`BanGui`** (Slot 35, vorgefiltert auf Bans) und **`ClaimSettingsGui`** (Slot 15, alle Logs).
+  * `/staffclaim trust <spieler> <claimnr> list` zeigt nun zusätzlich die exakten Rechte pro Spieler, Clan-Trust-, Allianz-Trust- & Besucher-Rechte sowie den aktuellen Trust-Verlauf; `/staffclaim ban <spieler> <claimnr> list` zeigt den aktuellen Ban-Verlauf; `/staffclaim loginfo` rendert alle neuen Aktions-Badges farbig.
+* **Tests:** JUnit-5-Suite (`CoreLogicTest`) um `ClaimPermission.formatMask`/`formatDiff`, Clan-/Allianz-Rechtemasken, `ClaimLogGui`-Filter-Zyklus und eine reale SQLite-Roundtrip- & Bestands-Migrations-Suite erweitert.

@@ -20,6 +20,7 @@ public final class BanGui extends Gui {
     public static final int SLOT_BACK = 27;
     public static final int SLOT_ADD = 31;
     public static final int SLOT_BAN_ALL = 32;
+    public static final int SLOT_LOGS = 35;
     private static final int SLOT_PREV = 29;
     private static final int SLOT_NEXT = 33;
     private static final int PER_PAGE = 27;
@@ -89,6 +90,16 @@ public final class BanGui extends Gui {
                         Text.line("<yellow>Shift-Klick: <gray>Auf ALLEN deinen Claims umschalten")
                 )
                 .build());
+
+        inventory.setItem(SLOT_LOGS, ItemBuilder.of(Material.BOOK)
+                .name(Text.line("<gold>Ban-Verlauf"))
+                .lore(
+                        Text.line("<gray>Zeigt den Verlauf aller Bans,"),
+                        Text.line("<gray>Entbannungen & Ban-All-Änderungen."),
+                        net.kyori.adventure.text.Component.empty(),
+                        Text.line("<yellow>Linksklick: <white>Verlauf öffnen")
+                )
+                .build());
     }
 
     @Override
@@ -111,7 +122,7 @@ public final class BanGui extends Gui {
             if (clickType.isShiftClick()) {
                 List<Claim> owned = ctx.claims().claimsOf(player.getUniqueId());
                 for (Claim c : owned) {
-                    ctx.claims().setBanAll(c, newState);
+                    ctx.claims().setBanAll(c, newState, player.getUniqueId(), player.getName());
                     if (newState) {
                         ctx.banEnforcer().handleBanAll(c, player.getName());
                     }
@@ -120,7 +131,7 @@ public final class BanGui extends Gui {
                         ? "<green>Alle fremden Spieler wurden auf <gold>allen deinen Claims (" + owned.size() + ") <green>gebannt!"
                         : "<yellow>Der Alle-Fremden-Bann wurde auf <gold>allen deinen Claims (" + owned.size() + ") <yellow>aufgehoben.")));
             } else {
-                ctx.claims().setBanAll(current, newState);
+                ctx.claims().setBanAll(current, newState, player.getUniqueId(), player.getName());
                 if (newState) {
                     ctx.banEnforcer().handleBanAll(current, player.getName());
                 }
@@ -129,6 +140,10 @@ public final class BanGui extends Gui {
                         : "<yellow>Der Alle-Fremden-Bann auf Claim '<yellow>" + current.name() + "<yellow>' wurde aufgehoben.")));
             }
             new BanGui(ctx, current, page).open(player);
+            return;
+        }
+        if (slot == SLOT_LOGS) {
+            ClaimLogGui.openAsync(ctx, player, current, ClaimLogGui.Filter.BAN, ClaimLogGui.BackTarget.BAN, 0);
             return;
         }
         if (slot == SLOT_PREV && page > 0) {
@@ -156,7 +171,7 @@ public final class BanGui extends Gui {
                 () -> {
                     Claim c = ctx.claims().getOwned(player.getUniqueId(), current.id());
                     if (c != null) {
-                        ctx.claims().removeBan(c, target);
+                        ctx.claims().removeBan(c, target, player.getUniqueId(), player.getName());
                         player.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("player-unbanned"),
                                 Map.of("spieler", name != null ? name : target.toString())));
                         new BanGui(ctx, c, page).open(player);
@@ -176,7 +191,7 @@ public final class BanGui extends Gui {
                 () -> {
                     List<Claim> ownedClaims = ctx.claims().claimsOf(player.getUniqueId());
                     for (Claim c : ownedClaims) {
-                        ctx.claims().removeBan(c, target);
+                        ctx.claims().removeBan(c, target, player.getUniqueId(), player.getName());
                     }
                     player.sendMessage(Text.line(ctx.config().prefix() + "<green>Spieler <gold>" + displayName + " <green>wurde auf allen deinen Claims (" + ownedClaims.size() + ") entbannt!"));
                     Claim reload = ctx.claims().getOwned(player.getUniqueId(), current.id());

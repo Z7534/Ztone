@@ -480,7 +480,9 @@ public final class ClaimInactivityManager {
                             found.setVisitorPermissionMask(rs.getInt("visitor_perm_mask"));
                             found.setCreatedAt(rs.getLong("created_at"));
                             try { found.setClanTrustEnabled(rs.getInt("clan_trust_enabled") == 1); } catch (Exception ignored) {}
+                            try { found.setClanPermissionMask(rs.getInt("clan_perm_mask")); } catch (Exception ignored) {}
                             try { found.setAllyTrustEnabled(rs.getInt("ally_trust_enabled") == 1); } catch (Exception ignored) {}
+                            try { found.setAllyPermissionMask(rs.getInt("ally_perm_mask")); } catch (Exception ignored) {}
                             try { found.setBanAll(rs.getInt("ban_all") == 1); } catch (Exception ignored) {}
                         }
                     }

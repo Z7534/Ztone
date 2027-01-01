@@ -296,16 +296,7 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         int toIndex = Math.min(fromIndex + perPage, total);
         for (int i = fromIndex; i < toIndex; i++) {
             ClaimLogEntry entry = logs.get(i);
-            String actionBadge = switch (entry.action().toUpperCase(Locale.ROOT)) {
-                case "CLAIM" -> "§a[CLAIM]";
-                case "UNCLAIM" -> "§c[UNCLAIM]";
-                case "ADMIN_UNCLAIM" -> "§4[ADMIN-UNCLAIM]";
-                case "DELETE" -> "§4[GELÖSCHT]";
-                case "TRANSFER" -> "§b[TRANSFER]";
-                case "INACTIVITY_TRANSFER" -> "§6[HIGHTEAM-ÜBERNAHME]";
-                case "MERGE" -> "§d[MERGE]";
-                default -> "§e[" + entry.action() + "]";
-            };
+            String actionBadge = formatActionBadge(entry.action());
             String timeStr = LOG_DATE_FORMATTER.format(Instant.ofEpochMilli(entry.timestamp()));
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8[§7" + timeStr + "§8] " + actionBadge + " §7von §e" + entry.playerName()));
             if (entry.details() != null && !entry.details().isBlank()) {
@@ -320,6 +311,32 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
         } else {
             sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Insgesamt §e" + total + " §7Eintrag/Einträge."));
         }
+    }
+
+    private String formatActionBadge(String action) {
+        if (action == null) return "§e[INFO]";
+        return switch (action.toUpperCase(Locale.ROOT)) {
+            case "CLAIM" -> "§a[CLAIM]";
+            case "UNCLAIM" -> "§c[UNCLAIM]";
+            case "ADMIN_UNCLAIM" -> "§4[ADMIN-UNCLAIM]";
+            case "DELETE" -> "§4[GELÖSCHT]";
+            case "TRANSFER" -> "§b[TRANSFER]";
+            case "INACTIVITY_TRANSFER" -> "§6[HIGHTEAM-ÜBERNAHME]";
+            case "MERGE" -> "§d[MERGE]";
+            case "RENAME" -> "§e[UMBENANNT]";
+            case "TRUST_ADD" -> "§a[TRUST+]";
+            case "TRUST_REMOVE" -> "§c[TRUST-]";
+            case "TRUST_PERMS" -> "§b[RECHTE]";
+            case "MANAGER_ADD" -> "§6[TRUSTER+]";
+            case "MANAGER_REMOVE" -> "§e[TRUSTER-]";
+            case "CLAN_TRUST" -> "§2[CLAN-TRUST]";
+            case "ALLY_TRUST" -> "§3[ALLIANZ-TRUST]";
+            case "VISITOR_PERMS" -> "§e[BESUCHER]";
+            case "BAN_ADD" -> "§4[BAN]";
+            case "BAN_REMOVE" -> "§a[UNBAN]";
+            case "BAN_ALL" -> "§c[BAN-ALL]";
+            default -> "§e[" + action + "]";
+        };
     }
 
     private boolean isInteger(String s) {
@@ -523,24 +540,26 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                     }
                     var targetResolved = targetOpt.get();
                     ctx.claims().ensurePlayerData(targetResolved.uuid(), targetResolved.name());
+                    UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
+                    String actorName = sender.getName();
                     int count = 0;
                     for (Claim c : claims) {
                         if (trust) {
                             if (action.equals("add")) {
-                                ctx.claims().setTrust(c, targetResolved.uuid(), ClaimPermission.ALL_MASK);
+                                ctx.claims().setTrust(c, targetResolved.uuid(), ClaimPermission.ALL_MASK, actorUuid, actorName);
                             } else {
-                                ctx.claims().removeTrust(c, targetResolved.uuid());
+                                ctx.claims().removeTrust(c, targetResolved.uuid(), actorUuid, actorName);
                             }
                             count++;
                         } else {
                             if (action.equals("add")) {
                                 if (!c.isOwner(targetResolved.uuid())) {
-                                    ctx.claims().setBan(c, targetResolved.uuid());
+                                    ctx.claims().setBan(c, targetResolved.uuid(), actorUuid, actorName);
                                     ctx.banEnforcer().handleBan(c, targetResolved.uuid(), sender.getName());
                                     count++;
                                 }
                             } else {
-                                ctx.claims().removeBan(c, targetResolved.uuid());
+                                ctx.claims().removeBan(c, targetResolved.uuid(), actorUuid, actorName);
                                 count++;
                             }
                         }
@@ -559,11 +578,72 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
             switch (action) {
                 case "list" -> {
                     if (trust) {
-                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Getrustete Spieler auf " + claim.name() + ":"));
-                        claim.trusted().keySet().forEach(u -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- " + nameOf(u))));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6§lTrust-Übersicht §8» §e" + claim.name() + " §7(ID: §f" + claim.id() + "§7)"));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Clan-Trust: " + (claim.isClanTrustEnabled()
+                                ? "§aAN §8(§f" + ClaimPermission.formatMask(claim.clanPermissionMask()) + "§8)"
+                                : "§cAUS §8(§7Rechte: " + ClaimPermission.formatMask(claim.clanPermissionMask()) + "§8)")));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Allianz-Trust: " + (claim.isAllyTrustEnabled()
+                                ? "§bAN §8(§f" + ClaimPermission.formatMask(claim.allyPermissionMask()) + "§8)"
+                                : "§cAUS §8(§7Rechte: " + ClaimPermission.formatMask(claim.allyPermissionMask()) + "§8)")));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Besucher-Rechte: §f" + ClaimPermission.formatMask(claim.visitorPermissionMask())));
+                        if (claim.trusted().isEmpty()) {
+                            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Getrustete Spieler: §8Keine"));
+                        } else {
+                            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Getrustete Spieler (" + claim.trusted().size() + "):"));
+                            claim.trusted().forEach((u, tp) -> {
+                                String mgrTag = claim.isManager(u) ? " §6[★ Truster/Co-Owner]" : "";
+                                sender.sendMessage("§7- §f" + nameOf(u) + mgrTag + " §8» §7" + ClaimPermission.formatMask(tp.permissionMask()));
+                            });
+                        }
+                        final long claimId = claim.id();
+                        Bukkit.getScheduler().runTaskAsynchronously(ctx.plugin(), () -> {
+                            List<ClaimLogEntry> logs = ctx.claims().getLogsForClaim(
+                                    claimId, de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.TRUST.actions(), 8);
+                            Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Letzter Trust-Verlauf:"));
+                                if (logs.isEmpty()) {
+                                    sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8  Keine Verlaufseinträge vorhanden."));
+                                } else {
+                                    for (ClaimLogEntry entry : logs) {
+                                        String timeStr = LOG_DATE_FORMATTER.format(Instant.ofEpochMilli(entry.timestamp()));
+                                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8[§7" + timeStr + "§8] " + formatActionBadge(entry.action()) + " §7von §e" + entry.playerName()));
+                                        if (entry.details() != null && !entry.details().isBlank()) {
+                                            sender.sendMessage(" §8└ §7" + entry.details());
+                                        }
+                                    }
+                                }
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
+                            });
+                        });
                     } else {
-                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Gebannte Spieler auf " + claim.name() + " (Ban-All: " + (claim.isBanAll() ? "§cAktiv" : "§7Inaktiv") + "§6):"));
-                        claim.banned().forEach(u -> sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7- " + nameOf(u))));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
+                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6§lBan-Übersicht §8» §e" + claim.name() + " §7(Ban-All: " + (claim.isBanAll() ? "§cAktiv" : "§7Inaktiv") + "§7)"));
+                        if (claim.banned().isEmpty()) {
+                            sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§7Gebannte Spieler: §8Keine"));
+                        } else {
+                            claim.banned().forEach(u -> sender.sendMessage("§7- §f" + nameOf(u)));
+                        }
+                        final long claimId = claim.id();
+                        Bukkit.getScheduler().runTaskAsynchronously(ctx.plugin(), () -> {
+                            List<ClaimLogEntry> logs = ctx.claims().getLogsForClaim(
+                                    claimId, de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.BAN.actions(), 8);
+                            Bukkit.getScheduler().runTask(ctx.plugin(), () -> {
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§6Letzter Ban-Verlauf:"));
+                                if (logs.isEmpty()) {
+                                    sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8  Keine Verlaufseinträge vorhanden."));
+                                } else {
+                                    for (ClaimLogEntry entry : logs) {
+                                        String timeStr = LOG_DATE_FORMATTER.format(Instant.ofEpochMilli(entry.timestamp()));
+                                        sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8[§7" + timeStr + "§8] " + formatActionBadge(entry.action()) + " §7von §e" + entry.playerName()));
+                                        if (entry.details() != null && !entry.details().isBlank()) {
+                                            sender.sendMessage(" §8└ §7" + entry.details());
+                                        }
+                                    }
+                                }
+                                sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§8§m--------------------------------------------------"));
+                            });
+                        });
                     }
                 }
                 case "add", "remove" -> {
@@ -575,12 +655,14 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§cEs fehlt der Zielspieler."));
                         return;
                     }
+                    UUID actorUuid = sender instanceof Player p ? p.getUniqueId() : null;
+                    String actorName = sender.getName();
                     String targetInput = args[4];
                     if (!trust && (targetInput.equals("*") || targetInput.equalsIgnoreCase("alle") || targetInput.equalsIgnoreCase("all"))) {
                         boolean banState = action.equals("add");
                         Claim fresh = ctx.claims().getById(claim.id());
                         if (fresh != null) {
-                            ctx.claims().setBanAll(fresh, banState);
+                            ctx.claims().setBanAll(fresh, banState, actorUuid, actorName);
                             if (banState) {
                                 ctx.banEnforcer().handleBanAll(fresh, sender.getName());
                             }
@@ -606,19 +688,19 @@ public final class StaffClaimCommand implements CommandExecutor, TabCompleter {
                         }
                         if (trust) {
                             if (action.equals("add")) {
-                                ctx.claims().setTrust(fresh, resolved.uuid(), ClaimPermission.ALL_MASK);
+                                ctx.claims().setTrust(fresh, resolved.uuid(), ClaimPermission.ALL_MASK, actorUuid, actorName);
                                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde Trust auf " + fresh.name() + " gegeben."));
                             } else {
-                                ctx.claims().removeTrust(fresh, resolved.uuid());
+                                ctx.claims().removeTrust(fresh, resolved.uuid(), actorUuid, actorName);
                                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde der Trust entzogen."));
                             }
                         } else {
                             if (action.equals("add")) {
-                                ctx.claims().setBan(fresh, resolved.uuid());
+                                ctx.claims().setBan(fresh, resolved.uuid(), actorUuid, actorName);
                                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde von " + fresh.name() + " gebannt."));
                                 ctx.banEnforcer().handleBan(fresh, resolved.uuid(), sender.getName());
                             } else {
-                                ctx.claims().removeBan(fresh, resolved.uuid());
+                                ctx.claims().removeBan(fresh, resolved.uuid(), actorUuid, actorName);
                                 sender.sendMessage(de.Z7534.ztone.util.SmallCapsUtil.toSmallCaps("§a" + resolved.name() + " wurde entbannt."));
                             }
                         }

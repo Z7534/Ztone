@@ -23,6 +23,7 @@ public final class TrustGui extends Gui {
     public static final int SLOT_VISITORS = 33;
     public static final int SLOT_CLAN_TRUST = 31;
     public static final int SLOT_ALLY_TRUST = 32;
+    public static final int SLOT_LOGS = 35;
     private static final int SLOT_PREV = 28;
     private static final int SLOT_NEXT = 34;
     private static final int PER_PAGE = 27;
@@ -66,6 +67,9 @@ public final class TrustGui extends Gui {
                 lore.add(Text.line("<gray>Besitzt volle Verwalter- & Baurechte."));
                 lore.add(Text.line("<gray>Kann Spieler trusten & bannen."));
                 lore.add(net.kyori.adventure.text.Component.empty());
+            } else {
+                lore.add(Text.line("<gray>Rechte: <white>" + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(entry.getValue().permissionMask())));
+                lore.add(net.kyori.adventure.text.Component.empty());
             }
             lore.add(Text.line("<gray>Linksklick: <white>Rechte bearbeiten"));
             lore.add(Text.line("<yellow>Shift-Klick: <white>" + (isManager ? "<gold>Truster-Status entfernen" : "<gold>Zum Truster (Co-Owner) befördern")));
@@ -102,9 +106,12 @@ public final class TrustGui extends Gui {
                 .lore(
                         Text.line("<gray>Vertraut automatisch allen Mitgliedern"),
                         Text.line("<gray>deines Clans auf diesem Claim."),
+                        Text.line("<gray>Rechte: <white>" + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(claim.clanPermissionMask())),
                         net.kyori.adventure.text.Component.empty(),
-                        Text.line("<yellow>Linksklick: <white>Umschalten")
+                        Text.line("<yellow>Linksklick: <white>Rechte einstellen"),
+                        Text.line("<yellow>Rechtsklick: <white>Ein-/Ausschalten")
                 )
+                .glow(clanTrust)
                 .build());
 
         boolean allyTrust = claim.isAllyTrustEnabled();
@@ -113,8 +120,21 @@ public final class TrustGui extends Gui {
                 .lore(
                         Text.line("<gray>Vertraut automatisch allen Mitgliedern"),
                         Text.line("<gray>befreundeter Allianzen deines Clans."),
+                        Text.line("<gray>Rechte: <white>" + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(claim.allyPermissionMask())),
                         net.kyori.adventure.text.Component.empty(),
-                        Text.line("<yellow>Linksklick: <white>Umschalten")
+                        Text.line("<yellow>Linksklick: <white>Rechte einstellen"),
+                        Text.line("<yellow>Rechtsklick: <white>Ein-/Ausschalten")
+                )
+                .glow(allyTrust)
+                .build());
+
+        inventory.setItem(SLOT_LOGS, ItemBuilder.of(Material.BOOK)
+                .name(Text.line("<gold>Trust-Verlauf"))
+                .lore(
+                        Text.line("<gray>Zeigt den Verlauf aller Trust-,"),
+                        Text.line("<gray>Rechte-, Clan- & Allianz-Änderungen."),
+                        net.kyori.adventure.text.Component.empty(),
+                        Text.line("<yellow>Linksklick: <white>Verlauf öffnen")
                 )
                 .build());
     }
@@ -147,15 +167,29 @@ public final class TrustGui extends Gui {
             return;
         }
         if (slot == SLOT_CLAN_TRUST) {
-            ctx.claims().setClanTrust(current, !current.isClanTrustEnabled());
-            player.sendMessage(Text.line(ctx.config().prefix() + "<green>Clan-Trust ist nun " + (current.isClanTrustEnabled() ? "<bold>aktiviert</bold>" : "<red>deaktiviert</red>") + "."));
-            new TrustGui(ctx, current, page).open(player);
+            if (clickType.isRightClick()) {
+                boolean next = !current.isClanTrustEnabled();
+                ctx.claims().setClanTrust(current, next, player.getUniqueId(), player.getName());
+                player.sendMessage(Text.line(ctx.config().prefix() + "<green>Clan-Trust ist nun " + (next ? "<bold>aktiviert</bold>" : "<red>deaktiviert</red>") + "."));
+                new TrustGui(ctx, current, page).open(player);
+            } else {
+                new PermissionsGui(ctx, current, PermissionsGui.TargetType.CLAN, null).open(player);
+            }
             return;
         }
         if (slot == SLOT_ALLY_TRUST) {
-            ctx.claims().setAllyTrust(current, !current.isAllyTrustEnabled());
-            player.sendMessage(Text.line(ctx.config().prefix() + "<aqua>Allianz-Trust ist nun " + (current.isAllyTrustEnabled() ? "<bold>aktiviert</bold>" : "<red>deaktiviert</red>") + "."));
-            new TrustGui(ctx, current, page).open(player);
+            if (clickType.isRightClick()) {
+                boolean next = !current.isAllyTrustEnabled();
+                ctx.claims().setAllyTrust(current, next, player.getUniqueId(), player.getName());
+                player.sendMessage(Text.line(ctx.config().prefix() + "<aqua>Allianz-Trust ist nun " + (next ? "<bold>aktiviert</bold>" : "<red>deaktiviert</red>") + "."));
+                new TrustGui(ctx, current, page).open(player);
+            } else {
+                new PermissionsGui(ctx, current, PermissionsGui.TargetType.ALLY, null).open(player);
+            }
+            return;
+        }
+        if (slot == SLOT_LOGS) {
+            ClaimLogGui.openAsync(ctx, player, current, ClaimLogGui.Filter.TRUST, ClaimLogGui.BackTarget.TRUST, 0);
             return;
         }
         if (slot >= 0 && slot < trustedOrder.size()) {
@@ -165,7 +199,7 @@ public final class TrustGui extends Gui {
                     player.sendMessage(Text.line(ctx.config().prefix() + "<red>Nur der Eigentümer des Claims kann Truster ernennen oder entfernen!"));
                     return;
                 }
-                boolean nowManager = ctx.claims().toggleManager(current, target);
+                boolean nowManager = ctx.claims().toggleManager(current, target, player.getUniqueId(), player.getName());
                 String targetName = Bukkit.getOfflinePlayer(target).getName();
                 String displayName = targetName != null ? targetName : target.toString();
                 if (nowManager) {
@@ -191,7 +225,7 @@ public final class TrustGui extends Gui {
                 () -> {
                     Claim c = ctx.claims().getOwned(player.getUniqueId(), current.id());
                     if (c != null) {
-                        ctx.claims().removeTrust(c, target);
+                        ctx.claims().removeTrust(c, target, player.getUniqueId(), player.getName());
                         player.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("player-untrusted"),
                                 Map.of("spieler", name != null ? name : target.toString())));
                         new TrustGui(ctx, c, page).open(player);

@@ -72,6 +72,7 @@ public final class ClaimManager {
         playerData.clear();
         playerData.putAll(playerRepository.loadAll());
         claimRepository.migrateExistingClaimsToLogs();
+        claimRepository.migrateExistingAccessToLogs();
         int merged = mergeAllAdjacentClaims();
         if (merged > 0) {
             plugin.getLogger().info("Automatisch zusammengeführt: " + merged + " aneinandergrenzende Claims.");
@@ -299,7 +300,9 @@ public final class ClaimManager {
         current.managers().clear();
         current.banned().clear();
         current.setClanTrustEnabled(false);
+        current.setClanPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK);
         current.setAllyTrustEnabled(false);
+        current.setAllyPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK);
         current.setBanAll(false);
         current.setVisitorPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.NONE_MASK);
 
@@ -560,13 +563,39 @@ public final class ClaimManager {
                         survivor.setBanAll(true);
                         async(() -> claimRepository.setBanAll(survivorId, true));
                     }
-                    if (victim.isClanTrustEnabled() && !survivor.isClanTrustEnabled()) {
-                        survivor.setClanTrustEnabled(true);
-                        async(() -> claimRepository.setClanTrust(survivorId, true));
+                    if (victim.isClanTrustEnabled()) {
+                        if (!survivor.isClanTrustEnabled()) {
+                            survivor.setClanTrustEnabled(true);
+                            survivor.setClanPermissionMask(victim.clanPermissionMask());
+                            final int cMask = survivor.clanPermissionMask();
+                            async(() -> {
+                                claimRepository.setClanTrust(survivorId, true);
+                                claimRepository.updateClanPermissionMask(survivorId, cMask);
+                            });
+                        } else {
+                            int mergedMask = survivor.clanPermissionMask() | victim.clanPermissionMask();
+                            if (mergedMask != survivor.clanPermissionMask()) {
+                                survivor.setClanPermissionMask(mergedMask);
+                                async(() -> claimRepository.updateClanPermissionMask(survivorId, mergedMask));
+                            }
+                        }
                     }
-                    if (victim.isAllyTrustEnabled() && !survivor.isAllyTrustEnabled()) {
-                        survivor.setAllyTrustEnabled(true);
-                        async(() -> claimRepository.setAllyTrust(survivorId, true));
+                    if (victim.isAllyTrustEnabled()) {
+                        if (!survivor.isAllyTrustEnabled()) {
+                            survivor.setAllyTrustEnabled(true);
+                            survivor.setAllyPermissionMask(victim.allyPermissionMask());
+                            final int aMask = survivor.allyPermissionMask();
+                            async(() -> {
+                                claimRepository.setAllyTrust(survivorId, true);
+                                claimRepository.updateAllyPermissionMask(survivorId, aMask);
+                            });
+                        } else {
+                            int mergedMask = survivor.allyPermissionMask() | victim.allyPermissionMask();
+                            if (mergedMask != survivor.allyPermissionMask()) {
+                                survivor.setAllyPermissionMask(mergedMask);
+                                async(() -> claimRepository.updateAllyPermissionMask(survivorId, mergedMask));
+                            }
+                        }
                     }
                     for (UUID mgr : victim.managers()) {
                         if (survivor.managers().add(mgr)) {
@@ -695,7 +724,9 @@ public final class ClaimManager {
                 split.chunks().addAll(components.get(i));
                 split.setVisitorPermissionMask(claim.visitorPermissionMask());
                 split.setClanTrustEnabled(claim.isClanTrustEnabled());
+                split.setClanPermissionMask(claim.clanPermissionMask());
                 split.setAllyTrustEnabled(claim.isAllyTrustEnabled());
+                split.setAllyPermissionMask(claim.allyPermissionMask());
                 split.setBanAll(claim.isBanAll());
                 claim.trusted().forEach((uuid, tp) -> split.trusted().put(uuid,
                         new de.Z7534.ztone.claims.model.TrustedPlayer(uuid, tp.permissionMask())));
@@ -780,9 +811,18 @@ public final class ClaimManager {
     }
 
     public void renameClaim(Claim claim, String newName) {
+        renameClaim(claim, newName, null, null);
+    }
+
+    public void renameClaim(Claim claim, String newName, UUID actorUuid, String actorName) {
+        String oldName = claim.name();
         claim.setName(newName);
         final long claimId = claim.id();
         async(() -> claimRepository.updateName(claimId, newName));
+        if (!Objects.equals(oldName, newName)) {
+            logAccessChange(claim, actorUuid, actorName, "RENAME",
+                    "Umbenannt: '" + oldName + "' -> '" + newName + "'");
+        }
     }
 
     public void deleteClaim(Claim claim) {
@@ -851,8 +891,21 @@ public final class ClaimManager {
         return true;
     }
 
+    private void logAccessChange(Claim claim, UUID actorUuid, String actorName, String action, String details) {
+        UUID actualActor = actorUuid != null ? actorUuid : claim.owner();
+        String resolvedActor = (actorName != null && !actorName.isBlank()) ? actorName : resolvePlayerName(actualActor);
+        claimRepository.logAsync(claim.id(), claim.name(), claim.world(), actualActor, resolvedActor,
+                action, details, Collections.emptySet());
+    }
+
     public void setTrust(Claim claim, UUID player, int mask) {
+        setTrust(claim, player, mask, null, null);
+    }
+
+    public void setTrust(Claim claim, UUID player, int mask, UUID actorUuid, String actorName) {
         de.Z7534.ztone.claims.model.TrustedPlayer tp = claim.trusted().get(player);
+        boolean wasNew = (tp == null);
+        int oldMask = tp != null ? tp.permissionMask() : 0;
         if (tp == null) {
             tp = new de.Z7534.ztone.claims.model.TrustedPlayer(player, mask);
             claim.trusted().put(player, tp);
@@ -866,68 +919,188 @@ public final class ClaimManager {
             claimRepository.setTrust(claimId, player, finalMask);
             claimRepository.removeBan(claimId, player);
         });
+        String targetName = resolvePlayerName(player);
+        if (wasNew) {
+            logAccessChange(claim, actorUuid, actorName, "TRUST_ADD",
+                    "Spieler " + targetName + " getrustet — Rechte: "
+                            + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(mask));
+        } else if (oldMask != mask) {
+            logAccessChange(claim, actorUuid, actorName, "TRUST_PERMS",
+                    "Rechte für " + targetName + " geändert: "
+                            + de.Z7534.ztone.claims.model.ClaimPermission.formatDiff(oldMask, mask));
+        }
     }
 
     public void removeTrust(Claim claim, UUID player) {
-        claim.trusted().remove(player);
+        removeTrust(claim, player, null, null);
+    }
+
+    public void removeTrust(Claim claim, UUID player, UUID actorUuid, String actorName) {
+        boolean existed = claim.trusted().remove(player) != null;
         final long claimId = claim.id();
         async(() -> claimRepository.removeTrust(claimId, player));
+        if (existed) {
+            logAccessChange(claim, actorUuid, actorName, "TRUST_REMOVE",
+                    "Spieler " + resolvePlayerName(player) + " Trust entzogen");
+        }
     }
 
     public void setBan(Claim claim, UUID player) {
+        setBan(claim, player, null, null);
+    }
+
+    public void setBan(Claim claim, UUID player, UUID actorUuid, String actorName) {
         if (claim.isOwner(player)) {
             return;
         }
-        claim.trusted().remove(player);
-        claim.banned().add(player);
+        boolean wasTrusted = claim.trusted().remove(player) != null;
+        boolean newlyBanned = claim.banned().add(player);
         final long claimId = claim.id();
         async(() -> {
             claimRepository.removeTrust(claimId, player);
             claimRepository.setBan(claimId, player);
         });
+        if (newlyBanned) {
+            logAccessChange(claim, actorUuid, actorName, "BAN_ADD",
+                    "Spieler " + resolvePlayerName(player) + " vom Claim gebannt"
+                            + (wasTrusted ? " (Trust entfernt)" : ""));
+        }
     }
 
     public void removeBan(Claim claim, UUID player) {
-        claim.banned().remove(player);
+        removeBan(claim, player, null, null);
+    }
+
+    public void removeBan(Claim claim, UUID player, UUID actorUuid, String actorName) {
+        boolean existed = claim.banned().remove(player);
         final long claimId = claim.id();
         async(() -> claimRepository.removeBan(claimId, player));
+        if (existed) {
+            logAccessChange(claim, actorUuid, actorName, "BAN_REMOVE",
+                    "Spieler " + resolvePlayerName(player) + " vom Claim entbannt");
+        }
     }
 
     public void setVisitorMask(Claim claim, int mask) {
+        setVisitorMask(claim, mask, null, null);
+    }
+
+    public void setVisitorMask(Claim claim, int mask, UUID actorUuid, String actorName) {
+        int oldMask = claim.visitorPermissionMask();
         claim.setVisitorPermissionMask(mask);
         final long claimId = claim.id();
         async(() -> claimRepository.updateVisitorMask(claimId, mask));
+        if (oldMask != mask) {
+            logAccessChange(claim, actorUuid, actorName, "VISITOR_PERMS",
+                    "Besucher-Rechte geändert: "
+                            + de.Z7534.ztone.claims.model.ClaimPermission.formatDiff(oldMask, mask));
+        }
     }
 
     public void setClanTrust(Claim claim, boolean enabled) {
+        setClanTrust(claim, enabled, null, null);
+    }
+
+    public void setClanTrust(Claim claim, boolean enabled, UUID actorUuid, String actorName) {
+        boolean old = claim.isClanTrustEnabled();
         claim.setClanTrustEnabled(enabled);
         final long claimId = claim.id();
         async(() -> claimRepository.setClanTrust(claimId, enabled));
+        if (old != enabled) {
+            String details = enabled
+                    ? "Clan-Trust aktiviert — Rechte: " + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(claim.clanPermissionMask())
+                    : "Clan-Trust deaktiviert";
+            logAccessChange(claim, actorUuid, actorName, "CLAN_TRUST", details);
+        }
+    }
+
+    public void setClanPermissionMask(Claim claim, int mask) {
+        setClanPermissionMask(claim, mask, null, null);
+    }
+
+    public void setClanPermissionMask(Claim claim, int mask, UUID actorUuid, String actorName) {
+        int oldMask = claim.clanPermissionMask();
+        claim.setClanPermissionMask(mask);
+        final int clamped = claim.clanPermissionMask();
+        final long claimId = claim.id();
+        async(() -> claimRepository.updateClanPermissionMask(claimId, clamped));
+        if (oldMask != clamped) {
+            logAccessChange(claim, actorUuid, actorName, "CLAN_TRUST",
+                    "Clan-Trust Rechte geändert: "
+                            + de.Z7534.ztone.claims.model.ClaimPermission.formatDiff(oldMask, clamped));
+        }
     }
 
     public void setAllyTrust(Claim claim, boolean enabled) {
+        setAllyTrust(claim, enabled, null, null);
+    }
+
+    public void setAllyTrust(Claim claim, boolean enabled, UUID actorUuid, String actorName) {
+        boolean old = claim.isAllyTrustEnabled();
         claim.setAllyTrustEnabled(enabled);
         final long claimId = claim.id();
         async(() -> claimRepository.setAllyTrust(claimId, enabled));
+        if (old != enabled) {
+            String details = enabled
+                    ? "Allianz-Trust aktiviert — Rechte: " + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(claim.allyPermissionMask())
+                    : "Allianz-Trust deaktiviert";
+            logAccessChange(claim, actorUuid, actorName, "ALLY_TRUST", details);
+        }
+    }
+
+    public void setAllyPermissionMask(Claim claim, int mask) {
+        setAllyPermissionMask(claim, mask, null, null);
+    }
+
+    public void setAllyPermissionMask(Claim claim, int mask, UUID actorUuid, String actorName) {
+        int oldMask = claim.allyPermissionMask();
+        claim.setAllyPermissionMask(mask);
+        final int clamped = claim.allyPermissionMask();
+        final long claimId = claim.id();
+        async(() -> claimRepository.updateAllyPermissionMask(claimId, clamped));
+        if (oldMask != clamped) {
+            logAccessChange(claim, actorUuid, actorName, "ALLY_TRUST",
+                    "Allianz-Trust Rechte geändert: "
+                            + de.Z7534.ztone.claims.model.ClaimPermission.formatDiff(oldMask, clamped));
+        }
     }
 
     public void setBanAll(Claim claim, boolean enabled) {
+        setBanAll(claim, enabled, null, null);
+    }
+
+    public void setBanAll(Claim claim, boolean enabled, UUID actorUuid, String actorName) {
+        boolean old = claim.isBanAll();
         claim.setBanAll(enabled);
         final long claimId = claim.id();
         async(() -> claimRepository.setBanAll(claimId, enabled));
+        if (old != enabled) {
+            String details = enabled
+                    ? "Alle Fremden gebannt (Ban-All aktiviert)"
+                    : "Alle-Fremden-Bann (Ban-All) aufgehoben";
+            logAccessChange(claim, actorUuid, actorName, "BAN_ALL", details);
+        }
     }
 
     public boolean toggleManager(Claim claim, UUID player) {
+        return toggleManager(claim, player, null, null);
+    }
+
+    public boolean toggleManager(Claim claim, UUID player, UUID actorUuid, String actorName) {
         boolean nowManager;
         final long claimId = claim.id();
         if (claim.isManager(player)) {
             claim.managers().remove(player);
             async(() -> claimRepository.removeManager(claimId, player));
             nowManager = false;
+            logAccessChange(claim, actorUuid, actorName, "MANAGER_REMOVE",
+                    "Truster-Status (Co-Owner) von " + resolvePlayerName(player) + " entfernt");
         } else {
             claim.managers().add(player);
             async(() -> claimRepository.setManager(claimId, player));
             nowManager = true;
+            logAccessChange(claim, actorUuid, actorName, "MANAGER_ADD",
+                    "Spieler " + resolvePlayerName(player) + " zum Truster (Co-Owner) befördert");
         }
         return nowManager;
     }
@@ -1037,13 +1210,39 @@ public final class ClaimManager {
                 survivor.setBanAll(true);
                 async(() -> claimRepository.setBanAll(survivorId, true));
             }
-            if (victim.isClanTrustEnabled() && !survivor.isClanTrustEnabled()) {
-                survivor.setClanTrustEnabled(true);
-                async(() -> claimRepository.setClanTrust(survivorId, true));
+            if (victim.isClanTrustEnabled()) {
+                if (!survivor.isClanTrustEnabled()) {
+                    survivor.setClanTrustEnabled(true);
+                    survivor.setClanPermissionMask(victim.clanPermissionMask());
+                    final int cMask = survivor.clanPermissionMask();
+                    async(() -> {
+                        claimRepository.setClanTrust(survivorId, true);
+                        claimRepository.updateClanPermissionMask(survivorId, cMask);
+                    });
+                } else {
+                    int mergedMask = survivor.clanPermissionMask() | victim.clanPermissionMask();
+                    if (mergedMask != survivor.clanPermissionMask()) {
+                        survivor.setClanPermissionMask(mergedMask);
+                        async(() -> claimRepository.updateClanPermissionMask(survivorId, mergedMask));
+                    }
+                }
             }
-            if (victim.isAllyTrustEnabled() && !survivor.isAllyTrustEnabled()) {
-                survivor.setAllyTrustEnabled(true);
-                async(() -> claimRepository.setAllyTrust(survivorId, true));
+            if (victim.isAllyTrustEnabled()) {
+                if (!survivor.isAllyTrustEnabled()) {
+                    survivor.setAllyTrustEnabled(true);
+                    survivor.setAllyPermissionMask(victim.allyPermissionMask());
+                    final int aMask = survivor.allyPermissionMask();
+                    async(() -> {
+                        claimRepository.setAllyTrust(survivorId, true);
+                        claimRepository.updateAllyPermissionMask(survivorId, aMask);
+                    });
+                } else {
+                    int mergedMask = survivor.allyPermissionMask() | victim.allyPermissionMask();
+                    if (mergedMask != survivor.allyPermissionMask()) {
+                        survivor.setAllyPermissionMask(mergedMask);
+                        async(() -> claimRepository.updateAllyPermissionMask(survivorId, mergedMask));
+                    }
+                }
             }
             for (UUID mgr : victim.managers()) {
                 if (survivor.managers().add(mgr)) {
@@ -1072,5 +1271,9 @@ public final class ClaimManager {
 
     public List<ClaimLogEntry> getLogsForClaim(long claimId, int limit) {
         return claimRepository.getLogsForClaim(claimId, limit);
+    }
+
+    public List<ClaimLogEntry> getLogsForClaim(long claimId, Collection<String> actions, int limit) {
+        return claimRepository.getLogsForClaim(claimId, actions, limit);
     }
 }

@@ -23,6 +23,7 @@ public final class ClaimSettingsGui extends Gui {
     private static final int SLOT_TRUST = 6;
     private static final int SLOT_BAN = 8;
     private static final int SLOT_TRANSFER = 13;
+    private static final int SLOT_LOGS = 15;
 
     public ClaimSettingsGui(ClaimsContext ctx, Claim claim) {
         super(18, Text.line("<dark_green>" + Text.escape(claim.name())));
@@ -68,6 +69,15 @@ public final class ClaimSettingsGui extends Gui {
                 )
                 .model(ctx.config().itemModel("claim-settings-transfer"))
                 .build());
+
+        inventory.setItem(SLOT_LOGS, ItemBuilder.of(Material.BOOK)
+                .name(Text.line("<gold>Claim-Verlauf"))
+                .lore(
+                        Text.line("<gray>Zeigt alle Logs zu Trust, Rechten,"),
+                        Text.line("<gray>Bans, Clan-/Allianz-Trust & Änderungen."),
+                        Text.line("<gray>Linksklick, öffnen.")
+                )
+                .build());
     }
 
     @Override
@@ -79,6 +89,7 @@ public final class ClaimSettingsGui extends Gui {
             case SLOT_TRUST -> new TrustGui(ctx, claim).open(player);
             case SLOT_BAN -> new BanGui(ctx, claim).open(player);
             case SLOT_TRANSFER -> openTransfer(player);
+            case SLOT_LOGS -> ClaimLogGui.openAsync(ctx, player, claim, ClaimLogGui.Filter.ALL, ClaimLogGui.BackTarget.SETTINGS, 0);
             default -> {
             }
         }
@@ -118,7 +129,7 @@ public final class ClaimSettingsGui extends Gui {
             if (error != null) {
                 player.sendMessage(Text.line(ctx.config().prefix() + error));
             } else {
-                ctx.claims().renameClaim(current, input);
+                ctx.claims().renameClaim(current, input, player.getUniqueId(), player.getName());
                 player.sendMessage(Text.line(ctx.config().prefix() + ctx.config().message("claim-renamed"),
                         Map.of("name", input)));
             }

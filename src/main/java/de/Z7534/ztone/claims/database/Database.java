@@ -207,6 +207,7 @@ public final class Database {
             } catch (SQLException ignored) {
             }
 
+            int allMask = de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK;
             st.execute("CREATE TABLE IF NOT EXISTS claims_claims (" +
                     "id " + autoInc + "," +
                     "owner_uuid " + uuidType + " NOT NULL," +
@@ -214,7 +215,9 @@ public final class Database {
                     "world VARCHAR(128) NOT NULL," +
                     "visitor_perm_mask INTEGER NOT NULL DEFAULT 0," +
                     "clan_trust_enabled INTEGER NOT NULL DEFAULT 0," +
+                    "clan_perm_mask INTEGER NOT NULL DEFAULT " + allMask + "," +
                     "ally_trust_enabled INTEGER NOT NULL DEFAULT 0," +
+                    "ally_perm_mask INTEGER NOT NULL DEFAULT " + allMask + "," +
                     "ban_all INTEGER NOT NULL DEFAULT 0," +
                     "created_at BIGINT NOT NULL" +
                     ");");
@@ -224,7 +227,15 @@ public final class Database {
             } catch (SQLException ignored) {
             }
             try {
+                st.execute("ALTER TABLE claims_claims ADD COLUMN clan_perm_mask INTEGER NOT NULL DEFAULT " + allMask + ";");
+            } catch (SQLException ignored) {
+            }
+            try {
                 st.execute("ALTER TABLE claims_claims ADD COLUMN ally_trust_enabled INTEGER NOT NULL DEFAULT 0;");
+            } catch (SQLException ignored) {
+            }
+            try {
+                st.execute("ALTER TABLE claims_claims ADD COLUMN ally_perm_mask INTEGER NOT NULL DEFAULT " + allMask + ";");
             } catch (SQLException ignored) {
             }
             try {

@@ -656,4 +656,126 @@ class CoreLogicTest {
         assertTrue(vip.hasRequiredLuckPermsGroup());
         assertFalse(vip.getCommands().isEmpty());
     }
+
+    @Test
+    void testClaimPermissionFormattingAndClanAllyMasks() {
+        int total = de.Z7534.ztone.claims.model.ClaimPermission.values().length;
+        assertEquals("Alle (" + total + "/" + total + ")",
+                de.Z7534.ztone.claims.model.ClaimPermission.formatMask(de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK));
+        assertEquals("Keine (0/" + total + ")",
+                de.Z7534.ztone.claims.model.ClaimPermission.formatMask(de.Z7534.ztone.claims.model.ClaimPermission.NONE_MASK));
+
+        int partial = de.Z7534.ztone.claims.model.ClaimPermission.BUILD.bit()
+                | de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS.bit();
+        assertEquals(2, de.Z7534.ztone.claims.model.ClaimPermission.countEnabled(partial));
+        assertEquals("Bauen, Container (2/" + total + ")",
+                de.Z7534.ztone.claims.model.ClaimPermission.formatMask(partial));
+
+        int updated = de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS.bit()
+                | de.Z7534.ztone.claims.model.ClaimPermission.DOORS.bit();
+        String diff = de.Z7534.ztone.claims.model.ClaimPermission.formatDiff(partial, updated);
+        assertTrue(diff.contains("+Türen"), "Diff should list added permission: " + diff);
+        assertTrue(diff.contains("-Bauen"), "Diff should list removed permission: " + diff);
+
+        var owner = java.util.UUID.randomUUID();
+        var clanMember = java.util.UUID.randomUUID();
+        var allyMember = java.util.UUID.randomUUID();
+        var stranger = java.util.UUID.randomUUID();
+        var claim = new de.Z7534.ztone.claims.model.Claim(42L, owner, "Basis", "world");
+
+        // Defaults: clan & ally trust disabled, masks default to ALL_MASK
+        assertFalse(claim.isClanTrustEnabled());
+        assertFalse(claim.isAllyTrustEnabled());
+        assertEquals(de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK, claim.clanPermissionMask());
+        assertEquals(de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK, claim.allyPermissionMask());
+        assertFalse(claim.hasPermission(clanMember, de.Z7534.ztone.claims.model.ClaimPermission.BUILD, true, false));
+
+        // Enable clan trust with restricted mask (CONTAINERS + DOORS only)
+        claim.setClanTrustEnabled(true);
+        claim.setClanPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS.bit()
+                | de.Z7534.ztone.claims.model.ClaimPermission.DOORS.bit());
+        assertTrue(claim.hasPermission(clanMember, de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS, true, false));
+        assertTrue(claim.hasPermission(clanMember, de.Z7534.ztone.claims.model.ClaimPermission.DOORS, true, false));
+        assertFalse(claim.hasPermission(clanMember, de.Z7534.ztone.claims.model.ClaimPermission.BUILD, true, false));
+        assertFalse(claim.hasPermission(stranger, de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS, false, false));
+
+        // Enable ally trust with DOORS only
+        claim.setAllyTrustEnabled(true);
+        claim.setAllyPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.DOORS.bit());
+        assertTrue(claim.hasPermission(allyMember, de.Z7534.ztone.claims.model.ClaimPermission.DOORS, false, true));
+        assertFalse(claim.hasPermission(allyMember, de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS, false, true));
+
+        // Banned player never gets clan/ally permission
+        claim.banned().add(clanMember);
+        assertFalse(claim.hasPermission(clanMember, de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS, true, false));
+
+        // Verify ClaimLogGui filter cycle & line wrapping
+        var visited = new java.util.LinkedHashSet<de.Z7534.ztone.claims.gui.ClaimLogGui.Filter>();
+        var cur = de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.ALL;
+        for (int i = 0; i < de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.values().length; i++) {
+            assertTrue(visited.add(cur));
+            cur = de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.next(cur);
+        }
+        assertEquals(de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.ALL, cur);
+        assertTrue(de.Z7534.ztone.claims.gui.ClaimLogGui.wrapLines("Bauen, Eimer, Container, Türen, Redstone, Items, Mobs", 25).size() >= 2);
+    }
+
+    @Test
+    void testClaimRepositoryClanAllyMasksAndExistingAccessLogMigration(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) {
+        var logger = java.util.logging.Logger.getLogger("ClaimRepoTest");
+        var db = new de.Z7534.ztone.claims.database.Database(logger, tempDir.toFile(), null, "claims_test.db", false);
+        db.connect();
+        try {
+            assertTrue(db.isConnected());
+            var repo = new de.Z7534.ztone.claims.database.ClaimRepository(db, logger);
+
+            var owner = java.util.UUID.randomUUID();
+            var trusted = java.util.UUID.randomUUID();
+            var banned = java.util.UUID.randomUUID();
+            var claim = new de.Z7534.ztone.claims.model.Claim(-1L, owner, "TestClaim", "world");
+            claim.chunks().add(new de.Z7534.ztone.claims.model.ChunkPos("world", 1, 2));
+            claim.setClanTrustEnabled(true);
+            claim.setClanPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.BUILD.bit()
+                    | de.Z7534.ztone.claims.model.ClaimPermission.DOORS.bit());
+            claim.setAllyTrustEnabled(true);
+            claim.setAllyPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.DOORS.bit());
+            claim.setVisitorPermissionMask(de.Z7534.ztone.claims.model.ClaimPermission.SIT.bit());
+            claim.setBanAll(true);
+
+            long id = repo.insertClaim(claim);
+            assertTrue(id > 0);
+            repo.setTrust(id, trusted, de.Z7534.ztone.claims.model.ClaimPermission.CONTAINERS.bit());
+            repo.setManager(id, trusted);
+            repo.setBan(id, banned);
+
+            // Reload from SQLite and verify clan/ally masks persisted
+            var loaded = repo.loadAll();
+            assertEquals(1, loaded.size());
+            var reloaded = loaded.get(0);
+            assertTrue(reloaded.isClanTrustEnabled());
+            assertEquals(claim.clanPermissionMask(), reloaded.clanPermissionMask());
+            assertTrue(reloaded.isAllyTrustEnabled());
+            assertEquals(claim.allyPermissionMask(), reloaded.allyPermissionMask());
+
+            // Update masks directly
+            int newClanMask = de.Z7534.ztone.claims.model.ClaimPermission.REDSTONE.bit();
+            repo.updateClanPermissionMask(id, newClanMask);
+            assertEquals(newClanMask, repo.loadAll().get(0).clanPermissionMask());
+
+            // Migrate existing access data into claims_logs (once)
+            int migrated = repo.migrateExistingAccessToLogs();
+            assertEquals(7, migrated, "Expected 7 baseline log entries (trust, manager, clan, ally, visitor, ban, ban_all)");
+
+            // Second run must be strictly idempotent (0 new entries)
+            assertEquals(0, repo.migrateExistingAccessToLogs());
+
+            // Filtered queries return exact category entries
+            var trustLogs = repo.getLogsForClaim(id, de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.TRUST.actions(), 50);
+            assertEquals(5, trustLogs.size());
+            var banLogs = repo.getLogsForClaim(id, de.Z7534.ztone.claims.gui.ClaimLogGui.Filter.BAN.actions(), 50);
+            assertEquals(2, banLogs.size());
+        } finally {
+            db.close();
+        }
+    }
 }

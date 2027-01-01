@@ -107,7 +107,7 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
         if (isAllStrangers) {
             boolean banState = action.equals("ban");
             for (Claim c : targets) {
-                ctx.claims().setBanAll(c, banState);
+                ctx.claims().setBanAll(c, banState, player.getUniqueId(), player.getName());
                 if (banState) {
                     ctx.banEnforcer().handleBanAll(c, player.getName());
                 }
@@ -143,7 +143,7 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
             if (action.equals("ban")) {
                 for (Claim c : targets) {
                     if (c.isOwner(resolved.uuid())) continue;
-                    ctx.claims().setBan(c, resolved.uuid());
+                    ctx.claims().setBan(c, resolved.uuid(), player.getUniqueId(), player.getName());
                     ctx.banEnforcer().handleBan(c, resolved.uuid(), player.getName());
                 }
                 if (bulkAllClaims) {
@@ -155,7 +155,7 @@ public final class ClaimCommand implements CommandExecutor, TabCompleter {
                 }
             } else {
                 for (Claim c : targets) {
-                    ctx.claims().removeBan(c, resolved.uuid());
+                    ctx.claims().removeBan(c, resolved.uuid(), player.getUniqueId(), player.getName());
                 }
                 if (bulkAllClaims) {
                     player.sendMessage(Text.line(ctx.config().prefix() + "<green>Spieler <gold>" + resolved.name()

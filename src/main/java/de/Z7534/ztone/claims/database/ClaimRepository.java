@@ -44,7 +44,13 @@ public final class ClaimRepository {
                             claim.setClanTrustEnabled(rs.getInt("clan_trust_enabled") == 1);
                         } catch (Exception ignored) {}
                         try {
+                            claim.setClanPermissionMask(rs.getInt("clan_perm_mask"));
+                        } catch (Exception ignored) {}
+                        try {
                             claim.setAllyTrustEnabled(rs.getInt("ally_trust_enabled") == 1);
+                        } catch (Exception ignored) {}
+                        try {
+                            claim.setAllyPermissionMask(rs.getInt("ally_perm_mask"));
                         } catch (Exception ignored) {}
                         try {
                             claim.setBanAll(rs.getInt("ban_all") == 1);
@@ -97,7 +103,7 @@ public final class ClaimRepository {
     }
 
     public long insertClaim(Claim claim) {
-        String sql = "INSERT INTO claims_claims (owner_uuid, name, world, visitor_perm_mask, created_at, clan_trust_enabled, ally_trust_enabled, ban_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO claims_claims (owner_uuid, name, world, visitor_perm_mask, created_at, clan_trust_enabled, clan_perm_mask, ally_trust_enabled, ally_perm_mask, ban_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         synchronized (db) {
             long[] result = {-1};
             try {
@@ -110,8 +116,10 @@ public final class ClaimRepository {
                         ps.setInt(4, claim.visitorPermissionMask());
                         ps.setLong(5, claim.createdAt());
                         ps.setInt(6, claim.isClanTrustEnabled() ? 1 : 0);
-                        ps.setInt(7, claim.isAllyTrustEnabled() ? 1 : 0);
-                        ps.setInt(8, claim.isBanAll() ? 1 : 0);
+                        ps.setInt(7, claim.clanPermissionMask());
+                        ps.setInt(8, claim.isAllyTrustEnabled() ? 1 : 0);
+                        ps.setInt(9, claim.allyPermissionMask());
+                        ps.setInt(10, claim.isBanAll() ? 1 : 0);
                         ps.executeUpdate();
                         try (ResultSet keys = ps.getGeneratedKeys()) {
                             if (!keys.next()) {
@@ -137,7 +145,7 @@ public final class ClaimRepository {
      * Managern und Bans atomar in einer Transaktion an.
      */
     public long insertClaimFull(Claim claim) {
-        String sql = "INSERT INTO claims_claims (owner_uuid, name, world, visitor_perm_mask, created_at, clan_trust_enabled, ally_trust_enabled, ban_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO claims_claims (owner_uuid, name, world, visitor_perm_mask, created_at, clan_trust_enabled, clan_perm_mask, ally_trust_enabled, ally_perm_mask, ban_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         synchronized (db) {
             long[] result = {-1};
             try {
@@ -150,8 +158,10 @@ public final class ClaimRepository {
                         ps.setInt(4, claim.visitorPermissionMask());
                         ps.setLong(5, claim.createdAt());
                         ps.setInt(6, claim.isClanTrustEnabled() ? 1 : 0);
-                        ps.setInt(7, claim.isAllyTrustEnabled() ? 1 : 0);
-                        ps.setInt(8, claim.isBanAll() ? 1 : 0);
+                        ps.setInt(7, claim.clanPermissionMask());
+                        ps.setInt(8, claim.isAllyTrustEnabled() ? 1 : 0);
+                        ps.setInt(9, claim.allyPermissionMask());
+                        ps.setInt(10, claim.isBanAll() ? 1 : 0);
                         ps.executeUpdate();
                         try (ResultSet keys = ps.getGeneratedKeys()) {
                             if (!keys.next()) {
@@ -255,9 +265,11 @@ public final class ClaimRepository {
                 db.inTransaction(c -> {
                     try (PreparedStatement ps = c.prepareStatement(
                             "UPDATE claims_claims SET owner_uuid = ?, visitor_perm_mask = 0, "
-                                    + "clan_trust_enabled = 0, ally_trust_enabled = 0, ban_all = 0 WHERE id = ?")) {
+                                    + "clan_trust_enabled = 0, clan_perm_mask = ?, ally_trust_enabled = 0, ally_perm_mask = ?, ban_all = 0 WHERE id = ?")) {
                         ps.setString(1, highTeamOwner.toString());
-                        ps.setLong(2, claimId);
+                        ps.setInt(2, de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK);
+                        ps.setInt(3, de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK);
+                        ps.setLong(4, claimId);
                         ps.executeUpdate();
                     }
                     try (PreparedStatement ps = c.prepareStatement("DELETE FROM claims_trust WHERE claim_id = ?")) {
@@ -393,6 +405,19 @@ public final class ClaimRepository {
         }
     }
 
+    public void updateClanPermissionMask(long claimId, int mask) {
+        synchronized (db) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET clan_perm_mask = ? WHERE id = ?")) {
+                ps.setInt(1, mask);
+                ps.setLong(2, claimId);
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Speichern der Clan-Trust-Rechte", e);
+            }
+        }
+    }
+
     public void setAllyTrust(long claimId, boolean enabled) {
         synchronized (db) {
             try (Connection c = db.getConnection();
@@ -402,6 +427,19 @@ public final class ClaimRepository {
                 ps.executeUpdate();
             } catch (SQLException e) {
                 logger.log(Level.SEVERE, "Fehler beim Speichern von Allianz-Trust", e);
+            }
+        }
+    }
+
+    public void updateAllyPermissionMask(long claimId, int mask) {
+        synchronized (db) {
+            try (Connection c = db.getConnection();
+                 PreparedStatement ps = c.prepareStatement("UPDATE claims_claims SET ally_perm_mask = ? WHERE id = ?")) {
+                ps.setInt(1, mask);
+                ps.setLong(2, claimId);
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler beim Speichern der Allianz-Trust-Rechte", e);
             }
         }
     }
@@ -580,6 +618,199 @@ public final class ClaimRepository {
         }
     }
 
+    /**
+     * Einmalige, idempotente Migration bestehender Trust-, Manager-, Ban-, Clan-/Allianz-Trust-
+     * und Besucher-Rechte in {@code claims_logs}, sodass auch Bestandsdaten im Verlauf erscheinen.
+     */
+    public int migrateExistingAccessToLogs() {
+        int migratedEntries = 0;
+        synchronized (db) {
+            String checkSql = """
+                SELECT c.id, c.owner_uuid, c.name, c.world, c.visitor_perm_mask,
+                       c.clan_trust_enabled, c.clan_perm_mask, c.ally_trust_enabled, c.ally_perm_mask,
+                       c.ban_all, c.created_at
+                FROM claims_claims c
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM claims_logs l
+                    WHERE l.claim_id = c.id
+                      AND l.action IN (
+                          'TRUST_ADD', 'TRUST_REMOVE', 'TRUST_PERMS',
+                          'MANAGER_ADD', 'MANAGER_REMOVE',
+                          'CLAN_TRUST', 'ALLY_TRUST', 'VISITOR_PERMS',
+                          'BAN_ADD', 'BAN_REMOVE', 'BAN_ALL'
+                      )
+                )
+                """;
+            try (Connection c = db.getConnection()) {
+                Map<String, String> playerNames = new HashMap<>();
+                try (Statement st = c.createStatement();
+                     ResultSet rs = st.executeQuery("SELECT uuid, name FROM claims_players")) {
+                    while (rs.next()) {
+                        String u = rs.getString("uuid");
+                        String n = rs.getString("name");
+                        if (u != null && n != null && !n.isBlank()) {
+                            playerNames.put(u, n);
+                        }
+                    }
+                } catch (SQLException ignored) {}
+
+                record AccessMigrationCandidate(long id, UUID ownerUuid, String ownerName, String name, String world,
+                                                int visitorMask, boolean clanTrust, int clanMask,
+                                                boolean allyTrust, int allyMask, boolean banAll) {}
+
+                List<AccessMigrationCandidate> candidates = new ArrayList<>();
+                try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(checkSql)) {
+                    while (rs.next()) {
+                        long id = rs.getLong("id");
+                        String ownerStr = rs.getString("owner_uuid");
+                        UUID ownerUuid = null;
+                        try {
+                            ownerUuid = UUID.fromString(ownerStr);
+                        } catch (Exception ignored) {}
+                        String ownerName = resolveNameFromMap(ownerUuid, ownerStr, playerNames);
+                        String name = rs.getString("name");
+                        String world = rs.getString("world");
+                        int visitorMask = rs.getInt("visitor_perm_mask");
+                        boolean clanTrust = rs.getInt("clan_trust_enabled") == 1;
+                        int clanMask = de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK;
+                        try { clanMask = rs.getInt("clan_perm_mask"); } catch (SQLException ignored) {}
+                        boolean allyTrust = rs.getInt("ally_trust_enabled") == 1;
+                        int allyMask = de.Z7534.ztone.claims.model.ClaimPermission.ALL_MASK;
+                        try { allyMask = rs.getInt("ally_perm_mask"); } catch (SQLException ignored) {}
+                        boolean banAll = rs.getInt("ban_all") == 1;
+                        candidates.add(new AccessMigrationCandidate(id, ownerUuid, ownerName, name, world,
+                                visitorMask, clanTrust, clanMask, allyTrust, allyMask, banAll));
+                    }
+                }
+
+                if (candidates.isEmpty()) {
+                    return 0;
+                }
+
+                long now = System.currentTimeMillis();
+                for (AccessMigrationCandidate cand : candidates) {
+                    List<Map.Entry<String, Integer>> trusts = new ArrayList<>();
+                    try (PreparedStatement ps = c.prepareStatement("SELECT player_uuid, perm_mask FROM claims_trust WHERE claim_id = ?")) {
+                        ps.setLong(1, cand.id);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                trusts.add(Map.entry(rs.getString("player_uuid"), rs.getInt("perm_mask")));
+                            }
+                        }
+                    }
+
+                    List<String> managers = new ArrayList<>();
+                    try (PreparedStatement ps = c.prepareStatement("SELECT player_uuid FROM claims_managers WHERE claim_id = ?")) {
+                        ps.setLong(1, cand.id);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                managers.add(rs.getString("player_uuid"));
+                            }
+                        }
+                    } catch (SQLException ignored) {}
+
+                    List<String> bans = new ArrayList<>();
+                    try (PreparedStatement ps = c.prepareStatement("SELECT player_uuid FROM claims_bans WHERE claim_id = ?")) {
+                        ps.setLong(1, cand.id);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                bans.add(rs.getString("player_uuid"));
+                            }
+                        }
+                    }
+
+                    for (var entry : trusts) {
+                        UUID tUuid = parseUuidOrNull(entry.getKey());
+                        String tName = resolveNameFromMap(tUuid, entry.getKey(), playerNames);
+                        String details = "Spieler " + tName + " (Bestand übernommen) — Rechte: "
+                                + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(entry.getValue());
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "TRUST_ADD", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                    for (String mgrStr : managers) {
+                        UUID mUuid = parseUuidOrNull(mgrStr);
+                        String mName = resolveNameFromMap(mUuid, mgrStr, playerNames);
+                        String details = "Spieler " + mName + " als Truster/Co-Owner (Bestand übernommen)";
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "MANAGER_ADD", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                    if (cand.clanTrust) {
+                        String details = "Clan-Trust aktiv (Bestand übernommen) — Rechte: "
+                                + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(cand.clanMask);
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "CLAN_TRUST", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                    if (cand.allyTrust) {
+                        String details = "Allianz-Trust aktiv (Bestand übernommen) — Rechte: "
+                                + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(cand.allyMask);
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "ALLY_TRUST", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                    if (cand.visitorMask != 0) {
+                        String details = "Besucher-Rechte aktiv (Bestand übernommen) — Rechte: "
+                                + de.Z7534.ztone.claims.model.ClaimPermission.formatMask(cand.visitorMask);
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "VISITOR_PERMS", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                    for (String banStr : bans) {
+                        UUID bUuid = parseUuidOrNull(banStr);
+                        String bName = resolveNameFromMap(bUuid, banStr, playerNames);
+                        String details = "Spieler " + bName + " gebannt (Bestand übernommen)";
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "BAN_ADD", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                    if (cand.banAll) {
+                        String details = "Alle Fremden gebannt / Ban-All aktiv (Bestand übernommen)";
+                        insertLogInternal(c, cand.id, cand.name, cand.world, cand.ownerUuid, cand.ownerName,
+                                "BAN_ALL", details, now, Collections.emptySet());
+                        migratedEntries++;
+                    }
+                }
+
+                if (migratedEntries > 0) {
+                    logger.info("Claims-Log: " + migratedEntries + " bestehende Trust-/Ban-/Rechte-Einträge erfolgreich in den Verlauf übernommen.");
+                }
+            } catch (SQLException e) {
+                logger.log(Level.SEVERE, "Fehler bei der Bestands-Migration für Trust-/Ban-Logs", e);
+            }
+        }
+        return migratedEntries;
+    }
+
+    private UUID parseUuidOrNull(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private String resolveNameFromMap(UUID uuid, String rawUuid, Map<String, String> playerNames) {
+        if (uuid != null && de.Z7534.ztone.claims.manager.ClaimManager.isHighTeamOwner(uuid)) {
+            return de.Z7534.ztone.claims.manager.ClaimManager.HIGHTEAM_OWNER_NAME;
+        }
+        if (rawUuid != null) {
+            String mapped = playerNames.get(rawUuid);
+            if (mapped != null && !mapped.isBlank()) {
+                return mapped;
+            }
+        }
+        if (uuid != null && org.bukkit.Bukkit.getServer() != null) {
+            org.bukkit.OfflinePlayer op = org.bukkit.Bukkit.getOfflinePlayer(uuid);
+            if (op.getName() != null && !op.getName().isBlank()) {
+                return op.getName();
+            }
+        }
+        return rawUuid != null ? rawUuid : "Unbekannt";
+    }
+
     public List<ClaimLogEntry> getLogsForLocation(String world, int chunkX, int chunkZ, Long claimId, int limit) {
         List<ClaimLogEntry> list = new ArrayList<>();
         synchronized (db) {
@@ -630,19 +861,35 @@ public final class ClaimRepository {
     }
 
     public List<ClaimLogEntry> getLogsForClaim(long claimId, int limit) {
+        return getLogsForClaim(claimId, null, limit);
+    }
+
+    public List<ClaimLogEntry> getLogsForClaim(long claimId, Collection<String> actions, int limit) {
         List<ClaimLogEntry> list = new ArrayList<>();
         synchronized (db) {
-            String sql = """
+            StringBuilder sql = new StringBuilder("""
                 SELECT l.id, l.claim_id, l.claim_name, l.world, l.player_uuid, l.player_name, l.action, l.timestamp, l.details
                 FROM claims_logs l
                 WHERE l.claim_id = ?
-                ORDER BY l.timestamp DESC, l.id DESC
-                LIMIT ?
-                """;
+                """);
+            List<String> actionList = (actions != null && !actions.isEmpty()) ? new ArrayList<>(actions) : Collections.emptyList();
+            if (!actionList.isEmpty()) {
+                sql.append(" AND l.action IN (");
+                for (int i = 0; i < actionList.size(); i++) {
+                    if (i > 0) sql.append(',');
+                    sql.append('?');
+                }
+                sql.append(')');
+            }
+            sql.append(" ORDER BY l.timestamp DESC, l.id DESC LIMIT ?");
             try (Connection c = db.getConnection();
-                 PreparedStatement ps = c.prepareStatement(sql)) {
-                ps.setLong(1, claimId);
-                ps.setInt(2, limit);
+                 PreparedStatement ps = c.prepareStatement(sql.toString())) {
+                int idx = 1;
+                ps.setLong(idx++, claimId);
+                for (String act : actionList) {
+                    ps.setString(idx++, act);
+                }
+                ps.setInt(idx, limit);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         list.add(readLogRow(rs));
@@ -818,7 +1065,9 @@ public final class ClaimRepository {
 
         liveClaim.setVisitorPermissionMask(backupSnapshot.visitorPermissionMask());
         liveClaim.setClanTrustEnabled(backupSnapshot.isClanTrustEnabled());
+        liveClaim.setClanPermissionMask(backupSnapshot.clanPermissionMask());
         liveClaim.setAllyTrustEnabled(backupSnapshot.isAllyTrustEnabled());
+        liveClaim.setAllyPermissionMask(backupSnapshot.allyPermissionMask());
         liveClaim.setBanAll(backupSnapshot.isBanAll());
 
         List<TrustedPlayer> trustToWrite = new ArrayList<>();
@@ -874,12 +1123,14 @@ public final class ClaimRepository {
             try {
                 db.inTransaction(c -> {
                     try (PreparedStatement ps = c.prepareStatement(
-                            "UPDATE claims_claims SET visitor_perm_mask = ?, clan_trust_enabled = ?, ally_trust_enabled = ?, ban_all = ? WHERE id = ?")) {
+                            "UPDATE claims_claims SET visitor_perm_mask = ?, clan_trust_enabled = ?, clan_perm_mask = ?, ally_trust_enabled = ?, ally_perm_mask = ?, ban_all = ? WHERE id = ?")) {
                         ps.setInt(1, liveClaim.visitorPermissionMask());
                         ps.setInt(2, liveClaim.isClanTrustEnabled() ? 1 : 0);
-                        ps.setInt(3, liveClaim.isAllyTrustEnabled() ? 1 : 0);
-                        ps.setInt(4, liveClaim.isBanAll() ? 1 : 0);
-                        ps.setLong(5, id);
+                        ps.setInt(3, liveClaim.clanPermissionMask());
+                        ps.setInt(4, liveClaim.isAllyTrustEnabled() ? 1 : 0);
+                        ps.setInt(5, liveClaim.allyPermissionMask());
+                        ps.setInt(6, liveClaim.isBanAll() ? 1 : 0);
+                        ps.setLong(7, id);
                         ps.executeUpdate();
                     }
                     if (!trustToWrite.isEmpty()) {
